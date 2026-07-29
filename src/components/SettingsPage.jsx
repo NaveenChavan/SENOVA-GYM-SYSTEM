@@ -113,7 +113,7 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6 max-w-4xl">
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">
@@ -244,7 +244,7 @@ const SettingsPage = () => {
         </button>
       </div>
 
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4 max-w-4xl">
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
         <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
           <span>🙂</span> Face-Scan Attendance Tuning
         </h4>
