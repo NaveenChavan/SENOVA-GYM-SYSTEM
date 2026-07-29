@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
-import CameraCapture from "./CameraCapture";
 const windowElectron = window.electron || null;
 
 const getLocalDate = (date) => {
@@ -10,7 +9,7 @@ const getLocalDate = (date) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const MembersList = () => {
+const MembersList = ({ onViewProfile }) => {
   // Consume from centralized store
   const members = useGymStore((state) => state.members);
   const trainers = useGymStore((state) => state.trainers);
@@ -22,28 +21,19 @@ const MembersList = () => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [showOnlyPending, setShowOnlyPending] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [editForm, setEditForm] = useState({});
-  const [detailsId, setDetailsId] = useState(null);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const menuBtnRefs = useRef({});
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, openUp: false });
 
-  // Retake-photo flow while editing: photoChanged flags update-member to also
-  // touch the photo/faceDescriptor columns (see main.js update-member — most
-  // edits don't include a photo and must leave the existing one untouched).
-  const [isEditCaptureOpen, setIsEditCaptureOpen] = useState(false);
-  const [editFaceDescriptorState, setEditFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
-
   // BUG FIX: guards against a mutation (delete/update/renew) being sent more
   // than once for the same in-flight action — e.g. a rapid double-click on
-  // "Delete"/"Save Changes"/"Confirm Renewal" before the response arrives and
-  // the UI updates. Each send that main.js receives gets its own legitimate
-  // reply and its own toast, so multiple sends show up as stacked duplicate
+  // "Delete"/"Confirm Renewal" before the response arrives and the UI
+  // updates. Each send that main.js receives gets its own legitimate reply
+  // and its own toast, so multiple sends show up as stacked duplicate
   // notifications even though no single response was ever duplicated.
-  // Tracks the specific member id(s) currently being deleted, and whether an
-  // update/renew is currently in flight (only one edit/renewal modal can be
-  // open at a time, so a single flag is sufficient for those).
+  // Tracks the specific member id(s) currently being deleted, and whether a
+  // freeze/unfreeze update or renew is currently in flight (only one renewal
+  // modal can be open at a time, so a single flag is sufficient for that).
   const pendingDeleteIdsRef = useRef(new Set());
   const pendingUpdateRef = useRef(false);
   const pendingRenewRef = useRef(false);
@@ -135,7 +125,6 @@ const MembersList = () => {
       pendingUpdateRef.current = false;
       if (arg.success) {
         showToast("Member updated successfully!", "success");
-        setEditingId(null);
         refreshAll();
       } else {
         showToast(arg.error || "Failed to update member.", "error");
@@ -248,10 +237,9 @@ const MembersList = () => {
     // dropdown menu item calls this directly with no confirm step in
     // between), so multiple fast clicks each sent their own "update-member"
     // IPC message — each legitimately replied to once by main.js, stacking
-    // up as duplicate "Member updated successfully!" toasts exactly like the
-    // guarded handleSaveEdit path already prevented. Shares the same
-    // pendingUpdateRef guard/response handler as the edit-details flow since
-    // both ultimately hit "update-member-response".
+    // up as duplicate "Member updated successfully!" toasts. Guarded the
+    // same way the previous edit-details flow was (now moved to
+    // MemberProfilePage) since both ultimately hit "update-member-response".
     if (pendingUpdateRef.current) return;
     const newStatus = member.status === "Frozen" ? "Active" : "Frozen";
     if (windowElectron) {
@@ -259,87 +247,6 @@ const MembersList = () => {
       windowElectron.ipcRenderer.send("update-member", {
         ...member,
         status: newStatus,
-      });
-    }
-  };
-
-  const startEdit = (member) => {
-    setEditingId(member.id);
-    setEditForm({
-      ...member,
-      assignedTrainerId: member.assignedTrainerId || "None",
-    });
-    setEditFaceDescriptorState("idle");
-  };
-
-  // Hardening 6 + DEFECT 2: recompute the descriptor immediately when a
-  // member's photo is retaken during edit, instead of leaving the stale
-  // descriptor (from the old photo) to linger until a later Face Scan
-  // backfill. Mirrors MembersPage.computePhotoDescriptor. No Node-globals
-  // hiding needed — the renderer runs with nodeIntegration: false (see
-  // main.js + preload.js), so face-api/TF.js's environment auto-detection
-  // correctly resolves to "browser" on its own.
-  const computeEditPhotoDescriptor = async (dataUrl) => {
-    setEditFaceDescriptorState("computing");
-    try {
-      const lib = await import("../services/faceRecognition");
-      await lib.loadModels();
-      await lib.warmup();
-      const descriptor = await lib.computeDescriptorFromDataUrl(dataUrl);
-      if (descriptor) {
-        setEditForm((prev) => ({ ...prev, _newFaceDescriptor: lib.descriptorToArray(descriptor) }));
-        setEditFaceDescriptorState("ready");
-      } else {
-        setEditForm((prev) => ({ ...prev, _newFaceDescriptor: null }));
-        setEditFaceDescriptorState("no-face");
-      }
-    } catch (error) {
-      console.error("[MembersList] Failed to compute face descriptor on photo retake:", error);
-      setEditForm((prev) => ({ ...prev, _newFaceDescriptor: null }));
-      setEditFaceDescriptorState("error");
-    }
-  };
-
-  const handleEditPhotoCapture = (base64Photo) => {
-    setEditForm((prev) => ({ ...prev, photo: base64Photo, _photoChanged: true }));
-    computeEditPhotoDescriptor(base64Photo);
-  };
-
-  const handleSaveEdit = () => {
-    const trimmedName = (editForm.name || "").trim();
-    const trimmedPhone = (editForm.phone || "").trim().replace(/^\+91/, "");
-
-    if (!trimmedName || !trimmedPhone)
-      return showToast("Name and Mobile Number cannot be empty.", "error");
-
-    if (!/^[A-Za-z][A-Za-z\s.-]*$/.test(trimmedName))
-      return showToast("Name must contain only letters, spaces, dots or hyphens. Numbers are not allowed.", "error");
-
-    if (!/^\d{10}$/.test(trimmedPhone))
-      return showToast("Mobile number must be exactly 10 digits (numeric only).", "error");
-
-    // BUG FIX: block a second submit while this edit is already in flight.
-    if (pendingUpdateRef.current) return;
-
-    if (windowElectron) {
-      pendingUpdateRef.current = true;
-      windowElectron.ipcRenderer.send("update-member", {
-        id: editForm.id,
-        name: trimmedName,
-        phone: trimmedPhone,
-        age: editForm.age,
-        sex: editForm.sex,
-        plan: editForm.plan,
-        paymentMode: editForm.paymentMode,
-        amountPaid: editForm.amountPaid,
-        amountPending: editForm.amountPending,
-        status: editForm.status,
-        assignedTrainerId: editForm.assignedTrainerId || "None",
-        joinDate: editForm.joinDate || null,
-        joinTime: editForm.joinTime || null,
-        photo: editForm._photoChanged ? editForm.photo : undefined,
-        photoChanged: editForm._photoChanged === true,
-        faceDescriptor: editFaceDescriptorState === "ready" ? editForm._newFaceDescriptor : null,
       });
     }
   };
@@ -493,115 +400,8 @@ const MembersList = () => {
             <tbody className="text-xs font-semibold divide-y divide-slate-100 text-slate-700">
               {filteredMembers.map((member) => {
                 const coach = getTrainerBadge(member.assignedTrainerId);
-                const isEditing = editingId === member.id;
 
-                return isEditing ? (
-                  <tr key={member.id} className="bg-blue-50/20">
-                    <td colSpan="5" className="p-4">
-                      <div className="grid grid-cols-1 md:grid-cols-6 gap-3 mb-3">
-                        <input
-                          type="text"
-                          value={editForm.name}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, name: e.target.value })
-                          }
-                          className="bg-white border border-slate-200 px-3 py-2 rounded-xl font-semibold w-full"
-                          placeholder="Name"
-                        />
-                        <input
-                          type="text"
-                          value={editForm.phone}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, phone: e.target.value })
-                          }
-                          className="bg-white border border-slate-200 px-3 py-2 rounded-xl font-mono font-bold w-full"
-                          placeholder="Phone"
-                        />
-                        <select
-                          value={editForm.assignedTrainerId}
-                          onChange={(e) =>
-                            setEditForm({
-                              ...editForm,
-                              assignedTrainerId: e.target.value,
-                            })
-                          }
-                          className="bg-white border border-slate-200 px-3 py-2 rounded-xl font-bold w-full"
-                        >
-                          <option value="None">None (General Training)</option>
-                          {trainers.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              {t.name}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="date"
-                          value={editForm.joinDate || ""}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, joinDate: e.target.value })
-                          }
-                          className="bg-white border border-slate-200 px-3 py-2 rounded-xl font-mono font-bold w-full"
-                        />
-                        <input
-                          type="time"
-                          value={editForm.joinTime || ""}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, joinTime: e.target.value })
-                          }
-                          className="bg-white border border-slate-200 px-3 py-2 rounded-xl font-mono font-bold w-full"
-                        />
-                        <input
-                          type="number"
-                          min="0"
-                          value={editForm.amountPending || ""}
-                          onChange={(e) =>
-                            setEditForm({ ...editForm, amountPending: e.target.value })
-                          }
-                          className="bg-white border border-rose-200 px-3 py-2 rounded-xl font-mono font-bold w-full text-rose-600"
-                          placeholder="₹ Pending"
-                        />
-                      </div>
-                      <div className="flex items-center gap-3 mb-3">
-                        <button
-                          type="button"
-                          onClick={() => setIsEditCaptureOpen(true)}
-                          className="bg-slate-900 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-slate-800 transition-all"
-                        >
-                          📷 Retake Photo
-                        </button>
-                        {editFaceDescriptorState === "computing" && (
-                          <span className="text-[11px] font-bold text-blue-500 flex items-center gap-1">
-                            <span className="animate-pulse">🧠</span> Analyzing new photo…
-                          </span>
-                        )}
-                        {editFaceDescriptorState === "no-face" && (
-                          <span className="text-[11px] font-bold text-amber-600">
-                            ⚠ No face detected in the new photo — retake with a clear, front-facing shot.
-                          </span>
-                        )}
-                        {editFaceDescriptorState === "ready" && (
-                          <span className="text-[11px] font-bold text-emerald-600">
-                            ✓ New face data captured.
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex justify-end gap-2 font-bold">
-                        <button
-                          onClick={() => setEditingId(null)}
-                          className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200 transition-all"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          onClick={handleSaveEdit}
-                          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all"
-                        >
-                          Save Changes
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ) : (
+                return (
                   <React.Fragment key={member.id}>
                   <tr
                     className="hover:bg-slate-50/30 transition-all"
@@ -609,7 +409,7 @@ const MembersList = () => {
                     <td className="py-4 px-4 sm:px-6">
                       <button
                         type="button"
-                        onClick={() => setDetailsId(detailsId === member.id ? null : member.id)}
+                        onClick={() => onViewProfile && onViewProfile(member.id)}
                         className="flex items-center space-x-3.5 text-left rounded-lg -m-1 p-1 hover:bg-slate-100/70 transition-all cursor-pointer"
                         title="Click to view full profile"
                       >
@@ -690,7 +490,7 @@ const MembersList = () => {
                     <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5 sm:gap-2">
                         <button
-                          onClick={() => setDetailsId(detailsId === member.id ? null : member.id)}
+                          onClick={() => onViewProfile && onViewProfile(member.id)}
                           className="bg-slate-50 text-slate-600 hover:bg-slate-100 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1"
                         >
                           📋 Info
@@ -729,12 +529,6 @@ const MembersList = () => {
                                 </button>
                               )}
                               <button
-                                onClick={() => { startEdit(member); setMenuOpenId(null); }}
-                                className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
-                              >
-                                🖊️ Edit Details
-                              </button>
-                              <button
                                 onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
                                 className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
                               >
@@ -754,67 +548,6 @@ const MembersList = () => {
                       </div>
                     </td>
                   </tr>
-                  {detailsId === member.id && (
-                    <tr className="bg-slate-50/50">
-                      <td colSpan="5" className="px-6 py-4">
-                        <div className="flex flex-col sm:flex-row gap-5">
-                          <div className="shrink-0 flex sm:flex-col items-center gap-3">
-                            <MemberAvatar member={member} className="w-20 h-20 text-2xl" />
-                            {!member.photo && (
-                              <span className="text-[10px] text-slate-400 font-bold text-center max-w-[80px]">
-                                No photo on file
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => { startEdit(member); setDetailsId(null); }}
-                              className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black px-3 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1 whitespace-nowrap"
-                            >
-                              🖊️ Edit Details
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs flex-1">
-                          <div>
-                            <span className="text-slate-400 font-bold block">Plan</span>
-                            <span className="text-slate-800 font-black">{member.plan || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Status</span>
-                            <span className={`font-black ${getMemberStatus(member) === "Expired" ? "text-rose-500" : getMemberStatus(member) === "Active" ? "text-emerald-600" : "text-slate-500"}`}>
-                              {getMemberStatus(member)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Joining Date</span>
-                            <span className="text-slate-800 font-bold font-mono">{member.joinDate || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Joining Time</span>
-                            <span className="text-slate-800 font-bold font-mono">{member.joinTime || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Expiry Date</span>
-                            <span className="text-slate-800 font-bold font-mono">{member.expiryDate || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Days Remaining</span>
-                            <span className={`font-black font-mono ${(getDaysRemaining(member.expiryDate) || 0) <= 0 ? "text-rose-500" : (getDaysRemaining(member.expiryDate) || 0) <= 7 ? "text-amber-500" : "text-emerald-600"}`}>
-                              {getDaysRemaining(member.expiryDate) !== null ? getDaysRemaining(member.expiryDate) : "—"}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Amount Paid</span>
-                            <span className="text-emerald-600 font-black font-mono">₹{member.amountPaid || "0"}</span>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 font-bold block">Amount Pending</span>
-                            <span className={`font-black font-mono ${Number(member.amountPending) > 0 ? "text-rose-500" : "text-slate-500"}`}>₹{member.amountPending || "0"}</span>
-                          </div>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
                   </React.Fragment>
                 );
               })}
@@ -982,15 +715,6 @@ const MembersList = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {isEditCaptureOpen && (
-        <CameraCapture
-          onCapture={(base64Photo) => {
-            handleEditPhotoCapture(base64Photo);
-          }}
-          onClose={() => setIsEditCaptureOpen(false)}
-        />
       )}
     </div>
   );

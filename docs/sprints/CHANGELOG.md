@@ -18,8 +18,9 @@ All notable changes to SENOVA Gym Management System.
 
 ### Improved
 
-- Members Directory: clicking a member's name/photo now opens their profile (previously only the separate "Info" button or the "⋮" menu did this)
-- Members Directory: the profile details panel now has a direct "Edit Details" button, so the flow is click name → view profile → edit, without needing the "⋮" dropdown menu
+- Members Directory: clicking a member's name/photo (or the "Info" button) now navigates to a dedicated full-page **Member Profile** view instead of expanding an inline panel below the row in the table
+- Member Profile page (`MemberProfilePage.jsx`): two-column layout — photo/identity/status on the left, membership and ledger details on the right — with an "Edit Profile" button that makes every field on the page directly editable in place (name, phone, age, sex, plan, trainer, join date/time, payment mode, status, amounts, and photo retake with automatic face-descriptor recomputation), replacing the old inline table-row edit form
+- Members Directory row menu ("⋮"): removed "Edit Details" — editing now lives exclusively on the Member Profile page, reached via name/photo or "Info"; Freeze/Unfreeze, Send Reminder, and Delete remain in the row menu, and Renew remains its own dedicated button/modal
 
 ---
 

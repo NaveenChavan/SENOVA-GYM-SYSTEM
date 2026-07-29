@@ -95,7 +95,7 @@ The renderer's Electron configuration was changed from `nodeIntegration: true` /
 
 **`preload.js`** now exposes a single `window.electron.ipcRenderer` object via `contextBridge.exposeInMainWorld`, with:
 - Explicit allow-lists (`SEND_CHANNELS`, `RECEIVE_CHANNELS`, `INVOKE_CHANNELS`) — any channel not listed throws immediately rather than silently passing through.
-- A listener-wrapping scheme that enforces **at most one live real Electron `ipcRenderer` listener per channel at a time** (see Sprint 6B below for why the original per-listener-reference version of this scheme was replaced), so `removeListener(channel, originalListener)` can find and detach exactly the wrapped listener currently registered for that channel, preserving the codebase's existing `on`/`removeListener` cleanup pattern used throughout the renderer (e.g. `AttendancePage.jsx`'s effect cleanups) without ever leaking the raw `ipcRenderer`/`IpcRendererEvent` object across the isolation boundary.
+- A listener-wrapping scheme that enforces **at most one live real Electron `ipcRenderer` listener per channel at a time** (see [`SPRINT-6B.md`](./SPRINT-6B.md) for why the original per-listener-reference version of this scheme was replaced), so `removeListener(channel, originalListener)` can find and detach exactly the wrapped listener currently registered for that channel, preserving the codebase's existing `on`/`removeListener` cleanup pattern used throughout the renderer (e.g. `AttendancePage.jsx`'s effect cleanups) without ever leaking the raw `ipcRenderer`/`IpcRendererEvent` object across the isolation boundary.
 
 **Vite/bundler workaround (`faceRecognition.js`, `scripts/sync-face-api-vendor.js`):** `@vladmandic/face-api`'s TensorFlow.js internals define a method literally named `import` (on its `HashTable` class). Vite 8's Rolldown-based dev/build transform textually mis-rewrites any `identifier(` that looks like a dynamic import call, corrupting that method into a broken `import()` call and producing invalid JS. The fix: `@vladmandic/face-api`'s prebuilt, fully self-contained ESM bundle is vendored as a static asset at `public/vendor/face-api.esm.js` (kept in sync automatically by the new `postinstall` script `scripts/sync-face-api-vendor.js`) and loaded at runtime via a resolved-URL `import()` rather than a bare module specifier Vite's transform would ever touch.
 
@@ -128,70 +128,4 @@ New Node-based unit test files under `src/services/`:
 
 ---
 
-# Sprint 6B — Post-6A Regression Fixes & Members Directory UX
-
-**Scope:** Two regressions surfaced after the Sprint 6A `contextIsolation` rework (duplicate/flickering toast notifications; missing profile photo in the Members Directory), plus a Members Directory usability improvement requested afterward.
-
-**Status:** Implemented. Not yet committed as a numbered git commit — changes are in the working tree on top of `b1fddc7`.
-
-**Files touched:** `preload.js`, `main.js`, `src/context/UIContext.jsx`, `src/components/ui/ConfirmDialog.jsx`, `src/components/MembersPage.jsx`, `src/components/MembersList.jsx`.
-
----
-
-## 1. Bug 1 — Duplicate / flickering toast notifications
-
-Reported symptom: a single action (add member, delete member, freeze/unfreeze, etc.) sometimes popped up the same success toast multiple times in the top-right corner (observed at various points as 4, 5, then 2 stacked identical toasts across iterations of the fix).
-
-### Root cause (found in three layers, fixed incrementally as each was uncovered)
-
-**Layer 1 — `preload.js`'s IPC listener bridge (structural, affects every response channel).**
-Sprint 6A's `contextIsolation` rework replaced direct `window.require("electron")` access with a `contextBridge`-wrapped `window.electron` from a new `preload.js`. That bridge's `on()`/`removeListener()` implementation tracked wrapped listeners **keyed by listener function reference** in a `Map`. If `on(channel, listener)` was ever called again for the same channel with a **different** closure before the previous registration's `removeListener` had run (e.g. a component's response-listener `useEffect` re-registering with a freshly created handler before its previous mount's cleanup fires — React StrictMode's dev-only double-invoke of effects being the most common trigger), the old and new listeners coexisted: both fired on the next event, each independently calling `showToast()`.
-- **Fix:** `preload.js` now enforces **at most one live real `ipcRenderer` listener per channel, full stop** — a new `on()` call for a channel always detaches whatever listener (same reference or not) is currently registered for that channel before installing the new one. Every response channel in this app is owned by exactly one component, so this is a safe, permanent invariant rather than a per-case patch. Verified with a standalone Node simulation: two different closures registering back-to-back on the same channel with no cleanup in between now leave exactly one live listener.
-
-**Layer 2 — Unguarded mutation sends in `MembersList.jsx` and `MembersPage.jsx`.**
-Several actions sent their IPC mutation directly from a click handler with no protection against being invoked more than once before the first request's response arrived:
-- `MembersPage.jsx`'s `handleSave` (add member) — no guard against a double-click/double-Enter submitting twice.
-- `MembersList.jsx`'s `triggerDelete`, `handleSaveEdit`, `handleRenew`, and especially **`triggerFreeze`** (Freeze/Unfreeze), which had *no* in-flight guard at all — every click sent a fresh `update-member`, and since `main.js` correctly replies once per message, N clicks produced N genuinely distinct, legitimate responses, each toasted once.
-- **Fix:** each of these now tracks its own in-flight state (`pendingRequestIdRef` in `MembersPage.jsx`; `pendingDeleteIdsRef`, `pendingUpdateRef`, `pendingRenewRef` in `MembersList.jsx`) and ignores a repeat send while a request for the same action is still outstanding. `triggerFreeze` was folded into the same `pendingUpdateRef` guard already used by the edit-details save flow, since both hit `update-member-response`.
-
-**Layer 3 — `ConfirmDialog.jsx` / `UIContext.jsx`'s confirm flow.**
-`ConfirmDialog`'s Confirm/Cancel buttons had no disabled state after being clicked, so a fast repeated click (or multiple click events landing before React removed the dialog from the DOM) could invoke `onConfirm` more than once, each triggering its own IPC send. Separately, `UIContext.jsx`'s `showConfirm()` overwrote `confirmResolveRef.current` on every call with no guard, silently orphaning any previous still-pending confirmation.
-- **Fix:** `ConfirmDialog.jsx`'s buttons now disable themselves (`isResolved` state) on first click. `UIContext.jsx`'s `showConfirm()` now ignores a second call while one is already pending instead of overwriting the resolver.
-
-### Files changed
-`preload.js`, `main.js` (temporary diagnostic logging added and removed during investigation), `src/context/UIContext.jsx`, `src/components/ui/ConfirmDialog.jsx`, `src/components/MembersPage.jsx`, `src/components/MembersList.jsx`.
-
-### Verification
-`node --check` on `main.js`/`preload.js`, `npx oxlint` (0 warnings/errors across all touched files), `npm run build` (compiles clean) after each layer of the fix; a standalone Node script simulating the exact overlapping-listener scenario confirmed the `preload.js` fix holds.
-
----
-
-## 2. Bug 2 — Missing profile photo in Members Directory
-
-Reported symptom: after Sprint 6A, the member profile still opened with all other data present, but the profile photo was empty.
-
-### Root cause
-Sprint 6A's rework of `MembersList.jsx` (adding the face-descriptor warning badge, retake-photo button, etc.) never wired `member.photo` into an actual `<img>` anywhere in the component — the table-row avatar always rendered the initial-letter circle, and the "Info" details panel never referenced `member.photo` at all except as a truthiness check for the "⚠ no face detected" badge. This was **not** a data-flow bug: `main.js`'s `SELECT * FROM members`, the IPC response, and the Zustand store all carried `photo` through intact (confirmed by `AttendancePage.jsx`'s `MemberAvatar` rendering the same field correctly elsewhere) — the binding was simply missing in this one component's rendering.
-
-### Fix
-Added a `MemberAvatar` component in `MembersList.jsx` that renders `member.photo` as a real `<img>` when present, falling back to the existing initial-letter circle otherwise. Wired into both the table-row avatar and the profile details panel. No database, IPC, or store changes were needed.
-
-### Files changed
-`src/components/MembersList.jsx`.
-
----
-
-## 3. Members Directory UX — click name to open profile, edit from profile
-
-Requested improvement: clicking a member's name/photo should open their full profile directly (previously only the separate "📋 Info" button or the "⋮" menu did this), and the profile view should offer a direct path into editing.
-
-### Change
-- The name/avatar cell in the Members Directory table is now itself a button that toggles the same profile details panel as the existing "Info" button (`detailsId` state), with a hover highlight.
-- The profile details panel gained an **"🖊️ Edit Details"** button next to the photo, which closes the panel and opens the existing inline edit row directly — so the flow is now: click name → view profile → edit, without needing the "⋮" dropdown menu.
-- The "⋮" menu's own "Edit Details" / "Info" / "Renew" entries are unchanged and still work as before; this is purely an additional, faster entry point.
-
-### Files changed
-`src/components/MembersList.jsx`.
-
-### Verification
-`npx oxlint` (0 warnings/errors), `npm run build` (compiles clean).
+Sprint 6B (post-6A regression fixes and the Members Directory profile rewrite) is documented separately in [`SPRINT-6B.md`](./SPRINT-6B.md).

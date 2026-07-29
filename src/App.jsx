@@ -3,6 +3,7 @@ import Sidebar from "./components/Sidebar";
 import OverviewGrid from "./components/OverviewGrid";
 import MembersPage from "./components/MembersPage";
 import MembersList from "./components/MembersList";
+import MemberProfilePage from "./components/MemberProfilePage";
 import WhatsAppHistory from "./components/WhatsAppHistory";
 import SettingsPage from "./components/SettingsPage";
 import TrainerDashboard from "./components/TrainerDashboard";
@@ -15,6 +16,10 @@ import { UIProvider } from "./context/UIContext";
 function App() {
   const [activeTab, setActiveTab] = useState("members");
   const [isInitialized, setIsInitialized] = useState(false);
+  // Full-page member profile view, opened by clicking a member's name in
+  // MembersList. Kept in App (not MembersList's own state) so it renders as
+  // its own page instead of expanding inline within the members table.
+  const [profileMemberId, setProfileMemberId] = useState(null);
 
   // Subscribe to store
   const settings = useGymStore((state) => state.settings);
@@ -42,12 +47,27 @@ function App() {
     <UIProvider>
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 antialiased font-sans">
       {/* Dynamic Deep Navy Side-Bar Layer */}
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Sidebar
+        activeTab={activeTab}
+        setActiveTab={(tab) => {
+          setProfileMemberId(null);
+          setActiveTab(tab);
+        }}
+      />
 
       <div className="pl-64 min-h-screen bg-[#F8FAFC]">
         {activeTab === "members" && <MembersPage />}
 
-        {activeTab === "membersList" && <MembersList />}
+        {activeTab === "membersList" && (
+          profileMemberId ? (
+            <MemberProfilePage
+              memberId={profileMemberId}
+              onBack={() => setProfileMemberId(null)}
+            />
+          ) : (
+            <MembersList onViewProfile={(id) => setProfileMemberId(id)} />
+          )
+        )}
 
         {activeTab === "trainer" && <TrainerDashboard />}
 

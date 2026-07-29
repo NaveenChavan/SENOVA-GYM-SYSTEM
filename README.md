@@ -143,7 +143,8 @@ npm run lint
 │   └── components/
 │       ├── MembersPage.jsx     # Member registration form (opens CameraCapture)
 │       ├── CameraCapture.jsx   # Reusable USB + Mobile-QR camera modal
-│       ├── MembersList.jsx     # Member management
+│       ├── MembersList.jsx     # Member directory (search/filter, renew, freeze, delete)
+│       ├── MemberProfilePage.jsx # Full-page member profile — view & edit all details
 │       ├── TrainerDashboard.jsx
 │       ├── AttendancePage.jsx  # Phone-number + Face Scan attendance
 │       ├── ReportsPage.jsx + reports/*
@@ -225,8 +226,14 @@ Notes:
 
 ### Managing members
 
-Open the **Members List** tab to search, edit, renew, or delete members.
-Changes broadcast back to every page automatically.
+Open the **Members List** tab to search, renew, freeze/unfreeze, or delete
+members. Click a member's name/photo (or the **Info** button) to open their
+full **Member Profile** page — a dedicated view with the photo and identity
+on the left and all membership/ledger details on the right. Click **Edit
+Profile** there to make every field editable in place (name, phone, age,
+sex, plan, trainer, join date/time, payment mode, status, amounts, and photo
+retake), then **Save Changes** or **Cancel**. Changes broadcast back to
+every page automatically.
 
 ### Trainers
 
