@@ -11,6 +11,19 @@ export default defineConfig({
   // absolute paths resolve correctly. Relative paths work under both.
   base: "./",
   plugins: [react()],
+  // .wwebjs_auth/ holds whatsapp-web.js's live Chromium profile (cookies,
+  // LevelDB, cache, lock files) at the project root — main.js's initWhatsApp
+  // writes to it constantly while connected. Vite's dev-server file watcher
+  // otherwise picks it up too (it watches the whole project root for HMR by
+  // default), and a file becoming locked/removed by Chromium mid-write can
+  // throw an unhandled EBUSY/ENOENT from the watcher and crash the entire
+  // Vite process — unrelated to anything actually needing a hot-reload.
+  // Excluded from source control too (see .gitignore).
+  server: {
+    watch: {
+      ignored: ["**/.wwebjs_auth/**"],
+    },
+  },
   // NOTE on @vladmandic/face-api: it is intentionally NOT imported as a bare
   // module specifier anywhere in this app (see the long comment at the top of
   // src/services/faceRecognition.js). Vite 8's Rolldown-based import-analysis

@@ -17,7 +17,7 @@ const MembersList = ({ onViewProfile }) => {
   const refreshAll = useGymStore((state) => state.refreshAll);
   const { showToast, showConfirm } = useUI();
 
-  const gymName = settings.gymName || "SENOVA GYM";
+  const gymName = settings.gymName || "Your Gym";
 
   const [searchTerm, setSearchTerm] = useState("");
   const [showOnlyPending, setShowOnlyPending] = useState(false);
@@ -213,6 +213,7 @@ const MembersList = ({ onViewProfile }) => {
       amountPending: member.amountPending || "0",
       expiryDate: member.expiryDate,
       gymName: gymName,
+      gymPhone: settings.gymPhone || "",
     });
     showToast(`Dues notification sent to ${member.name}!`, "success");
   };

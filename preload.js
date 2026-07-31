@@ -51,7 +51,7 @@
  *     camera-session-expired
  *
  *   invoke (renderer -> main, awaits a return value):
- *     start-camera-session, stop-camera-session
+ *     start-camera-session, stop-camera-session, relink-whatsapp
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -116,7 +116,7 @@ const RECEIVE_CHANNELS = new Set([
   "camera-session-expired",
 ]);
 
-const INVOKE_CHANNELS = new Set(["start-camera-session", "stop-camera-session"]);
+const INVOKE_CHANNELS = new Set(["start-camera-session", "stop-camera-session", "relink-whatsapp"]);
 
 function assertAllowed(set, channel, method) {
   if (!set.has(channel)) {

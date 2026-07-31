@@ -7,7 +7,7 @@ const SettingsPage = () => {
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
-  const { showToast } = useUI();
+  const { showToast, showConfirm } = useUI();
 
   const [gymConfig, setGymConfig] = useState({
     gymName: "",
@@ -20,6 +20,48 @@ const SettingsPage = () => {
 
   const [newPlan, setNewPlan] = useState("");
   const [newPTPlan, setNewPTPlan] = useState("");
+
+  // WhatsApp relink state — mirrors the status WhatsAppHistory.jsx tracks,
+  // needed here too so the "Reconnect" button can disable itself mid-flow.
+  const [waStatus, setWaStatus] = useState("INITIALIZING");
+  const [isRelinking, setIsRelinking] = useState(false);
+
+  useEffect(() => {
+    if (!windowElectron) return;
+    windowElectron.ipcRenderer.send("request-whatsapp-status");
+
+    const handleStatusUpdate = (_event, newStatus) => setWaStatus(newStatus);
+    windowElectron.ipcRenderer.on("whatsapp-status-update", handleStatusUpdate);
+    return () => {
+      windowElectron.ipcRenderer.removeListener("whatsapp-status-update", handleStatusUpdate);
+    };
+  }, []);
+
+  const relinkBusy = ["INITIALIZING", "RETRYING", "QR_READY"].includes(waStatus) || isRelinking;
+
+  const handleRelinkWhatsApp = async () => {
+    const confirmed = await showConfirm(
+      "This will log out the currently connected WhatsApp number and require scanning a new QR code to link a different one. Continue?",
+    );
+    if (!confirmed || !windowElectron) return;
+
+    setIsRelinking(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("relink-whatsapp");
+      if (result?.success) {
+        showToast(
+          "WhatsApp session cleared. Go to the WhatsApp tab to scan the new QR code.",
+          "success",
+        );
+      } else {
+        showToast(result?.error || "Could not relink WhatsApp.", "error");
+      }
+    } catch (err) {
+      showToast(err?.message || "Could not relink WhatsApp.", "error");
+    } finally {
+      setIsRelinking(false);
+    }
+  };
 
   // Sync local form state from store settings when they load/change
   useEffect(() => {
@@ -140,6 +182,52 @@ const SettingsPage = () => {
               }
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wide font-mono text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
             />
+            <p className="text-[10px] text-slate-400 font-medium mt-1.5">
+              This is just a display label used in outgoing bill/reminder
+              text — it does not control which WhatsApp account actually
+              sends messages. Use "Reconnect WhatsApp" below to change that.
+            </p>
+          </div>
+
+          {/* WHATSAPP RELINK — a distinct, more disruptive action from
+              "Save Configuration" below: it logs out the currently
+              connected WhatsApp number and forces a fresh QR scan. Never
+              triggered automatically by editing the label field above. */}
+          <div className="md:col-span-2 bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <p className="text-xs font-black text-amber-700 uppercase tracking-wide">
+                Currently Linked WhatsApp Account
+              </p>
+              <p className="text-sm font-mono font-bold text-slate-800 mt-1">
+                {settings?.whatsappLinkedNumber
+                  ? `+${settings.whatsappLinkedNumber}`
+                  : "Not linked yet"}
+              </p>
+              <p className="text-[10px] text-slate-500 mt-1">
+                Status: <span className="font-bold">{waStatus}</span>
+                {settings?.whatsappLinkedNumber &&
+                  gymConfig.gymPhone &&
+                  !settings.whatsappLinkedNumber.includes(
+                    gymConfig.gymPhone.replace(/\D/g, "").slice(-10),
+                  ) && (
+                    <span className="text-amber-600 font-bold">
+                      {" "}
+                      — differs from the label above
+                    </span>
+                  )}
+              </p>
+            </div>
+            <button
+              onClick={handleRelinkWhatsApp}
+              disabled={relinkBusy}
+              className="bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-xs px-4 py-3 rounded-xl transition-all uppercase tracking-wider whitespace-nowrap"
+            >
+              {isRelinking || waStatus === "INITIALIZING" || waStatus === "RETRYING"
+                ? "Reconnecting…"
+                : waStatus === "QR_READY"
+                  ? "Awaiting QR Scan…"
+                  : "Reconnect WhatsApp"}
+            </button>
           </div>
           <div className="md:col-span-2">
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">

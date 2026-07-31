@@ -11,6 +11,33 @@ const getDaysRemaining = (expiryDate) => {
   return diff;
 };
 
+const getLocalDate = (date) => {
+  const d = date || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+// Same plan → duration mapping used at registration (MembersPage) and
+// renewal (MembersList): "3 Months" → 90 days, "6 Months" → 180 days,
+// "1 Year"/"...1..." → 365 days, everything else (e.g. "Monthly") → 30 days.
+const getPlanDays = (plan) => {
+  if (!plan) return 30;
+  if (plan.includes("3")) return 90;
+  if (plan.includes("6")) return 180;
+  if (plan.includes("1") || plan.toLowerCase().includes("year")) return 365;
+  return 30;
+};
+
+// Recomputes expiryDate from joinDate + plan — used so editing the Joining
+// Date or Plan in the profile-edit form keeps Expiry Date in sync, exactly
+// like registration/renewal already do.
+const calculateExpiry = (plan, joinDate) => {
+  const days = getPlanDays(plan);
+  const base = joinDate ? new Date(joinDate) : new Date();
+  if (isNaN(base.getTime())) return "";
+  const expiry = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
+  return getLocalDate(expiry);
+};
+
 const getMemberStatus = (member) => {
   if (member.status === "Frozen") return "Frozen";
   const days = getDaysRemaining(member.expiryDate);
@@ -178,6 +205,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         assignedTrainerId: editForm.assignedTrainerId || "None",
         joinDate: editForm.joinDate || null,
         joinTime: editForm.joinTime || null,
+        expiryDate: editForm.expiryDate || calculateExpiry(editForm.plan, editForm.joinDate) || null,
         photo: editForm._photoChanged ? editForm.photo : undefined,
         photoChanged: editForm._photoChanged === true,
         faceDescriptor: faceDescriptorState === "ready" ? editForm._newFaceDescriptor : null,
@@ -359,7 +387,14 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                   <label className="text-xs text-slate-500 block mb-1.5 font-bold">Plan</label>
                   <select
                     value={editForm.plan || ""}
-                    onChange={(e) => setEditForm({ ...editForm, plan: e.target.value })}
+                    onChange={(e) => {
+                      const newPlan = e.target.value;
+                      setEditForm((prev) => ({
+                        ...prev,
+                        plan: newPlan,
+                        expiryDate: calculateExpiry(newPlan, prev.joinDate),
+                      }));
+                    }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600"
                   >
                     {gymPlans.map((p) => (
@@ -386,7 +421,14 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                   <input
                     type="date"
                     value={editForm.joinDate || ""}
-                    onChange={(e) => setEditForm({ ...editForm, joinDate: e.target.value })}
+                    onChange={(e) => {
+                      const newJoinDate = e.target.value;
+                      setEditForm((prev) => ({
+                        ...prev,
+                        joinDate: newJoinDate,
+                        expiryDate: calculateExpiry(prev.plan, newJoinDate),
+                      }));
+                    }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
                   />
                 </div>
@@ -397,6 +439,19 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                     value={editForm.joinTime || ""}
                     onChange={(e) => setEditForm({ ...editForm, joinTime: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                    Expiry Date <span className="text-slate-400 font-medium">(auto-calculated)</span>
+                  </label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={editForm.expiryDate || ""}
+                    title="Automatically recalculated from Joining Date + Plan."
+                    className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono text-slate-500 cursor-not-allowed"
                   />
                 </div>
 

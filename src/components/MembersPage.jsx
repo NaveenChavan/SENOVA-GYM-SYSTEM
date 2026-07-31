@@ -17,7 +17,8 @@ const MembersPage = () => {
   const { showToast } = useUI();
 
   const gymConfig = useMemo(() => ({
-    gymName: settings.gymName || "MF FITNESS CLUB",
+    gymName: settings.gymName || "Your Gym",
+    gymPhone: settings.gymPhone || "",
     gymPlans: settings.gymPlans || ["Monthly", "3 Months", "6 Months", "1 Year"],
   }), [settings]);
   const trainersList = trainers;
@@ -123,6 +124,7 @@ const MembersPage = () => {
         if (windowElectron) {
           windowElectron.ipcRenderer.send("send-whatsapp-bill", {
             gymName: currentConfig.gymName,
+            gymPhone: currentConfig.gymPhone,
             name: currentData.name,
             phone: currentData.phone,
             plan: currentData.plan,
