@@ -68,3 +68,6 @@ Thumbs.db
 # Licensing: private keys never belong in the repository
 *.pem
 private*.key
+
+# electron-builder output
+release/

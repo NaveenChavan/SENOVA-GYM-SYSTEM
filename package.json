@@ -1,7 +1,7 @@
 {
-  "name": "frontend",
+  "name": "senova-gym",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0-beta.1",
   "main": "main.js",
   "scripts": {
     "start": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron .\"",
@@ -12,17 +12,16 @@
     "postinstall": "node scripts/sync-face-api-vendor.js && electron-rebuild -f -w better-sqlite3-multiple-ciphers",
     "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers",
     "sync:face-api": "node scripts/sync-face-api-vendor.js",
-    "test": "node scripts/run-tests.js"
+    "test": "node scripts/run-tests.js",
+    "dist": "node scripts/check-license-key.js && npm run build && electron-builder --win nsis --x64 --publish never",
+    "pack": "npm run build && electron-builder --dir --publish never"
   },
   "dependencies": {
     "@vladmandic/face-api": "1.7.15",
     "better-sqlite3-multiple-ciphers": "12.11.1",
-    "concurrently": "^10.0.3",
-    "electron": "^42.5.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "wait-on": "^9.0.10",
     "whatsapp-web.js": "^1.34.7",
     "zustand": "5.0.5"
   },
@@ -32,13 +31,57 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
     "autoprefixer": "^10.5.2",
+    "concurrently": "^10.0.3",
+    "electron": "^42.5.0",
+    "electron-builder": "^26.18.0",
     "oxlint": "^1.69.0",
     "postcss": "^8.5.16",
     "tailwindcss": "^3.4.19",
-    "vite": "^8.1.0"
+    "vite": "^8.1.0",
+    "wait-on": "^9.0.10"
   },
   "allowScripts": {
     "better-sqlite3-multiple-ciphers@12.11.1": true,
     "puppeteer@24.38.0": true
+  },
+  "description": "SENOVA Gym - gym management desktop app (members, payments, attendance, WhatsApp reminders). Offline-first.",
+  "author": "SENOVA Digital",
+  "build": {
+    "appId": "xyz.senovadigital.gym",
+    "productName": "SENOVA Gym",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "db.js",
+      "crypto.js",
+      "backend/**/*",
+      "shared/**/*",
+      "src/services/cameraServer.js",
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/node_modules/better-sqlite3-multiple-ciphers/build/Release/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }
