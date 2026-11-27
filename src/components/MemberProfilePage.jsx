@@ -3,6 +3,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import CollectDuesModal from "./CollectDuesModal";
+import useMemberPhoto from "../hooks/useMemberPhoto";
 import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays } from "../../shared/plans.js";
 
@@ -24,20 +25,9 @@ const getMemberStatus = (member) => {
 };
 
 const getAvatarStyles = (name) => {
-  const firstLetter = name ? name.trim().charAt(0).toUpperCase() : "M";
-  const bgColors = [
-    "bg-blue-50 text-blue-600",
-    "bg-purple-50 text-purple-600",
-    "bg-amber-50 text-amber-600",
-    "bg-rose-50 text-rose-600",
-    "bg-emerald-50 text-emerald-600",
-    "bg-cyan-50 text-cyan-600",
-  ];
-  const charCode = firstLetter.charCodeAt(0);
-  return {
-    letter: firstLetter,
-    colorClass: bgColors[charCode % bgColors.length],
-  };
+  const letter = name ? name.trim().charAt(0).toUpperCase() : "M";
+  const colors = ["bg-blue-50 text-blue-600", "bg-purple-50 text-purple-600", "bg-amber-50 text-amber-600", "bg-rose-50 text-rose-600", "bg-emerald-50 text-emerald-600", "bg-cyan-50 text-cyan-600"];
+  return { letter, colorClass: colors[letter.charCodeAt(0) % colors.length] };
 };
 
 /**
@@ -57,6 +47,8 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const gymPlans = normalizePlans(settings.gymPlans);
 
   const member = members.find((m) => String(m.id) === String(memberId));
+  const clearPhotoCache = useGymStore((state) => state.clearPhotoCache);
+  const storedPhoto = useMemberPhoto(member?.id, member?.hasPhoto);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
@@ -77,6 +69,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
       if (arg.success) {
         showToast("Member updated successfully!", "success");
         setIsEditing(false);
+        clearPhotoCache();
         refreshAll();
       } else {
         showToast(arg.error || "Failed to update member.", "error");
@@ -87,7 +80,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
     return () => {
       windowElectron.ipcRenderer.removeListener("update-member-response", handleUpdateResponse);
     };
-  }, [refreshAll, showToast]);
+  }, [refreshAll, showToast, clearPhotoCache]);
 
   if (!member) {
     return (
@@ -250,9 +243,9 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         <div className="p-8 flex flex-col md:flex-row gap-8">
           {/* LEFT: photo / identity column */}
           <div className="md:w-64 shrink-0 flex flex-col items-center text-center gap-4 md:border-r md:border-slate-100 md:pr-8">
-            {(isEditing ? editForm.photo : member.photo) ? (
+            {(isEditing && editForm._photoChanged ? editForm.photo : storedPhoto) ? (
               <img
-                src={isEditing ? editForm.photo : member.photo}
+                src={isEditing && editForm._photoChanged ? editForm.photo : storedPhoto}
                 alt={`${member.name} photo`}
                 className="w-40 h-40 rounded-2xl object-cover border border-slate-200 bg-slate-100"
               />
@@ -316,7 +309,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                     {status}
                   </span>
                 </div>
-                {member.photo && !member.faceDescriptor && (
+                {member.hasPhoto && !member.hasFaceDescriptor && (
                   <span
                     title="No face was detected in this member's registered photo — face-scan attendance won't recognize them until the photo is retaken with a clear, front-facing shot."
                     className="text-[10px] font-black px-2 py-1 rounded bg-amber-50 text-amber-600 border border-amber-100 tracking-tight"

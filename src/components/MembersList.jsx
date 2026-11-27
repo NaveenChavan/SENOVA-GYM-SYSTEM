@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
+import MemberAvatar from "./ui/MemberAvatar";
 import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
@@ -70,52 +71,6 @@ const MembersList = ({ onViewProfile }) => {
 
   const gymPlans = normalizePlans(settings.gymPlans);
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
-
-  const getAvatarStyles = (name) => {
-    const firstLetter = name ? name.trim().charAt(0).toUpperCase() : "M";
-    const bgColors = [
-      "bg-blue-50 text-blue-600",
-      "bg-purple-50 text-purple-600",
-      "bg-amber-50 text-amber-600",
-      "bg-rose-50 text-rose-600",
-      "bg-emerald-50 text-emerald-600",
-      "bg-cyan-50 text-cyan-600",
-    ];
-    const charCode = firstLetter.charCodeAt(0);
-    return {
-      letter: firstLetter,
-      colorClass: bgColors[charCode % bgColors.length],
-    };
-  };
-
-  // BUG 2 FIX: renders the member's registered photo (member.photo, a base64
-  // JPEG data URL persisted by main.js's add-member/update-member handlers)
-  // when present, falling back to the existing initial-letter avatar
-  // otherwise. Previously this component only ever rendered the
-  // initial-letter avatar — member.photo was read (to show the "no face
-  // detected" badge) but never bound to an <img>, so the profile photo
-  // appeared empty even though it was stored and broadcast correctly end to
-  // end (verified in main.js's SELECT * / gymStore.js's response handler).
-  const MemberAvatar = ({ member, className }) => {
-    const avatar = getAvatarStyles(member.name);
-    if (member.photo) {
-      return (
-        <img
-          src={member.photo}
-          alt={`${member.name || "Member"} photo`}
-          className={`${className} object-cover rounded-full border border-slate-200 bg-slate-100`}
-        />
-      );
-    }
-    return (
-      <div
-        className={`${className} rounded-full flex items-center justify-center font-black shadow-inner ${avatar.colorClass}`}
-        aria-hidden="true"
-      >
-        {avatar.letter}
-      </div>
-    );
-  };
 
   // Refresh store data whenever MembersList mounts
   useEffect(() => {
@@ -416,7 +371,9 @@ const MembersList = ({ onViewProfile }) => {
                         title="Click to view full profile"
                       >
                         <MemberAvatar
-                          member={member}
+                          memberId={member.id}
+                          hasPhoto={member.hasPhoto}
+                          name={member.name}
                           className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 text-xs"
                         />
                         <div>
@@ -426,7 +383,7 @@ const MembersList = ({ onViewProfile }) => {
                           <p className="text-[11px] text-slate-400 font-bold font-mono tracking-wide mt-0.5">
                             {member.phone}
                           </p>
-                          {member.photo && !member.faceDescriptor && (
+                          {member.hasPhoto && !member.hasFaceDescriptor && (
                             <span
                               title="No face was detected in this member's registered photo — face-scan attendance won't recognize them until the photo is retaken with a clear, front-facing shot."
                               className="inline-block mt-1 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-100 tracking-tight"

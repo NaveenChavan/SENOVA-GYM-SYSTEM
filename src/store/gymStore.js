@@ -14,6 +14,12 @@ let _handleMembersResponse = null;
 let _handleTrainersResponse = null;
 let _handleSettingsResponse = null;
 
+// Member photos are fetched one at a time (the member list carries only
+// hasPhoto) and cached here. Holding the promise de-duplicates concurrent
+// requests; the oldest entries are dropped past PHOTO_CACHE_LIMIT.
+const PHOTO_CACHE_LIMIT = 150;
+const photoCache = new Map(); // memberId -> Promise<string|null>
+
 const useGymStore = create((set, get) => ({
   // ─── State ───────────────────────────────────────────────
   members: [],
@@ -49,6 +55,27 @@ const useGymStore = create((set, get) => ({
     set({ settingsLoading: true, settingsError: null });
     windowElectron.ipcRenderer.send("get-settings");
   },
+
+  getMemberPhoto: (id) => {
+    if (!windowElectron) return Promise.resolve(null);
+    const key = String(id);
+    if (photoCache.has(key)) {
+      const cached = photoCache.get(key);
+      photoCache.delete(key); // re-insert: most recently used goes last
+      photoCache.set(key, cached);
+      return cached;
+    }
+    const request = windowElectron.ipcRenderer
+      .invoke("get-member-photo", id)
+      .then((res) => (res?.success ? res.photo : null))
+      .catch(() => null);
+    photoCache.set(key, request);
+    if (photoCache.size > PHOTO_CACHE_LIMIT) photoCache.delete(photoCache.keys().next().value);
+    return request;
+  },
+
+  // Call after a photo may have changed (profile save, retake).
+  clearPhotoCache: () => photoCache.clear(),
 
   refreshAll: () => {
     const { refreshMembers, refreshTrainers, refreshSettings } = get();

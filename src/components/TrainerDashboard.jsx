@@ -15,6 +15,10 @@ const TrainerDashboard = () => {
     phone: "",
   });
 
+  // null = registering a new trainer; otherwise the id of the trainer being edited.
+  const [editingId, setEditingId] = useState(null);
+  const emptyForm = { name: "", specialization: "Bodybuilding", phone: "" };
+
   const showToastRef = React.useRef(showToast);
   React.useEffect(() => { showToastRef.current = showToast; }, [showToast]);
 
@@ -31,6 +35,16 @@ const TrainerDashboard = () => {
         showToastRef.current(arg.error || "Failed to add trainer.", "error");
       }
     };
+    const handleUpdate = (_e, arg) => {
+      if (arg.success) {
+        showToastRef.current("Trainer updated successfully!", "success");
+        setEditingId(null);
+        setForm({ name: "", specialization: "Bodybuilding", phone: "" });
+        refreshAll();
+      } else {
+        showToastRef.current(arg.error || "Failed to update trainer.", "error");
+      }
+    };
     const handleDelete = (_e, arg) => {
       if (arg.success) {
         showToastRef.current("Trainer profile successfully deleted from local system!", "success");
@@ -41,9 +55,11 @@ const TrainerDashboard = () => {
     };
 
     windowElectron.ipcRenderer.on("add-trainer-response", handleAdd);
+    windowElectron.ipcRenderer.on("update-trainer-response", handleUpdate);
     windowElectron.ipcRenderer.on("delete-trainer-response", handleDelete);
 
     return () => {
+      windowElectron.ipcRenderer.removeListener("update-trainer-response", handleUpdate);
       windowElectron.ipcRenderer.removeListener("add-trainer-response", handleAdd);
       windowElectron.ipcRenderer.removeListener("delete-trainer-response", handleDelete);
     };
@@ -62,12 +78,20 @@ const TrainerDashboard = () => {
     if (!/^\d{10}$/.test(trimmedPhone))
       return showToast("Mobile number must be exactly 10 digits (numeric only).", "error");
 
-    if (windowElectron)
-      windowElectron.ipcRenderer.send("add-trainer", {
-        name: trimmedName,
-        specialization: form.specialization,
-        phone: trimmedPhone,
-      });
+    if (!windowElectron) return;
+    const payload = { name: trimmedName, specialization: form.specialization, phone: trimmedPhone };
+    if (editingId !== null) windowElectron.ipcRenderer.send("update-trainer", { id: editingId, ...payload });
+    else windowElectron.ipcRenderer.send("add-trainer", payload);
+  };
+
+  const startEdit = (trainer) => {
+    setEditingId(trainer.id);
+    setForm({ name: trainer.name, specialization: trainer.specialization, phone: trainer.phone || "" });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm(emptyForm);
   };
 
   const handleDeleteTrainer = async (id) => {
@@ -100,7 +124,7 @@ const TrainerDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-            📋 Register New Trainer
+            {editingId !== null ? "✏ Edit Trainer" : "📋 Register New Trainer"}
           </h3>
           <input
             type="text"
@@ -132,8 +156,16 @@ const TrainerDashboard = () => {
             onClick={handleSave}
             className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl hover:bg-blue-700 transition-all uppercase tracking-wider pt-3"
           >
-            Add Trainer
+            {editingId !== null ? "Save Changes" : "Add Trainer"}
           </button>
+          {editingId !== null && (
+            <button
+              onClick={cancelEdit}
+              className="w-full bg-slate-100 text-slate-600 font-bold text-sm py-3 rounded-xl hover:bg-slate-200 transition-all"
+            >
+              Cancel
+            </button>
+          )}
         </div>
 
         <div className="lg:col-span-2 space-y-4">
@@ -193,6 +225,12 @@ const TrainerDashboard = () => {
                   <span className="bg-slate-100 text-slate-700 font-mono px-2 py-0.5 rounded-md text-[10px] font-bold">
                     {t.assignedClients || 0} Active Counter
                   </span>
+                  <button
+                    onClick={() => startEdit(t)}
+                    className="text-blue-600 hover:text-blue-700 text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    ✏ Edit
+                  </button>
                   <button
                     onClick={() => handleDeleteTrainer(t.id)}
                     className="text-rose-500 hover:text-rose-600 text-xs font-bold inline-flex items-center gap-1"

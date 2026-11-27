@@ -26,7 +26,7 @@
  *   send (fire-and-forget, renderer -> main):
  *     get-members, get-trainers, get-settings, save-settings, add-member,
  *     update-member, delete-member, renew-member, record-payment, add-trainer,
- *     delete-trainer,
+ *     update-trainer, delete-trainer,
  *     mark-attendance, get-today-attendance, get-attendance-history,
  *     save-face-descriptor, send-whatsapp-bill, get-message-log,
  *     retry-whatsapp-message, request-whatsapp-status,
@@ -40,7 +40,7 @@
  *     get-members-response, get-trainers-response, get-settings-response,
  *     save-settings-response, add-member-response, update-member-response,
  *     delete-member-response, renew-member-response, record-payment-response,
- *     add-trainer-response,
+ *     add-trainer-response, update-trainer-response,
  *     delete-trainer-response, mark-attendance-response,
  *     get-today-attendance-response, get-attendance-history-response,
  *     save-face-descriptor-response, send-whatsapp-bill-response,
@@ -56,7 +56,9 @@
  *     camera-session-expired
  *
  *   invoke (renderer -> main, awaits a return value):
- *     start-camera-session, stop-camera-session, relink-whatsapp
+ *     start-camera-session, stop-camera-session, relink-whatsapp,
+ *     get-member-photo, get-face-data, get-data-warnings, create-backup,
+ *     restore-backup, configure-auto-backup
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -71,6 +73,7 @@ const SEND_CHANNELS = new Set([
   "renew-member",
   "record-payment",
   "add-trainer",
+  "update-trainer",
   "delete-trainer",
   "mark-attendance",
   "get-today-attendance",
@@ -104,6 +107,7 @@ const RECEIVE_CHANNELS = new Set([
   "renew-member-response",
   "record-payment-response",
   "add-trainer-response",
+  "update-trainer-response",
   "delete-trainer-response",
   "mark-attendance-response",
   "get-today-attendance-response",
@@ -129,7 +133,17 @@ const RECEIVE_CHANNELS = new Set([
   "camera-session-expired",
 ]);
 
-const INVOKE_CHANNELS = new Set(["start-camera-session", "stop-camera-session", "relink-whatsapp"]);
+const INVOKE_CHANNELS = new Set([
+  "start-camera-session",
+  "stop-camera-session",
+  "relink-whatsapp",
+  "get-member-photo",
+  "get-face-data",
+  "get-data-warnings",
+  "create-backup",
+  "restore-backup",
+  "configure-auto-backup",
+]);
 
 function assertAllowed(set, channel, method) {
   if (!set.has(channel)) {

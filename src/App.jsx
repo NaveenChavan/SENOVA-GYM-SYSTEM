@@ -10,6 +10,7 @@ import TrainerDashboard from "./components/TrainerDashboard";
 import AttendancePage from "./components/AttendancePage";
 import ReportsPage from "./components/ReportsPage";
 import OnboardingWizard from "./components/OnboardingWizard";
+import DataWarningsBanner from "./components/ui/DataWarningsBanner";
 import useGymStore from "./store/gymStore";
 import { UIProvider } from "./context/UIContext";
 
@@ -56,6 +57,7 @@ function App() {
       />
 
       <div className="pl-64 min-h-screen bg-[#F8FAFC]">
+        <DataWarningsBanner />
         {activeTab === "members" && <MembersPage />}
 
         {activeTab === "membersList" && (

@@ -1,3 +1,4 @@
+import { escapeHtml } from "../../shared/html.js";
 /**
  * printReport.js — HTML Iframe Print Utility
  * 
@@ -26,13 +27,13 @@ export function printReport({ title, headers, rows, subtitle, summaryCards }) {
   const doc = iframe.contentDocument || iframe.contentWindow.document;
 
   const summaryHtml = summaryCards && summaryCards.length > 0
-    ? `<div class="summary-row">${summaryCards.map(c => `<div class="summary-card"><span class="label">${c.label}</span><span class="value">${c.value}</span></div>`).join("")}</div>`
+    ? `<div class="summary-row">${summaryCards.map(c => `<div class="summary-card"><span class="label">${escapeHtml(c.label)}</span><span class="value">${escapeHtml(c.value)}</span></div>`).join("")}</div>`
     : "";
 
   const tableHtml = rows.length > 0
     ? `<table>
-        <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-        <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${cell ?? "—"}</td>`).join("")}</tr>`).join("")}</tbody>
+        <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody>
       </table>`
     : `<p class="empty">No data available.</p>`;
 
@@ -40,7 +41,7 @@ export function printReport({ title, headers, rows, subtitle, summaryCards }) {
   doc.write(`<!DOCTYPE html>
 <html>
 <head>
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Segoe UI', Arial, sans-serif; padding: 24px; color: #1e293b; font-size: 11px; }
@@ -62,8 +63,8 @@ export function printReport({ title, headers, rows, subtitle, summaryCards }) {
 </head>
 <body>
   <div class="header">
-    <h1>${title}</h1>
-    ${subtitle ? `<p>${subtitle}</p>` : ""}
+    <h1>${escapeHtml(title)}</h1>
+    ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ""}
     <p>Generated: ${new Date().toLocaleString()}</p>
   </div>
   ${summaryHtml}

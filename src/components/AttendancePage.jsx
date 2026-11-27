@@ -1,27 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import MemberAvatar from "./ui/MemberAvatar";
 import { localDateStr, isExpired as isMembershipExpired } from "../../shared/dates.js";
 const windowElectron = window.electron || null;
-
-// Renders a member's registered photo (or an initial-letter fallback) so staff
-// can visually verify identity at the gate. Photo comes from the existing
-// members store; no attendance-table or camera changes are involved.
-const MemberAvatar = ({ src, name, className }) =>
-  src ? (
-    <img
-      src={src}
-      alt={name ? `${name} photo` : "Member photo"}
-      className={`${className} object-cover rounded-full border border-slate-200 bg-slate-100`}
-    />
-  ) : (
-    <div
-      className={`${className} rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-black text-slate-400`}
-      aria-hidden="true"
-    >
-      {name?.trim()?.charAt(0)?.toUpperCase() || "?"}
-    </div>
-  );
 
 const AttendancePage = () => {
   // Consume from centralized store
@@ -195,7 +177,8 @@ const AttendancePage = () => {
       status: member.status,
       expiryDate: member.expiryDate,
       message: gateMessage,
-      photo: member.photo || null,
+      memberId: member.id,
+      hasPhoto: !!member.hasPhoto,
       ...extra,
     };
   };
@@ -294,29 +277,44 @@ const AttendancePage = () => {
     }
 
     setFaceState("preparing");
-    const withPhoto = (membersRef.current || []).filter((m) => m.photo);
-    setFacePrep({ done: 0, total: withPhoto.length });
+    // Stored descriptors come from a dedicated query (no photos). Photos are
+    // fetched, one at a time, only for members that have a photo but no
+    // descriptor yet (or for everyone when `force` is set).
+    let faceData;
+    try {
+      const res = await windowElectron.ipcRenderer.invoke("get-face-data", { force });
+      if (!res?.success) throw new Error(res?.error || "Could not load face data.");
+      faceData = res.data;
+    } catch (error) {
+      setFaceError(`[face-v2/data] ${error.message || error}`);
+      setFaceState("error");
+      return;
+    }
+
+    const total = faceData.descriptors.length + faceData.needPhoto.length;
+    setFacePrep({ done: 0, total });
 
     const labeled = [];
     let done = 0;
-    for (const member of withPhoto) {
-      let descriptor = force ? null : lib.arrayToDescriptor(member.faceDescriptor);
-      if (!descriptor) {
-        try {
-          descriptor = await lib.computeDescriptorFromDataUrl(member.photo);
-          if (descriptor && windowElectron) {
-            windowElectron.ipcRenderer.send("save-face-descriptor", {
-              id: member.id,
-              descriptor: lib.descriptorToArray(descriptor),
-            });
-          }
-        } catch {
-          descriptor = null;
-        }
-      }
-      if (descriptor) labeled.push({ label: String(member.id), descriptors: [descriptor] });
+    for (const { id, descriptor } of faceData.descriptors) {
+      const parsed = lib.arrayToDescriptor(descriptor);
+      if (parsed) labeled.push({ label: String(id), descriptors: [parsed] });
       done += 1;
-      setFacePrep({ done, total: withPhoto.length });
+      setFacePrep({ done, total });
+    }
+    for (const id of faceData.needPhoto) {
+      try {
+        const res = await windowElectron.ipcRenderer.invoke("get-member-photo", id);
+        const descriptor = res?.photo ? await lib.computeDescriptorFromDataUrl(res.photo) : null;
+        if (descriptor) {
+          windowElectron.ipcRenderer.send("save-face-descriptor", { id, descriptor: lib.descriptorToArray(descriptor) });
+          labeled.push({ label: String(id), descriptors: [descriptor] });
+        }
+      } catch {
+        /* this member's photo could not be processed: skipped, as before */
+      }
+      done += 1;
+      setFacePrep({ done, total });
     }
 
     const effectiveThreshold = matchThresholdRef.current ?? lib.MATCH_THRESHOLD;
@@ -550,21 +548,13 @@ const AttendancePage = () => {
     return entry.memberName.toLowerCase().includes(term) || entry.phone.includes(term);
   });
 
-  // Attendance rows store no photo, so look it up from the members store by
-  // memberId (preferred) or phone. Members whose record was deleted simply
-  // fall back to the initial-letter avatar.
-  const memberPhotoLookup = React.useMemo(() => {
-    const map = {};
-    membersList.forEach((m) => {
-      if (!m.photo) return;
-      map[`id:${m.id}`] = m.photo;
-      if (m.phone) map[`phone:${m.phone}`] = m.photo;
-    });
+  // Attendance rows store no photo; the avatar loads it lazily by memberId.
+  // Members whose record was deleted simply fall back to the initial-letter avatar.
+  const hasPhotoById = React.useMemo(() => {
+    const map = new Map();
+    membersList.forEach((m) => map.set(String(m.id), !!m.hasPhoto));
     return map;
   }, [membersList]);
-
-  const photoForEntry = (entry) =>
-    memberPhotoLookup[`id:${entry.memberId}`] || memberPhotoLookup[`phone:${entry.phone}`] || null;
 
   return (
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
@@ -736,7 +726,8 @@ const AttendancePage = () => {
                 >
                   <div className="flex items-center gap-4">
                     <MemberAvatar
-                      src={result.photo}
+                      memberId={result.memberId}
+                      hasPhoto={result.hasPhoto}
                       name={result.name}
                       className={`w-16 h-16 shrink-0 text-xl ${result.success ? "ring-2 ring-emerald-300" : "ring-2 ring-rose-300"}`}
                     />
@@ -793,7 +784,7 @@ const AttendancePage = () => {
             {todayLog.map((entry) => (
               <div key={entry.id} className="flex justify-between items-center py-2.5">
                 <div className="flex items-center gap-3">
-                  <MemberAvatar src={photoForEntry(entry)} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
+                  <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
                     <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
                     <p className="text-[11px] font-mono text-slate-400">{entry.phone}</p>
@@ -840,7 +831,7 @@ const AttendancePage = () => {
             {filteredHistory.map((entry) => (
               <div key={entry.id} className="flex justify-between items-center py-2.5">
                 <div className="flex items-center gap-3">
-                  <MemberAvatar src={photoForEntry(entry)} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
+                  <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
                     <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
                     <p className="text-[11px] font-mono text-slate-400">{entry.phone}</p>

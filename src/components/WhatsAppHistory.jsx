@@ -118,6 +118,15 @@ const WhatsAppHistory = () => {
                 Automated messaging triggers are armed and live.
               </p>
             </div>
+          ) : status === "NO_BROWSER" ? (
+            <div className="space-y-2">
+              <span className="text-4xl">🌐</span>
+              <h3 className="text-base font-bold text-slate-900">Chrome or Edge not found</h3>
+              <p className="text-xs text-slate-500">
+                WhatsApp linking needs Google Chrome or Microsoft Edge on this PC. Install one of
+                them, then restart SENOVA Gym.
+              </p>
+            </div>
           ) : qrCode ? (
             <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
               {/* Rendered locally (offline) — the WhatsApp pairing token must

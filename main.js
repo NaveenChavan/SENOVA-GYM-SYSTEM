@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require("electron");
 const path = require("path");
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
@@ -7,6 +7,13 @@ const ledger = require("./backend/ledger.js");
 const { ensureBaseSchema, pendingSchemaChange } = require("./backend/schema.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
+const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
+const phoneRules = require("./backend/phoneRules.js");
+const membersQuery = require("./backend/membersQuery.js");
+const backup = require("./backend/backup.js");
+const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
+const { getOrCreateKey } = require("./crypto.js");
+const { escapeHtml } = require("./shared/html.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
@@ -16,6 +23,18 @@ let whatsappClient,
   mainWindow,
   latestQrToken = null,
   whatsappStatus = "INITIALIZING";
+
+// SINGLE INSTANCE — two copies would fight over gym.db and the WhatsApp session.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+}
 
 // DATABASE INITIALIZATION — gym.db is now a whole-file SQLCipher-encrypted
 // database (see db.js): every byte on disk, not just individual columns, is
@@ -35,6 +54,7 @@ let whatsappClient,
 // the renderer has loaded, i.e. always after app.whenReady() has resolved,
 // so the closures below are safe despite `db` being assigned later.
 let db;
+let duplicatePhones = [];
 
 async function initializeDatabase() {
   db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
@@ -45,7 +65,8 @@ async function initializeDatabase() {
   // Rule: an existing database is snapshotted BEFORE any schema change or data
   // migration. The snapshot uses VACUUM INTO, not db.backup(): see
   // backend/snapshot.js.
-  if (pendingSchemaChange(db, ledger.needsLedgerMigration)) {
+  const migrationPending = (database) => ledger.needsLedgerMigration(database) || phoneRules.phoneIndexesPending(database);
+  if (pendingSchemaChange(db, migrationPending)) {
     const file = snapshotBeforeMigration(db, path.join(app.getPath("userData"), "backups"), "pre-migration");
     console.log("[db] Pre-migration snapshot written:", file);
   }
@@ -55,6 +76,30 @@ async function initializeDatabase() {
   messageLog.ensureMessageLogSchema(db);
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
   if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
+
+  // Unique phone indexes only when no duplicates exist; otherwise report, don't fail.
+  duplicatePhones = phoneRules.ensurePhoneIndexes(db);
+  if (duplicatePhones.length) console.warn(`[db] ${duplicatePhones.length} duplicate phone number(s) found; unique index not created.`);
+}
+
+function getDbBackupDir() {
+  return path.join(app.getPath("userData"), "backups");
+}
+
+/** Plain-language startup failure: data is untouched, tell the owner where backups are. */
+function showDatabaseStartupError(err) {
+  const backupDir = getDbBackupDir();
+  console.error("[db] Startup failed:", err);
+  dialog.showErrorBox(
+    "SENOVA Gym could not open its database",
+    `Your data has not been deleted.\n\nReason: ${err?.message || err}\n\n` +
+      `Automatic safety copies are in:\n${backupDir}\n\n` +
+      `To restore the newest copy: close the app, copy the newest "gym-...db" file from that folder over ` +
+      `"${path.join(app.getPath("userData"), "gym.db")}" (delete gym.db-wal and gym.db-shm next to it), then start the app again. ` +
+      `If the error mentions the encryption key, the data folder was probably moved from another PC or Windows user; use a ` +
+      `passphrase backup (Settings > Backup) from that PC instead.\n\nThe app will now close.`,
+  );
+  shell.openPath(backupDir).catch(() => {});
 }
 
 // 🚀 LIVE BROADCAST AGGREGATORS (Ensures frontend auto-syncs without manual reload)
@@ -86,7 +131,8 @@ function broadcastTrainersAndMembers(targetEvent = null) {
 function broadcastMembersList(targetEvent = null) {
   let rows;
   try {
-    rows = db.prepare(`SELECT * FROM members ORDER BY id DESC`).all();
+    // No photo / faceDescriptor in list broadcasts: see backend/membersQuery.js.
+    rows = membersQuery.listMembers(db);
   } catch (err) {
     console.error("[broadcastMembersList]", err.message);
     return;
@@ -114,8 +160,14 @@ function broadcastWhatsAppStatus() {
 /**
  * Remove all stale Chromium/LevelDB lock files that prevent clean startup.
  */
+// The WhatsApp session lives in the per-user data folder (the app folder is
+// read-only once packaged in an asar). LocalAuth stores it under <dataPath>/session.
+function getWaDataPath() {
+  return path.join(app.getPath("userData"), "wa-session");
+}
+
 function cleanStaleLocks() {
-  const sessionPath = path.join(__dirname, ".wwebjs_auth", "session");
+  const sessionPath = path.join(getWaDataPath(), "session");
   // Top-level Chromium locks
   const topLocks = ["SingletonLock", "SingletonCookie", "SingletonSocket", "lockfile", "DevToolsActivePort"];
   topLocks.forEach((name) => {
@@ -181,6 +233,17 @@ function initWhatsApp(retryCount = 0) {
     whatsappClient = null;
   }
 
+  // WhatsApp needs a Chromium browser: puppeteer's own Chrome if it was
+  // downloaded, otherwise an installed Chrome / Edge. When none exists, say so
+  // in the app instead of looping on a download that cannot succeed.
+  const browserPath = findBrowserExecutable({ puppeteerPath: puppeteerChromePath() });
+  if (!browserPath) {
+    console.error("[WhatsApp] No Chrome/Edge found.");
+    whatsappStatus = "NO_BROWSER";
+    broadcastWhatsAppStatus();
+    return;
+  }
+
   cleanStaleLocks();
 
   const attemptLabel = `${retryCount + 1}/${WA_MAX_RETRIES + 1}`;
@@ -189,8 +252,9 @@ function initWhatsApp(retryCount = 0) {
   broadcastWhatsAppStatus();
 
   whatsappClient = new Client({
-    authStrategy: new LocalAuth(),
+    authStrategy: new LocalAuth({ dataPath: getWaDataPath() }),
     puppeteer: {
+      executablePath: browserPath,
       headless: true,
       args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
     },
@@ -322,7 +386,7 @@ function initWhatsApp(retryCount = 0) {
 /**
  * Explicitly relinks WhatsApp to a different account: logs out and destroys
  * the current client (so WhatsApp's servers see the session end, not just an
- * abandoned local session), deletes the persisted .wwebjs_auth session
+ * abandoned local session), deletes the persisted wa-session folder
  * folder, cleans stale Chromium/LevelDB locks, then restarts initWhatsApp
  * from scratch — which naturally emits a fresh "qr" event for a new phone
  * to scan. This is a deliberate, disruptive action (see the confirmation
@@ -340,11 +404,11 @@ async function relinkWhatsApp() {
 
   // logout() usually clears the session folder itself, but remove it
   // explicitly too — this is the "clear the old cache" step.
-  const sessionAuthPath = path.join(__dirname, ".wwebjs_auth");
+  const sessionAuthPath = getWaDataPath();
   try {
     fs.rmSync(sessionAuthPath, { recursive: true, force: true });
   } catch (e) {
-    console.error("[WhatsApp] Could not remove .wwebjs_auth during relink:", e?.message || e);
+    console.error("[WhatsApp] Could not remove the WhatsApp session during relink:", e?.message || e);
   }
 
   cleanStaleLocks();
@@ -368,9 +432,16 @@ ipcMain.handle("relink-whatsapp", async () => {
 // ─── Application Window & Startup Sequence ─────────────────────
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
   // Must happen after app.whenReady() — see initializeDatabase's call site
   // comment above `let db;` for why (safeStorage reliability).
-  await initializeDatabase();
+  try {
+    await initializeDatabase();
+  } catch (err) {
+    showDatabaseStartupError(err);
+    app.exit(1);
+    return;
+  }
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -390,6 +461,9 @@ app.whenReady().then(async () => {
   } else {
     mainWindow.loadURL("http://localhost:5173");
   }
+
+  runAutoBackupIfDue();
+  setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
 
   mainWindow.webContents.on("did-finish-load", async () => {
     console.log("[Startup] BrowserWindow fully loaded.");
@@ -468,8 +542,37 @@ ipcMain.on("save-face-descriptor", (event, payload) => {
   }
 });
 
+// PHOTOS & FACE DATA — the member list never carries these (see backend/membersQuery.js).
+ipcMain.handle("get-member-photo", (_event, id) => {
+  try {
+    return { success: true, photo: membersQuery.getMemberPhoto(db, Number(id)) };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle("get-face-data", (_event, options) => {
+  try {
+    return { success: true, data: membersQuery.getFaceData(db, { force: options?.force === true }) };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+// Data problems the owner should fix (currently: duplicate phone numbers).
+ipcMain.handle("get-data-warnings", () => {
+  try {
+    return { success: true, data: { duplicatePhones: phoneRules.findDuplicates(db) } };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
 // CREATE MEMBER (Includes Photo injection)
-ipcMain.on("add-member", (event, memberData) => {
+ipcMain.on("add-member", (event, rawData) => {
+  const checked = validateMemberInput(rawData, { isNew: true });
+  if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
+  const memberData = { ...rawData, ...checked.value };
   const {
     name,
     phone,
@@ -491,9 +594,9 @@ ipcMain.on("add-member", (event, memberData) => {
   try {
     // Prevent duplicate mobile numbers before database insert. The whole
     // gym.db file is encrypted now, so plain equality lookups work fine.
-    const existing = db.prepare(`SELECT id FROM members WHERE phone = ?`).get(phone);
-    if (existing) {
-      return event.reply("add-member-response", { success: false, error: "A member with this mobile number already exists." });
+    const owner = phoneRules.findPhoneOwner(db, phone);
+    if (owner) {
+      return event.reply("add-member-response", { success: false, error: owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
     }
 
     // faceDescriptor arrives pre-computed by the renderer at photo-save time
@@ -538,7 +641,12 @@ ipcMain.on("add-member", (event, memberData) => {
 });
 
 // UPDATE MEMBER
-ipcMain.on("update-member", (event, payload) => {
+ipcMain.on("update-member", (event, rawPayload) => {
+  const checked = validateMemberInput(rawPayload, { isNew: false });
+  if (checked.error || !Number.isInteger(Number(rawPayload.id))) {
+    return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
+  }
+  const payload = { ...rawPayload, ...checked.value };
   const {
     id,
     name,
@@ -562,11 +670,9 @@ ipcMain.on("update-member", (event, payload) => {
 
   try {
     // Prevent duplicate phone on edit (exclude current member).
-    const existing = db
-      .prepare(`SELECT id FROM members WHERE phone = ? AND id != ?`)
-      .get(phone, id);
-    if (existing) {
-      return event.reply("update-member-response", { success: false, error: "Another member with this mobile number already exists." });
+    const owner = phoneRules.findPhoneOwner(db, phone, { excludeMemberId: id });
+    if (owner) {
+      return event.reply("update-member-response", { success: false, error: owner.kind === "member" ? "Another member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
     }
 
     // Only touch photo/faceDescriptor columns when the caller explicitly
@@ -597,8 +703,8 @@ ipcMain.on("update-member", (event, payload) => {
       sex,
       plan,
       paymentMode,
-      Number(amountPaid),
-      Number(amountPending),
+      amountPaid,
+      amountPending,
       status,
       assignedTrainerId || "None",
       joinDate || null,
@@ -620,14 +726,13 @@ ipcMain.on("update-member", (event, payload) => {
 
 // RENEW MEMBER (Update plan, expiryDate, status, payment fields, joinDate on renewal)
 ipcMain.on("renew-member", (event, payload) => {
-  const { id, plan, expiryDate } = payload;
-
-  if (!id || !plan || !expiryDate) {
-    return event.reply("renew-member-response", { success: false, error: "Missing required renewal fields." });
+  const checked = validateRenewalInput(payload);
+  if (checked.error || !Number.isInteger(Number(payload.id))) {
+    return event.reply("renew-member-response", { success: false, error: checked.error || "Missing required renewal fields." });
   }
 
   try {
-    if (!ledger.renewMember(db, payload, localDateStr())) {
+    if (!ledger.renewMember(db, { ...payload, ...checked.value }, localDateStr())) {
       return event.reply("renew-member-response", { success: false, error: "Member not found." });
     }
     event.reply("renew-member-response", { success: true });
@@ -663,18 +768,15 @@ ipcMain.on("delete-member", (event, memberId) => {
 
 // ADD TRAINER
 ipcMain.on("add-trainer", (event, trainerData) => {
-  const { name, specialization, phone } = trainerData;
-
-  const allowedSpecializations = ["Bodybuilding", "Powerlifting", "Weightlifting", "General Fitness & Fat Loss"];
-  if (!allowedSpecializations.includes(specialization)) {
-    return event.reply("add-trainer-response", { success: false, error: "Invalid specialization selected." });
-  }
+  const checked = validateTrainerInput(trainerData);
+  if (checked.error) return event.reply("add-trainer-response", { success: false, error: checked.error });
+  const { name, specialization, phone } = checked.value;
 
   try {
-    // Prevent duplicate trainer phone numbers
-    const existing = db.prepare(`SELECT id FROM trainers WHERE phone = ?`).get(phone);
-    if (existing) {
-      return event.reply("add-trainer-response", { success: false, error: "A trainer with this mobile number already exists." });
+    // Prevent duplicate trainer phone numbers (and numbers already used by a member)
+    const owner = phoneRules.findPhoneOwner(db, phone);
+    if (owner) {
+      return event.reply("add-trainer-response", { success: false, error: owner.kind === "trainer" ? "A trainer with this mobile number already exists." : `This number already belongs to member ${owner.name}.` });
     }
 
     db.prepare(
@@ -684,6 +786,29 @@ ipcMain.on("add-trainer", (event, trainerData) => {
     broadcastTrainersAndMembers();
   } catch (err) {
     event.reply("add-trainer-response", { success: false, error: err.message });
+  }
+});
+
+// EDIT TRAINER
+ipcMain.on("update-trainer", (event, payload) => {
+  const checked = validateTrainerInput(payload);
+  const id = Number(payload?.id);
+  if (checked.error || !Number.isInteger(id)) {
+    return event.reply("update-trainer-response", { success: false, error: checked.error || "Invalid trainer." });
+  }
+  const { name, specialization, phone } = checked.value;
+
+  try {
+    const owner = phoneRules.findPhoneOwner(db, phone, { excludeTrainerId: id });
+    if (owner) {
+      return event.reply("update-trainer-response", { success: false, error: owner.kind === "trainer" ? "Another trainer with this mobile number already exists." : `This number already belongs to member ${owner.name}.` });
+    }
+    const info = db.prepare(`UPDATE trainers SET name = ?, specialization = ?, phone = ? WHERE id = ?`).run(name, specialization, phone, id);
+    if (info.changes === 0) return event.reply("update-trainer-response", { success: false, error: "Trainer not found." });
+    event.reply("update-trainer-response", { success: true });
+    broadcastTrainersAndMembers();
+  } catch (err) {
+    event.reply("update-trainer-response", { success: false, error: err.message });
   }
 });
 
@@ -745,7 +870,14 @@ ipcMain.on("get-attendance-history", (event, date) => {
 });
 
 // GYM SETTINGS
-const PROTECTED_SETTING_KEYS = new Set([ledger.MIGRATION_FLAG, "whatsappLinkedNumber"]);
+const PROTECTED_SETTING_KEYS = new Set([
+  ledger.MIGRATION_FLAG,
+  "whatsappLinkedNumber",
+  "autoBackupEnabled",
+  "autoBackupFolder",
+  "autoBackupLast",
+  "autoBackupError",
+]);
 ipcMain.on("save-settings", (event, settingsData) => {
   try {
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
@@ -958,6 +1090,126 @@ function startExpiryReminderScheduler() {
 }
 
 // ========================================================
+// BACKUP & RESTORE (see backend/backup.js for why a plain copy is not enough)
+// ========================================================
+const AUTO_BACKUP_PREFIX = "senova-auto";
+const AUTO_BACKUP_KEEP = 7;
+const AUTO_BACKUP_CHECK_MS = 3 * 60 * 60 * 1000;
+
+function setSetting(key, value) {
+  db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`).run(key, JSON.stringify(value));
+}
+
+function getBackupWorkDir() {
+  return path.join(app.getPath("userData"), "tmp");
+}
+
+// The passphrase for unattended daily backups is kept encrypted by the OS
+// credential store (same mechanism as the database key), never in the database.
+function getAutoBackupPassFile() {
+  return path.join(app.getPath("userData"), "backup.pass");
+}
+
+function readAutoBackupPassphrase() {
+  try {
+    return safeStorage.decryptString(fs.readFileSync(getAutoBackupPassFile()));
+  } catch {
+    return null;
+  }
+}
+
+function runAutoBackupIfDue({ force = false } = {}) {
+  if (!db) return { success: false, error: "Database is not open." };
+  try {
+    const settings = readSettingsObject();
+    if (!settings.autoBackupEnabled || !settings.autoBackupFolder) return { success: true, skipped: true };
+    const today = localDateStr();
+    if (!force && settings.autoBackupLast === today) return { success: true, skipped: true };
+    const passphrase = readAutoBackupPassphrase();
+    if (!passphrase) throw new Error("The backup passphrase could not be read. Turn automatic backup off and on again.");
+
+    const file = path.join(settings.autoBackupFolder, backup.backupFileName(AUTO_BACKUP_PREFIX));
+    backup.createBackupFile(db, file, passphrase, getBackupWorkDir(), getOrCreateKey());
+    backup.pruneBackups(settings.autoBackupFolder, AUTO_BACKUP_PREFIX, AUTO_BACKUP_KEEP);
+    setSetting("autoBackupLast", today);
+    setSetting("autoBackupError", "");
+    broadcastSettings();
+    return { success: true, filePath: file };
+  } catch (err) {
+    console.error("[AutoBackup] Failed:", err?.message || err);
+    try { setSetting("autoBackupError", err?.message || "Backup failed"); broadcastSettings(); } catch { /* DB unavailable */ }
+    return { success: false, error: err?.message || "Backup failed" };
+  }
+}
+
+async function chooseFolder(title) {
+  const result = await dialog.showOpenDialog(mainWindow, { title, properties: ["openDirectory", "createDirectory"] });
+  return result.canceled || !result.filePaths[0] ? null : result.filePaths[0];
+}
+
+ipcMain.handle("create-backup", async (_event, payload) => {
+  try {
+    backup.checkPassphrase(payload?.passphrase);
+    const folder = await chooseFolder("Choose a folder for the backup file");
+    if (!folder) return { success: false, canceled: true };
+    const file = path.join(folder, backup.backupFileName());
+    backup.createBackupFile(db, file, payload.passphrase, getBackupWorkDir(), getOrCreateKey());
+    return { success: true, filePath: file };
+  } catch (err) {
+    return { success: false, error: err?.message || "Backup failed." };
+  }
+});
+
+ipcMain.handle("restore-backup", async (_event, payload) => {
+  let restoredPath;
+  try {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: "Choose a SENOVA backup file",
+      properties: ["openFile"],
+      filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
+
+    // Validate and re-key first: the live database is not touched until this succeeds.
+    restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), getOrCreateKey(), app.getPath("userData"));
+
+    const dbPath = path.join(app.getPath("userData"), "gym.db");
+    db.pragma("wal_checkpoint(TRUNCATE)");
+    db.close();
+    const oldCopy = backup.swapInRestoredDatabase(dbPath, restoredPath);
+    console.log("[Restore] Previous database kept as:", oldCopy);
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
+    return { success: true, previousCopy: oldCopy };
+  } catch (err) {
+    if (restoredPath) fs.rmSync(restoredPath, { force: true });
+    return { success: false, error: err?.message || "Restore failed." };
+  }
+});
+
+ipcMain.handle("configure-auto-backup", async (_event, payload) => {
+  try {
+    if (!payload?.enabled) {
+      setSetting("autoBackupEnabled", false);
+      fs.rmSync(getAutoBackupPassFile(), { force: true });
+      broadcastSettings();
+      return { success: true };
+    }
+    if (!safeStorage.isEncryptionAvailable()) {
+      return { success: false, error: "Automatic backup needs the Windows credential store, which is not available here." };
+    }
+    backup.checkPassphrase(payload.passphrase);
+    const folder = await chooseFolder("Choose a folder for automatic daily backups");
+    if (!folder) return { success: false, canceled: true };
+    fs.writeFileSync(getAutoBackupPassFile(), safeStorage.encryptString(payload.passphrase));
+    setSetting("autoBackupFolder", folder);
+    setSetting("autoBackupEnabled", true);
+    return runAutoBackupIfDue({ force: true });
+  } catch (err) {
+    return { success: false, error: err?.message || "Could not turn on automatic backup." };
+  }
+});
+
+// ========================================================
 // REPORTS MODULE IPC HANDLERS (Sprint 5A)
 // ========================================================
 
@@ -1011,20 +1263,20 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
 
     // Build HTML content for PDF
     const summaryHtml = summaryCards && summaryCards.length > 0
-      ? `<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">${summaryCards.map(c => `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 14px;flex:1;min-width:120px;"><span style="display:block;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${c.label}</span><span style="display:block;font-size:14px;font-weight:900;color:#0f172a;margin-top:2px;">${c.value}</span></div>`).join("")}</div>`
+      ? `<div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">${summaryCards.map(c => `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 14px;flex:1;min-width:120px;"><span style="display:block;font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">${escapeHtml(c.label)}</span><span style="display:block;font-size:14px;font-weight:900;color:#0f172a;margin-top:2px;">${escapeHtml(c.value)}</span></div>`).join("")}</div>`
       : "";
 
     const tableHtml = rows.length > 0
       ? `<table style="width:100%;border-collapse:collapse;margin-top:8px;">
-          <thead><tr>${headers.map(h => `<th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:6px 10px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#475569;">${h}</th>`).join("")}</tr></thead>
-          <tbody>${rows.map((row, i) => `<tr style="background:${i % 2 === 0 ? "#fff" : "#f8fafc"}">${row.map(cell => `<td style="border:1px solid #e2e8f0;padding:5px 10px;font-size:10px;color:#334155;">${cell ?? "—"}</td>`).join("")}</tr>`).join("")}</tbody>
+          <thead><tr>${headers.map(h => `<th style="background:#f1f5f9;border:1px solid #e2e8f0;padding:6px 10px;text-align:left;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#475569;">${escapeHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>${rows.map((row, i) => `<tr style="background:${i % 2 === 0 ? "#fff" : "#f8fafc"}">${row.map(cell => `<td style="border:1px solid #e2e8f0;padding:5px 10px;font-size:10px;color:#334155;">${escapeHtml(cell ?? "—")}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>`
       : `<p style="text-align:center;color:#94a3b8;padding:32px;font-size:12px;">No data available.</p>`;
 
     const htmlContent = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:'Segoe UI',Arial,sans-serif;padding:24px;color:#1e293b;font-size:11px;}</style></head><body>
       <div style="text-align:center;margin-bottom:16px;border-bottom:2px solid #e2e8f0;padding-bottom:12px;">
-        <h1 style="font-size:18px;font-weight:900;color:#0f172a;">${title}</h1>
-        ${subtitle ? `<p style="font-size:10px;color:#64748b;margin-top:4px;">${subtitle}</p>` : ""}
+        <h1 style="font-size:18px;font-weight:900;color:#0f172a;">${escapeHtml(title)}</h1>
+        ${subtitle ? `<p style="font-size:10px;color:#64748b;margin-top:4px;">${escapeHtml(subtitle)}</p>` : ""}
         <p style="font-size:10px;color:#64748b;margin-top:4px;">Generated: ${new Date().toLocaleString()}</p>
       </div>
       ${summaryHtml}${tableHtml}

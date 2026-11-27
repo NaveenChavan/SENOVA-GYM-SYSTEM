@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import PassphraseModal from "./PassphraseModal";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
 
@@ -27,6 +28,10 @@ const SettingsPage = () => {
   // needed here too so the "Reconnect" button can disable itself mid-flow.
   const [waStatus, setWaStatus] = useState("INITIALIZING");
   const [isRelinking, setIsRelinking] = useState(false);
+
+  // Backup & restore: which passphrase prompt is open ("backup" | "restore" | "auto") and whether a call is running.
+  const [passphraseMode, setPassphraseMode] = useState(null);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   useEffect(() => {
     if (!windowElectron) return;
@@ -64,6 +69,42 @@ const SettingsPage = () => {
       setIsRelinking(false);
     }
   };
+
+  const runBackupAction = async (channel, args, successMessage) => {
+    setBackupBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke(channel, args);
+      if (result?.success) showToast(successMessage(result), "success");
+      else if (!result?.canceled) showToast(result?.error || "That did not work.", "error");
+      if (result?.success || result?.canceled) setPassphraseMode(null);
+      if (result?.success) refreshAll();
+    } catch (err) {
+      showToast(err?.message || "That did not work.", "error");
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handlePassphraseSubmit = (passphrase) => {
+    if (!windowElectron) return;
+    if (passphraseMode === "backup") {
+      runBackupAction("create-backup", { passphrase }, (r) => `Backup saved: ${r.filePath}`);
+    } else if (passphraseMode === "restore") {
+      runBackupAction("restore-backup", { passphrase }, () => "Backup restored. The app is restarting…");
+    } else if (passphraseMode === "auto") {
+      runBackupAction("configure-auto-backup", { enabled: true, passphrase }, () => "Automatic daily backup is on.");
+    }
+  };
+
+  const startRestore = async () => {
+    const confirmed = await showConfirm(
+      "Restoring replaces ALL current data (members, payments, attendance, settings) with the backup. The current database is kept as a .bak file next to it. The app restarts afterwards. Continue?",
+    );
+    if (confirmed) setPassphraseMode("restore");
+  };
+
+  const turnOffAutoBackup = () =>
+    runBackupAction("configure-auto-backup", { enabled: false }, () => "Automatic backup is off.");
 
   // Sync local form state from store settings when they load/change
   useEffect(() => {
@@ -455,6 +496,80 @@ const SettingsPage = () => {
           </p>
         </div>
       </div>
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
+        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
+          <span>💾</span> Backup & Restore
+        </h4>
+        <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
+          Your data is encrypted with a key that only works on this PC. A backup is re-encrypted
+          with a passphrase you choose, so it can be restored on another PC. Keep the passphrase
+          safe: without it the backup cannot be opened.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => setPassphraseMode("backup")}
+            disabled={backupBusy}
+            className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all"
+          >
+            Create Backup Now
+          </button>
+          <button
+            onClick={startRestore}
+            disabled={backupBusy}
+            className="bg-rose-50 hover:bg-rose-100 disabled:bg-slate-100 text-rose-600 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl transition-all"
+          >
+            Restore From Backup
+          </button>
+        </div>
+
+        <div className="border-t border-slate-100 pt-4 space-y-2">
+          <p className="text-xs font-black text-slate-700">Automatic daily backup</p>
+          {settings?.autoBackupEnabled ? (
+            <>
+              <p className="text-[11px] text-slate-500 font-semibold">
+                On. Folder: <span className="font-mono">{settings.autoBackupFolder}</span>
+                {" • "}Last backup: <span className="font-mono">{settings.autoBackupLast || "not yet"}</span>
+                {" • "}Keeps the newest 7.
+              </p>
+              <button
+                onClick={turnOffAutoBackup}
+                disabled={backupBusy}
+                className="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+              >
+                Turn Off
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setPassphraseMode("auto")}
+              disabled={backupBusy}
+              className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+            >
+              Turn On…
+            </button>
+          )}
+          {settings?.autoBackupError && (
+            <p className="text-[11px] font-bold text-rose-600">Last automatic backup failed: {settings.autoBackupError}</p>
+          )}
+        </div>
+      </div>
+
+      {passphraseMode && (
+        <PassphraseModal
+          title={passphraseMode === "restore" ? "Restore From Backup" : passphraseMode === "auto" ? "Automatic Backup" : "Create Backup"}
+          description={
+            passphraseMode === "restore"
+              ? "Enter the passphrase that was used when this backup was created, then pick the backup file."
+              : passphraseMode === "auto"
+                ? "Choose a passphrase for the daily backups. You will then pick the folder. The passphrase is stored on this PC, protected by Windows."
+                : "Choose a passphrase to protect the backup file. You will then pick the folder to save it in."
+          }
+          confirm={passphraseMode !== "restore"}
+          busy={backupBusy}
+          onSubmit={handlePassphraseSubmit}
+          onClose={() => setPassphraseMode(null)}
+        />
+      )}
     </div>
   );
 };
