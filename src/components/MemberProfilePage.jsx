@@ -208,6 +208,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         joinDate: editForm.joinDate || null,
         joinTime: editForm.joinTime || null,
         expiryDate: editForm.expiryDate || calculateExpiry(editForm.plan, editForm.joinDate) || null,
+        remindersEnabled: editForm.remindersEnabled === 0 ? 0 : 1,
         photo: editForm._photoChanged ? editForm.photo : undefined,
         photoChanged: editForm._photoChanged === true,
         faceDescriptor: faceDescriptorState === "ready" ? editForm._newFaceDescriptor : null,
@@ -490,6 +491,17 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                     <option value="Active">Active</option>
                     <option value="Frozen">Frozen</option>
                   </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="flex items-center gap-2 text-xs text-slate-600 font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editForm.remindersEnabled !== 0}
+                      onChange={(e) => setEditForm({ ...editForm, remindersEnabled: e.target.checked ? 1 : 0 })}
+                    />
+                    Send automatic WhatsApp expiry reminders to this member
+                  </label>
                 </div>
 
                 <div>

@@ -7,6 +7,10 @@ const ledger = require("./backend/ledger.js");
 const { ensureBaseSchema, pendingSchemaChange } = require("./backend/schema.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { localDateStr } = require("./shared/dates.js");
+const { createOutboundQueue } = require("./shared/outboundQueue.js");
+const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
+const messageLog = require("./backend/messageLog.js");
+const { enqueueDueReminders } = require("./backend/reminderScheduler.js");
 
 let whatsappClient,
   mainWindow,
@@ -48,6 +52,7 @@ async function initializeDatabase() {
 
   ensureBaseSchema(db);
   ledger.ensureLedgerSchema(db);
+  messageLog.ensureMessageLogSchema(db);
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
   if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
 }
@@ -229,6 +234,7 @@ function initWhatsApp(retryCount = 0) {
     // Kick off the automatic expiry-reminder scheduler now that we can
     // actually send messages — see checkExpiryReminders/startExpiryReminderScheduler.
     startExpiryReminderScheduler();
+    outboundQueue.kick(); // resume anything left queued while disconnected
 
     // Record the ACTUAL connected number (source of truth) separately from
     // the user-typed "WhatsApp Gateway Phone Number" label in Settings, so
@@ -479,6 +485,7 @@ ipcMain.on("add-member", (event, memberData) => {
     assignedTrainerId,
     photo,
     faceDescriptor,
+    remindersEnabled,
   } = memberData;
 
   try {
@@ -498,7 +505,7 @@ ipcMain.on("add-member", (event, memberData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
-    const query = `INSERT INTO members (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate, assignedTrainerId, photo, faceDescriptor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+    const query = `INSERT INTO members (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate, assignedTrainerId, photo, faceDescriptor, remindersEnabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
     // Member row + its registration payment are one atomic unit.
     const info = db.transaction(() => {
       const result = db.prepare(query).run(
@@ -516,6 +523,7 @@ ipcMain.on("add-member", (event, memberData) => {
         assignedTrainerId || "None",
         photo || null,
         descriptorJson,
+        remindersEnabled === 0 ? 0 : 1, // manual registration defaults to on
       );
       ledger.recordRegistrationPayment(db, memberData, result.lastInsertRowid, localDateStr());
       return result;
@@ -549,6 +557,7 @@ ipcMain.on("update-member", (event, payload) => {
     photo,
     photoChanged,
     faceDescriptor,
+    remindersEnabled,
   } = payload;
 
   try {
@@ -578,8 +587,8 @@ ipcMain.on("update-member", (event, payload) => {
         : null;
 
     const query = touchesPhoto
-      ? `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), photo=?, faceDescriptor=? WHERE id=?`
-      : `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate) WHERE id=?`;
+      ? `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled), photo=?, faceDescriptor=? WHERE id=?`
+      : `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled) WHERE id=?`;
 
     const params = [
       name,
@@ -595,6 +604,7 @@ ipcMain.on("update-member", (event, payload) => {
       joinDate || null,
       joinTime || null,
       expiryDate || null,
+      remindersEnabled === undefined || remindersEnabled === null ? null : remindersEnabled ? 1 : 0,
     ];
     if (touchesPhoto) params.push(photo || null, descriptorJson);
     params.push(id);
@@ -809,199 +819,143 @@ ipcMain.on("activate-subscription", (event, planTier) => {
 });
 
 // WHATSAPP MESSAGING DISPATCH
+// Nothing is sent from here directly: messages go into message_log (status
+// 'queued') and the single outbound worker sends them with pacing and a daily
+// cap. The reply reports what really happened, never an assumed success.
+function isWhatsAppConnected() {
+  return !!whatsappClient && whatsappStatus === "CONNECTED";
+}
+
+function notifyMessageLogChanged() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("message-log-updated");
+}
+
+function readSettingsObject() {
+  const config = {};
+  db.prepare(`SELECT * FROM settings`).all().forEach((row) => {
+    try {
+      config[row.key] = JSON.parse(row.value);
+    } catch {
+      config[row.key] = row.value;
+    }
+  });
+  return config;
+}
+
+async function sendQueuedMessage(item) {
+  const client = whatsappClient;
+  if (!client) throw new Error("WhatsApp disconnected");
+  let wid;
+  try {
+    wid = await client.getNumberId(item.phone); // null when the number is not on WhatsApp
+  } catch {
+    wid = undefined; // lookup itself failed: fall back to the plain chat id
+  }
+  if (wid === null) throw new Error("Number is not on WhatsApp");
+  await client.sendMessage(wid?._serialized || `${item.phone}@c.us`, item.body);
+}
+
+const outboundQueue = createOutboundQueue({
+  store: messageLog.createQueueStore(() => db),
+  send: sendQueuedMessage,
+  isConnected: isWhatsAppConnected,
+  getDailyCap: () => resolveDailyCap(readSettingsObject().whatsappDailyCap),
+  onChange: notifyMessageLogChanged,
+});
+
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
-  const {
-    phone,
-    name,
-    plan,
-    amountPaid,
-    amountPending,
-    expiryDate,
-    gymName,
-    gymPhone,
-    type,
-  } = payload;
-  const chatId = `${phone.startsWith("91") ? phone : `91${phone}`}@c.us`;
+  const data = payload || {};
+  const issued = new Date();
+  const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
+  const fields = {
+    memberId: data.memberId,
+    memberName: data.name,
+    phone: data.phone,
+    type: data.type === "reminder" ? "dues_reminder" : "bill",
+    body: buildBillMessage(data, issuedOn),
+  };
 
-  const displayGymName = (gymName || "Your Gym").toUpperCase();
-  const today = new Date();
-  const issuedOn = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
-  const contactLine = gymPhone ? `📞 Contact: ${gymPhone}\n` : "";
+  try {
+    // A bill is time-sensitive: when WhatsApp is down, record the failure now
+    // (Retry is in the WhatsApp tab) instead of sending it days later.
+    const result = isWhatsAppConnected()
+      ? messageLog.enqueueMessage(db, fields)
+      : messageLog.logFailedMessage(db, fields, "WhatsApp disconnected");
+    event.reply("send-whatsapp-bill-response", {
+      success: result.status === "queued",
+      queued: result.status === "queued",
+      error: result.error,
+      type: fields.type,
+    });
+    notifyMessageLogChanged();
+    outboundQueue.kick();
+  } catch (err) {
+    event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: err.message, type: fields.type });
+  }
+});
 
-  let messageText =
-    type === "reminder"
-      ? `🏋️ *${displayGymName}*\n*PAYMENT REMINDER*\n———————————————\n\nDear *${name}*,\n\nThis is a reminder that your membership has a pending balance.\n\n🧾 *Bill Summary*\n• Plan: ${plan}\n• Amount Due: ₹${amountPending}\n• Membership Expiry: ${expiryDate}\n\nKindly clear the outstanding amount at the front desk at your earliest convenience.\n\n${contactLine}———————————————\n_This is an automated message from ${displayGymName}. Thank you for being a valued member._`
-      : `🏋️ *${displayGymName}*\n*MEMBERSHIP INVOICE*\n———————————————\n\nDear *${name}*,\n\nWelcome aboard! Your registration is confirmed. Here are your billing details:\n\n🧾 *Bill Summary*\n• Plan: ${plan}\n• Amount Paid: ₹${amountPaid}${Number(amountPending) > 0 ? `\n• Amount Pending: ₹${amountPending}` : ""}\n• Valid Till: ${expiryDate}\n• Issued On: ${issuedOn}\n\n${contactLine}———————————————\n_Thank you for choosing ${displayGymName}. We look forward to helping you reach your fitness goals!_`;
+ipcMain.on("get-message-log", (event) => {
+  try {
+    event.reply("get-message-log-response", {
+      success: true,
+      data: {
+        rows: messageLog.recentMessages(db, 100),
+        sentToday: messageLog.sentTodayCount(db),
+        queued: messageLog.queuedCount(db),
+        dailyCap: resolveDailyCap(readSettingsObject().whatsappDailyCap),
+      },
+    });
+  } catch (err) {
+    event.reply("get-message-log-response", { success: false, error: err.message });
+  }
+});
 
-  if (whatsappClient && whatsappStatus === "CONNECTED") {
-    whatsappClient
-      .sendMessage(chatId, messageText)
-      .catch((e) => console.error(e));
+ipcMain.on("retry-whatsapp-message", (event, id) => {
+  try {
+    const ok = messageLog.retryMessage(db, id);
+    event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : "Only failed messages can be retried." });
+    notifyMessageLogChanged();
+    outboundQueue.kick();
+  } catch (err) {
+    event.reply("retry-whatsapp-message-response", { success: false, error: err.message });
   }
 });
 
 // ========================================================
 // AUTOMATIC MEMBERSHIP EXPIRY REMINDERS
 // ========================================================
-// Lifecycle:
-//   "upcoming"  — sent once, when the membership expires in exactly 2 days
-//   "due_today" — sent once, on the expiry date itself
-//   "overdue"   — sent once the membership has lapsed, then RE-SENT every
-//                 OVERDUE_REPEAT_DAYS days for as long as the member stays
-//                 expired (unlike upcoming/due_today, which are one-off
-//                 date milestones, "overdue" is an ongoing unpaid state —
-//                 a single nudge right at expiry is too easy to miss).
-// All three are tracked in reminder_log, keyed by (memberId, reminderType,
-// expiryDate) — "upcoming"/"due_today" get exactly one row per cycle;
-// "overdue" gets one row per repeat interval (sentAt distinguishes them,
-// see hasOverdueReminderDueToday). A renewal changes expiryDate, which
-// naturally re-arms the whole sequence for the member's new cycle.
-
-const OVERDUE_REPEAT_DAYS = 3;
-
-function getTodayDateStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-// Whole-day difference between two YYYY-MM-DD strings (b - a), independent
-// of time-of-day/timezone drift, since both sides are parsed as UTC midnight.
-function daysBetweenDateStrings(fromStr, toStr) {
-  const MS_PER_DAY = 24 * 60 * 60 * 1000;
-  const from = new Date(`${fromStr}T00:00:00Z`);
-  const to = new Date(`${toStr}T00:00:00Z`);
-  return Math.round((to.getTime() - from.getTime()) / MS_PER_DAY);
-}
-
-function buildExpiryReminderMessage(stage, member, gymName, gymPhone) {
-  const displayGymName = gymName || "Your Gym";
-  const contactLine = gymPhone ? `\n*Contact us:* ${gymPhone}` : "";
-  const firstName = (member.name || "").split(" ")[0] || member.name;
-
-  if (stage === "upcoming") {
-    return `*Membership Expiring Soon*\n\nHi ${firstName},\n\nYour membership plan *${member.plan}* is due to expire in 2 days, on *${member.expiryDate}*.\n\nRenew now to avoid any break in your fitness routine.${contactLine}\n\nRegards,\n${displayGymName}`;
-  }
-  if (stage === "due_today") {
-    return `*Membership Expiring Today*\n\nHi ${firstName},\n\nYour membership plan *${member.plan}* expires today (*${member.expiryDate}*).\n\nRenew now to avoid any break in your fitness routine.${contactLine}\n\nRegards,\n${displayGymName}`;
-  }
-  // overdue
-  return `*Membership Expired*\n\nHi ${firstName},\n\nYour membership plan *${member.plan}* expired on *${member.expiryDate}*. Your access is currently on hold.\n\nPlease renew and clear any pending dues at the earliest to resume your fitness routine without interruption.${contactLine}\n\nRegards,\n${displayGymName}`;
-}
-
-function hasReminderBeenSent(memberId, stage, expiryDate) {
-  const row = db
-    .prepare(
-      `SELECT 1 FROM reminder_log WHERE memberId = ? AND reminderType = ? AND expiryDate = ?`,
-    )
-    .get(memberId, stage, expiryDate);
-  return !!row;
-}
-
-// "overdue" is the one stage that must fire again periodically rather than
-// just once — this checks the most recent overdue send for this expiry
-// cycle and reports whether OVERDUE_REPEAT_DAYS have passed since then (or
-// whether none has ever been sent yet for this cycle).
-function isOverdueReminderDueToday(memberId, expiryDate) {
-  const row = db
-    .prepare(
-      `SELECT sentAt FROM reminder_log WHERE memberId = ? AND reminderType = 'overdue' AND expiryDate = ? ORDER BY sentAt DESC LIMIT 1`,
-    )
-    .get(memberId, expiryDate);
-  if (!row) return true;
-  const lastSent = getLocalDateStr(new Date(row.sentAt));
-  const today = getTodayDateStr();
-  return daysBetweenDateStrings(lastSent, today) >= OVERDUE_REPEAT_DAYS;
-}
-
-function getLocalDateStr(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function markReminderSent(memberId, stage, expiryDate) {
-  if (stage === "overdue") {
-    // Deliberately NOT "INSERT OR IGNORE" here — unlike upcoming/due_today
-    // (one row ever per cycle), overdue needs a fresh row each repeat cycle
-    // so isOverdueReminderDueToday can see the latest sentAt. The UNIQUE
-    // constraint is (memberId, reminderType, expiryDate), so update the
-    // existing row's timestamp instead of trying to insert a duplicate.
-    db.prepare(
-      `INSERT INTO reminder_log (memberId, reminderType, expiryDate, sentAt) VALUES (?, 'overdue', ?, ?)
-       ON CONFLICT(memberId, reminderType, expiryDate) DO UPDATE SET sentAt = excluded.sentAt`,
-    ).run(memberId, expiryDate, new Date().toISOString());
-  } else {
-    db.prepare(
-      `INSERT OR IGNORE INTO reminder_log (memberId, reminderType, expiryDate, sentAt) VALUES (?, ?, ?, ?)`,
-    ).run(memberId, stage, expiryDate, new Date().toISOString());
-  }
-}
+// Policy (shared/reminders.js): "upcoming" 2 days before expiry, "due_today",
+// then at most 3 "overdue" reminders, 3+ days apart, none later than 30 days
+// after expiry. A renewal changes expiryDate and starts a new cycle.
+// This scan only ENQUEUES (backend/reminderScheduler.js); the outbound worker
+// paces the sending. It runs when WhatsApp connects and every 6 hours while
+// the app is open; reminders that fall due while the app is closed are
+// picked up on the next run, oldest expiry first and limited by the daily cap.
 
 function checkExpiryReminders() {
-  if (!db || !whatsappClient || whatsappStatus !== "CONNECTED") return;
-
-  let settingsRows, members;
+  if (!db || !isWhatsAppConnected()) return;
   try {
-    settingsRows = db.prepare(`SELECT * FROM settings`).all();
-    members = db
-      .prepare(
-        `SELECT id, name, phone, plan, expiryDate FROM members WHERE status = 'Active' AND expiryDate IS NOT NULL AND expiryDate != ''`,
-      )
-      .all();
+    const settings = readSettingsObject();
+    const added = enqueueDueReminders(db, {
+      today: localDateStr(),
+      dailyCap: resolveDailyCap(settings.whatsappDailyCap),
+      gymName: settings.gymName || "Your Gym",
+      gymPhone: settings.gymPhone || "",
+    });
+    if (added > 0) {
+      notifyMessageLogChanged();
+      outboundQueue.kick();
+    }
   } catch (err) {
-    console.error("[ExpiryReminders] Could not read members/settings:", err?.message || err);
-    return;
+    console.error("[ExpiryReminders] Scan failed:", err?.message || err);
   }
-
-  const settings = {};
-  settingsRows.forEach((row) => {
-    try {
-      settings[row.key] = JSON.parse(row.value);
-    } catch {
-      settings[row.key] = row.value;
-    }
-  });
-  const gymName = settings.gymName || "Your Gym";
-  const gymPhone = settings.gymPhone || "";
-
-  const today = getTodayDateStr();
-
-  members.forEach((member) => {
-    let stage = null;
-    const diff = daysBetweenDateStrings(today, member.expiryDate); // expiry - today
-    if (diff === 2) stage = "upcoming";
-    else if (diff === 0) stage = "due_today";
-    else if (diff < 0) stage = "overdue";
-
-    if (!stage) return;
-
-    if (stage === "overdue") {
-      if (!isOverdueReminderDueToday(member.id, member.expiryDate)) return;
-    } else if (hasReminderBeenSent(member.id, stage, member.expiryDate)) {
-      return;
-    }
-
-    const chatId = `${member.phone.startsWith("91") ? member.phone : `91${member.phone}`}@c.us`;
-    const messageText = buildExpiryReminderMessage(stage, member, gymName, gymPhone);
-
-    whatsappClient
-      .sendMessage(chatId, messageText)
-      .then(() => markReminderSent(member.id, stage, member.expiryDate))
-      .catch((e) =>
-        console.error(`[ExpiryReminders] Failed to send "${stage}" to ${member.name}:`, e),
-      );
-  });
 }
 
-// Checked once shortly after WhatsApp connects (see the "ready" handler)
-// and then periodically for as long as the app stays open — there is no
-// background/OS-level scheduler, so a member whose stage falls due while
-// the app is fully closed will simply receive that reminder the next time
-// the app is opened and WhatsApp reconnects (still at most once per stage
-// per day, thanks to reminder_log / isOverdueReminderDueToday).
 const EXPIRY_REMINDER_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 let expiryReminderTimer = null;
 function startExpiryReminderScheduler() {
-  if (expiryReminderTimer) return;
   checkExpiryReminders();
+  if (expiryReminderTimer) return;
   expiryReminderTimer = setInterval(checkExpiryReminders, EXPIRY_REMINDER_INTERVAL_MS);
 }
 

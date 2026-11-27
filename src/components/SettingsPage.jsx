@@ -16,6 +16,7 @@ const SettingsPage = () => {
     gymPlans: ["Monthly", "3 Months", "6 Months", "1 Year"],
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
+    whatsappDailyCap: 150,
   });
 
   const [newPlan, setNewPlan] = useState("");
@@ -73,6 +74,7 @@ const SettingsPage = () => {
         faceMatchThreshold: Number.isFinite(Number(settings.faceMatchThreshold)) && Number(settings.faceMatchThreshold) > 0
           ? Number(settings.faceMatchThreshold)
           : 0.5,
+        whatsappDailyCap: Number(settings.whatsappDailyCap) > 0 ? Number(settings.whatsappDailyCap) : 150,
       });
     }
   }, [settings]);
@@ -228,6 +230,25 @@ const SettingsPage = () => {
                   ? "Awaiting QR Scan…"
                   : "Reconnect WhatsApp"}
             </button>
+          </div>
+          <div className="md:col-span-2">
+            <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+              WhatsApp Daily Message Limit
+            </label>
+            <input
+              type="number"
+              min="10"
+              max="500"
+              value={gymConfig.whatsappDailyCap}
+              onChange={(e) =>
+                setGymConfig({ ...gymConfig, whatsappDailyCap: Number(e.target.value) })
+              }
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
+            />
+            <p className="text-[10px] text-slate-400 font-medium mt-1.5">
+              Maximum messages sent per day (default 150, max 500). Messages are sent one at a
+              time, 20 to 45 seconds apart, to lower the risk of WhatsApp restricting the number.
+            </p>
           </div>
           <div className="md:col-span-2">
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">

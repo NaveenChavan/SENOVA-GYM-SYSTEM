@@ -103,7 +103,8 @@ const MembersPage = () => {
       pendingRequestIdRef.current = null;
 
       if (arg.success) {
-        showToastRef.current("Member profile locked and trainer queue updated!", "success");
+        // The success toast is shown when the bill outcome arrives (see
+        // handleBillResponse), so it never claims more than what happened.
 
         const currentData = formDataRef.current;
         const currentConfig = gymConfigRef.current;
@@ -123,6 +124,7 @@ const MembersPage = () => {
 
         if (windowElectron) {
           windowElectron.ipcRenderer.send("send-whatsapp-bill", {
+            memberId: arg.id,
             gymName: currentConfig.gymName,
             gymPhone: currentConfig.gymPhone,
             name: currentData.name,
@@ -167,6 +169,17 @@ const MembersPage = () => {
         );
     };
   }, [refreshAll]);
+
+  // Real outcome of the WhatsApp bill (queued vs not sent), reported by main.js.
+  useEffect(() => {
+    if (!windowElectron) return;
+    const handleBillResponse = (_event, arg) => {
+      if (arg.success) showToastRef.current("Saved. WhatsApp bill queued.", "success");
+      else showToastRef.current(`Saved. WhatsApp bill not sent: ${arg.error || "unknown error"}`, "warning");
+    };
+    windowElectron.ipcRenderer.on("send-whatsapp-bill-response", handleBillResponse);
+    return () => windowElectron.ipcRenderer.removeListener("send-whatsapp-bill-response", handleBillResponse);
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

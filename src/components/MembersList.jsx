@@ -172,7 +172,15 @@ const MembersList = ({ onViewProfile }) => {
     windowElectron.ipcRenderer.on("delete-member-response", handleDeleteResponse);
     windowElectron.ipcRenderer.on("renew-member-response", handleRenewResponse);
 
+    // Real outcome of a dues reminder (queued vs not sent), reported by main.js.
+    const handleBillResponse = (_e, arg) => {
+      if (arg.success) showToast("WhatsApp reminder queued.", "success");
+      else showToast(`WhatsApp reminder not sent: ${arg.error || "unknown error"}`, "warning");
+    };
+    windowElectron.ipcRenderer.on("send-whatsapp-bill-response", handleBillResponse);
+
     return () => {
+      windowElectron.ipcRenderer.removeListener("send-whatsapp-bill-response", handleBillResponse);
       windowElectron.ipcRenderer.removeListener("update-member-response", handleUpdateResponse);
       windowElectron.ipcRenderer.removeListener("delete-member-response", handleDeleteResponse);
       windowElectron.ipcRenderer.removeListener("renew-member-response", handleRenewResponse);
@@ -214,6 +222,7 @@ const MembersList = ({ onViewProfile }) => {
     if (!windowElectron) return;
     windowElectron.ipcRenderer.send("send-whatsapp-bill", {
       type: "reminder",
+      memberId: member.id,
       phone: member.phone,
       name: member.name,
       plan: member.plan,
@@ -223,7 +232,6 @@ const MembersList = ({ onViewProfile }) => {
       gymName: gymName,
       gymPhone: settings.gymPhone || "",
     });
-    showToast(`Dues notification sent to ${member.name}!`, "success");
   };
 
   const triggerDelete = async (id) => {

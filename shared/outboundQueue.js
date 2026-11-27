@@ -1,0 +1,94 @@
+/**
+ * Single-worker outbound message queue with pacing. No Electron, no database:
+ * everything it touches is injected, so it can be tested with fake timers.
+ *
+ * Guarantees:
+ *  - one message at a time;
+ *  - consecutive sends are at least minGapMs (and at most maxGapMs) apart,
+ *    including sends that happen after the worker went idle;
+ *  - nothing is sent while disconnected (the worker just stops; call kick()
+ *    again when the connection is back);
+ *  - nothing is sent once today's cap is reached (re-checked every capRecheckMs).
+ *
+ * store:  { nextQueued(), sentToday(), markSent(id), markFailed(id, message) }
+ * send:   async (item) => void, throws on failure
+ */
+export const MIN_GAP_MS = 20_000;
+export const MAX_GAP_MS = 45_000;
+const CAP_RECHECK_MS = 5 * 60_000;
+
+export function createOutboundQueue({
+  store,
+  send,
+  isConnected,
+  getDailyCap,
+  minGapMs = MIN_GAP_MS,
+  maxGapMs = MAX_GAP_MS,
+  random = Math.random,
+  now = () => Date.now(),
+  onChange = () => {},
+}) {
+  let running = false;
+  let kickedWhileRunning = false;
+  let nextAllowedAt = 0;
+  let capTimer = null;
+
+  const pickGap = () => minGapMs + Math.floor(random() * (maxGapMs - minGapMs + 1));
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function scheduleCapRecheck() {
+    if (capTimer) return;
+    capTimer = setTimeout(() => {
+      capTimer = null;
+      kick();
+    }, CAP_RECHECK_MS);
+    capTimer.unref?.();
+  }
+
+  async function sendOne(item) {
+    try {
+      await send(item);
+      store.markSent(item.id);
+    } catch (err) {
+      store.markFailed(item.id, err?.message || String(err));
+    }
+    onChange();
+  }
+
+  async function loop() {
+    while (isConnected()) {
+      if (store.sentToday() >= getDailyCap()) return scheduleCapRecheck();
+      if (!store.nextQueued()) return;
+
+      const wait = nextAllowedAt - now();
+      if (wait > 0) {
+        await sleep(wait);
+        continue; // re-check connection, cap and queue after sleeping
+      }
+
+      const item = store.nextQueued();
+      if (!item) return;
+      await sendOne(item);
+      nextAllowedAt = now() + pickGap();
+    }
+  }
+
+  function kick() {
+    if (running) {
+      kickedWhileRunning = true; // new work or a reconnect arrived as the loop was ending
+      return;
+    }
+    running = true;
+    loop()
+      .catch((err) => console.error("[queue] worker error:", err?.message || err))
+      .finally(() => {
+        running = false;
+        if (kickedWhileRunning) {
+          kickedWhileRunning = false;
+          kick();
+        }
+      });
+  }
+
+  return { kick };
+}

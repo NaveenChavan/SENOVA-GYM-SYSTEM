@@ -29,6 +29,9 @@ function ensureBaseSchema(db) {
   addColumnIfMissing(`ALTER TABLE members ADD COLUMN joinTime TEXT DEFAULT NULL`);
   addColumnIfMissing(`ALTER TABLE members ADD COLUMN notes TEXT DEFAULT NULL`);
   addColumnIfMissing(`ALTER TABLE members ADD COLUMN faceDescriptor TEXT DEFAULT NULL`);
+  // 1 = automatic expiry reminders on (manual registration). Bulk-created or
+  // imported members must be inserted with 0 until the owner enables them.
+  addColumnIfMissing(`ALTER TABLE members ADD COLUMN remindersEnabled INTEGER DEFAULT 1`);
 
   // Meta & Settings Tables
   db.exec(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
@@ -72,10 +75,10 @@ function ensureBaseSchema(db) {
 // Everything ensure*Schema creates. Keep in sync when adding tables/columns:
 // pendingSchemaChange() uses it to decide whether a snapshot is needed first.
 const REQUIRED_TABLES = [
-  "members", "settings", "trainers", "auth_session", "attendance", "reminder_log", "payments",
+  "members", "settings", "trainers", "auth_session", "attendance", "reminder_log", "payments", "message_log",
 ];
 const REQUIRED_COLUMNS = {
-  members: ["assignedTrainerId", "photo", "joinTime", "notes", "faceDescriptor"],
+  members: ["assignedTrainerId", "photo", "joinTime", "notes", "faceDescriptor", "remindersEnabled"],
 };
 
 function hasTable(db, name) {

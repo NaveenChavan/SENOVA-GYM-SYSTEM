@@ -166,6 +166,7 @@ test("snapshot is a consistent, readable copy; pendingSchemaChange detects an ol
 
   // After the migration nothing is pending any more.
   ledger.ensureLedgerSchema(db);
+  require("../backend/messageLog.js").ensureMessageLogSchema(db);
   ledger.migrateMembersToLedger(db, "2025-02-01");
   assert.equal(pendingSchemaChange(db, ledger.needsLedgerMigration), false);
   cleanup();
