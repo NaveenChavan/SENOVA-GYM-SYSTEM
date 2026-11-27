@@ -9,7 +9,7 @@
 | Project Name | SENOVA Gym Management System |
 | Platform | Desktop (Electron + React + SQLite) |
 | Frontend | React 19 + Vite + TailwindCSS |
-| Backend | Electron Main Process + SQLite3 |
+| Backend | Electron Main Process + SQLite (better-sqlite3-multiple-ciphers, encrypted) |
 | State Management | Zustand |
 | Messaging | WhatsApp Web.js |
 | Target OS | Windows |
@@ -32,6 +32,9 @@
 | Sprint 5B | Advanced Reports (PDF/CSV export, summary cards) | ✅ Completed | July 2026 |
 | Sprint 6A | Camera Capture (USB + Mobile QR) & Face-Scan Attendance | ✅ Completed | July 2026 |
 | Sprint 6B | Post-6A Regression Fixes (duplicate toasts, missing profile photo) & Members Directory UX | ✅ Completed | July 2026 |
+| Sprint 7A | Database encryption, WhatsApp relink | ✅ Completed | 2026 |
+| Sprint 7B | Branded WhatsApp bills, automatic expiry reminders | ✅ Completed | 2026 |
+| Sprint 8 | Production hardening (ledger, WhatsApp queue, dates/plans, backup, licensing, packaging) | 🟡 Implemented on `fix/production-hardening`; needs clean-Windows testing | 2026 |
 
 ---
 
@@ -90,12 +93,14 @@
 ### Storage
 
 - SQLite local database
-- Tables: members, trainers, attendance, settings, auth_session
+- Tables: members, trainers, attendance, settings, auth_session (unused), reminder_log, payments, message_log, app_state
+- Whole-file SQLCipher encryption; snapshot before any migration; passphrase backups
 - `members.faceDescriptor` column for cached face embeddings
 - Data persists across restarts
 
 ### WhatsApp Integration
 
+- Paced outbound queue with daily cap; message history with Retry
 - Welcome bill on member registration
 - Dues reminder to members with pending amounts
 - Status: Connected / QR_READY / DISCONNECTED

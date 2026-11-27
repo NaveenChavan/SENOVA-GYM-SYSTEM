@@ -53,8 +53,13 @@ integration for sending welcome bills and payment reminders.
 - **Reports** — Revenue, member growth, attendance, pending payments, expiring
   members, and trainer-load reports, each exportable to PDF and CSV.
 - **Dashboard/overview** — At-a-glance summary cards.
-- **WhatsApp integration** — Sends a welcome/bill message on registration and
-  supports payment-reminder messages.
+- **Payments ledger** — Every payment is recorded; revenue reports add up all
+  payments (renewals and deleted members do not change past revenue). Collect
+  pending dues from the members list or profile.
+- **WhatsApp integration** — Bills and expiry reminders go through a paced queue
+  (see [WhatsApp messaging](#whatsapp-messaging)). Unofficial: read the risk note.
+- **Backup/restore** and **licensing** — see [Backup and restore](#backup-and-restore)
+  and [Licensing](#licensing).
 
 > Note: photos are stored as base64 JPEG text inside the SQLite `members.photo`
 > column. This is unchanged by the camera feature and is intentional for this
@@ -113,10 +118,10 @@ capture server) are unavailable when running the web frontend by itself.
 ### Build for production
 
 ```bash
-npm run build
+npm run build     # frontend bundle in dist/
+npm run dist      # Windows installer (see docs/PACKAGING.md)
+npm test          # unit tests
 ```
-
-Outputs the bundled frontend to `dist/`.
 
 ### Lint
 
@@ -180,7 +185,7 @@ the database as `enc.key`. An existing plaintext `gym.db` from before this
 encryption was added is migrated in place automatically, once, the first
 time the app opens it. See [Security and data notes](#security-and-data-notes).
 
-Tables: `members`, `trainers`, `attendance`, `settings`, `auth_session`.
+Tables: `members`, `trainers`, `attendance`, `settings`, `reminder_log`, `payments`, `message_log`, `app_state` (and `auth_session`, no longer used).
 
 ---
 
@@ -189,8 +194,9 @@ Tables: `members`, `trainers`, `attendance`, `settings`, `auth_session`.
 ### First-time setup (Onboarding)
 
 On first launch, the app shows an **Onboarding Wizard** and blocks the main
-workspace until it is completed. Finish the wizard to set your gym name and
-plans. After setup, the app opens directly to the workspace.
+workspace until it is completed. Enter the gym details, then start the 30-day
+free trial or paste a license key. After setup, the app opens directly to the
+workspace.
 
 ### Registering a member
 
@@ -308,14 +314,51 @@ can be exported to **PDF** or **CSV** via the export bar.
 
 ### Settings
 
-The **Settings** tab manages gym configuration such as the gym name and plans.
+The **Settings** tab manages the gym details, membership plans (name, days, price), the WhatsApp daily limit, face-match threshold, backups and the license.
 
 ### WhatsApp messaging
 
-The app runs a background WhatsApp engine (`whatsapp-web.js`). On first
-connection you may need to scan a WhatsApp QR code to link the account. Once
-connected, registering a member dispatches a welcome/bill message, and payment
-reminders can be sent for pending dues. The **WhatsApp** tab shows history.
+The app uses `whatsapp-web.js`, an **unofficial** way to drive WhatsApp Web. It
+is not the WhatsApp Business API. WhatsApp can restrict or ban a number that
+sends automated messages, and nothing here can prevent that. Reduce the risk:
+
+- Use a **dedicated SIM/number for the gym**, not a personal one.
+- Messages are sent **one at a time, 20 to 45 seconds apart**, up to a **daily
+  limit** (default 150, change it in Settings).
+- Expiry reminders: 2 days before, on the day, then at most 3 overdue
+  reminders (3+ days apart, none later than 30 days after expiry).
+- Members added with reminders switched off (profile checkbox) get none.
+
+Linking needs Google Chrome or Microsoft Edge on the PC. Scan the QR code in
+the **WhatsApp** tab (Linked Devices). The tab lists the last 100 messages with
+their real status (queued, sent, failed); failed ones have a **Retry** button.
+When WhatsApp is disconnected, a bill is logged as failed ("WhatsApp
+disconnected") instead of silently dropped.
+
+### Backup and restore
+
+`gym.db` is encrypted with a key tied to this PC's Windows account, so copying
+the file to another PC does not work. Use **Settings > Backup & Restore**:
+
+- **Create Backup Now** saves a file protected by a passphrase you choose.
+  **Keep the passphrase: there is no reset.**
+- **Restore From Backup** (works on another PC) asks for the passphrase,
+  replaces all current data and restarts the app. The previous database is
+  kept next to it as `gym.db.bak-<time>`.
+- **Automatic daily backup** writes to a folder you choose and keeps the
+  newest 7.
+- Before any upgrade that changes the database, the app also saves a snapshot in
+  `<data folder>\backups`.
+
+### Licensing
+
+A 30-day free trial starts the first time the app runs. After that, a license
+key (from the vendor) is needed. Without one the app switches to
+**view-and-export only**: no new members and no WhatsApp messages; nothing is
+deleted. Licensing is offline and is a deterrent, **not DRM**: someone with
+enough skill can bypass it (for example by resetting the data folder). See
+`tools/make-license.js` for issuing keys; the private key must stay out of the
+repository.
 
 ---
 

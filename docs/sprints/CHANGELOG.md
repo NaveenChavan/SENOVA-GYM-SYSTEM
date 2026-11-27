@@ -4,7 +4,49 @@ All notable changes to SENOVA Gym Management System.
 
 ---
 
-## Unreleased — Sprint 6B (July 2026)
+## Unreleased — Sprint 8 hardening (branch `fix/production-hardening`, v1.0.0-beta.1)
+
+### Added
+
+- Payment ledger: `payments` table; revenue, summary and report exports read `SUM(payments)`. Collect Dues (members list menu, profile page)
+- WhatsApp outbound queue (20 to 45 s gap, daily cap, pauses when disconnected), `message_log` table, WhatsApp tab history with Retry, dedicated-number tip, daily limit setting
+- `members.remindersEnabled` flag; "Edit Trainer"; duplicate-phone banner; plans with days and price
+- Passphrase backup/restore, daily auto-backup (keeps 7), single-instance lock, startup-failure dialog, Chrome/Edge detection
+- Offline Ed25519 licensing, 30-day trial, view-and-export mode after expiry, `tools/make-license.js`
+- electron-builder NSIS packaging; `npm test` (node:test under Electron-as-node)
+
+### Changed
+
+- Renewals no longer erase revenue; deleting a member keeps its payments
+- Expiry is valid through the expiry date and compared as strings (no UTC parsing); renderer "today" uses local dates
+- Phone normalisation fixed for 10-digit numbers starting with 91
+- Overdue reminders: at most 3 per cycle, 3+ days apart, none after 30 days
+- Member list no longer carries `photo` / `faceDescriptor` (`hasPhoto` plus lazy loading)
+- WhatsApp session moved to `userData/wa-session`; server-side validation; PDF/print HTML escaped
+- `send-whatsapp-bill` now reports the real outcome
+
+### Removed
+
+- Fake Google login, `activate-subscription`, thumb scanner placeholder, "biometric" and fingerprint wording, real-looking placeholders
+
+### Notes
+
+- Before any schema change or migration the app writes a snapshot to `userData/backups`. It uses `VACUUM INTO`, because `db.backup()` fails on an encrypted database.
+- See `SPRINT-8-hardening.md` for what was verified and what was not.
+
+---
+
+## Sprint 7B (earlier, previously missing here) — WhatsApp bills, auto expiry reminders, edit-profile expiry fix
+
+- Gym-branded bill and reminder text; automatic expiry reminders (2 days before, on the day, repeating overdue); editing joining date or plan in the profile recalculates expiry. See `SPRINT-7B.md`.
+
+## Sprint 7A (earlier, previously missing here) — Database encryption and WhatsApp relink
+
+- Whole-file SQLCipher encryption of `gym.db` with an OS-protected key; plaintext databases migrated in place; "Reconnect WhatsApp". See `SPRINT-7A.md`.
+
+---
+
+## Sprint 6B (July 2026)
 
 ### Fixed
 
