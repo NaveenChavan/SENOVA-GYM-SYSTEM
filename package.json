@@ -9,7 +9,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "postinstall": "node scripts/sync-face-api-vendor.js",
+    "postinstall": "node scripts/sync-face-api-vendor.js && electron-rebuild -f -w better-sqlite3-multiple-ciphers",
+    "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers",
     "sync:face-api": "node scripts/sync-face-api-vendor.js"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "zustand": "5.0.5"
   },
   "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",

@@ -117,6 +117,11 @@ const MembersList = ({ onViewProfile }) => {
     );
   };
 
+  // Refresh store data whenever MembersList mounts
+  useEffect(() => {
+    refreshAll();
+  }, [refreshAll]);
+
   // Listen for mutation responses (update/delete) — these are component-specific actions
   useEffect(() => {
     if (!windowElectron) return;
@@ -552,6 +557,21 @@ const MembersList = ({ onViewProfile }) => {
                   </React.Fragment>
                 );
               })}
+              {filteredMembers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-slate-400">
+                    <div className="flex flex-col items-center justify-center space-y-2">
+                      <span className="text-3xl">📭</span>
+                      <p className="font-bold text-sm text-slate-500">No members found</p>
+                      <p className="text-xs text-slate-400">
+                        {searchTerm || showOnlyPending
+                          ? "Try clearing the search or filter"
+                          : "New members can be added from 'Register Member' in the sidebar"}
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

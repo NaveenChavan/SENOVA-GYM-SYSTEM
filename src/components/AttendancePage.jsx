@@ -26,6 +26,7 @@ const AttendancePage = () => {
   // Consume from centralized store
   const membersList = useGymStore((state) => state.members);
   const settings = useGymStore((state) => state.settings);
+  const refreshMembers = useGymStore((state) => state.refreshMembers);
   const { showToast } = useUI();
 
   // Hardening 4: configurable match threshold, persisted via the existing
