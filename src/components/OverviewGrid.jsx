@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
+import { localDateStr, daysRemaining } from "../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const OverviewGrid = () => {
@@ -37,10 +38,8 @@ const OverviewGrid = () => {
 
   const upcomingExpiries = membersList.filter((m) => {
     if (m.status !== "Active") return false;
-    const diffDays = Math.ceil(
-      (new Date(m.expiryDate) - new Date()) / (1000 * 60 * 60 * 24),
-    );
-    return diffDays >= 0 && diffDays <= 7;
+    const diffDays = daysRemaining(m.expiryDate, localDateStr());
+    return diffDays !== null && diffDays >= 0 && diffDays <= 7;
   });
 
   return (

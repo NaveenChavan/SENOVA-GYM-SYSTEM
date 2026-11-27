@@ -1,3 +1,4 @@
+import { localDateStr } from "../../shared/dates.js";
 /**
  * exportPdf.js — PDF Export Utility using Electron's built-in printToPDF
  * 
@@ -36,7 +37,7 @@ export function exportPdf({ title, headers, rows, subtitle, summaryCards, defaul
       rows,
       subtitle,
       summaryCards,
-      defaultFilename: defaultFilename || `report-${new Date().toISOString().split("T")[0]}.pdf`,
+      defaultFilename: defaultFilename || `report-${localDateStr()}.pdf`,
     });
   });
 }

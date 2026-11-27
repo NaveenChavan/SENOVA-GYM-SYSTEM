@@ -2,12 +2,28 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
+import { localDateStr, addDays } from "../../shared/dates.js";
+import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
 
-const getLocalDate = (date) => {
-  const d = date || new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+// Blank registration form. The amount defaults to the first plan's price (still editable).
+const emptyForm = (plans) => ({
+  name: "",
+  phone: "",
+  age: "",
+  sex: "Male",
+  plan: plans[0]?.name || "Monthly",
+  paymentMode: "Cash",
+  amountPaid: plans[0]?.price > 0 ? String(plans[0].price) : "",
+  amountPending: "0",
+  assignedTrainerId: "None",
+  joinDate: localDateStr(),
+  photo: null,
+});
+
+// Valid through join date + the plan's days.
+const expiryFor = (plans, planName, joinDate) =>
+  addDays(joinDate || localDateStr(), planDays(plans, planName));
 
 const MembersPage = () => {
   // Consume from centralized store
@@ -19,23 +35,11 @@ const MembersPage = () => {
   const gymConfig = useMemo(() => ({
     gymName: settings.gymName || "Your Gym",
     gymPhone: settings.gymPhone || "",
-    gymPlans: settings.gymPlans || ["Monthly", "3 Months", "6 Months", "1 Year"],
+    gymPlans: normalizePlans(settings.gymPlans),
   }), [settings]);
   const trainersList = trainers;
 
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    age: "",
-    sex: "Male",
-    plan: gymConfig.gymPlans[0] || "Monthly",
-    paymentMode: "Cash",
-    amountPaid: "",
-    amountPending: "0",
-    assignedTrainerId: "None",
-    joinDate: getLocalDate(),
-    photo: null,
-  });
+  const [formData, setFormData] = useState(() => emptyForm(gymConfig.gymPlans));
 
   // DEFECT 2 fix: the face descriptor is computed as soon as a photo is
   // captured (not lazily, the first time Face Scan mode is opened), so it can
@@ -80,8 +84,9 @@ const MembersPage = () => {
     if (gymConfig.gymPlans && gymConfig.gymPlans.length > 0) {
       setFormData((prev) => {
         // Only update if current plan is not in the available plans
-        if (!gymConfig.gymPlans.includes(prev.plan)) {
-          return { ...prev, plan: gymConfig.gymPlans[0] };
+        if (!gymConfig.gymPlans.some((p) => p.name === prev.plan)) {
+          const first = gymConfig.gymPlans[0];
+          return { ...prev, plan: first.name, amountPaid: first.price > 0 ? String(first.price) : prev.amountPaid };
         }
         return prev;
       });
@@ -109,18 +114,7 @@ const MembersPage = () => {
         const currentData = formDataRef.current;
         const currentConfig = gymConfigRef.current;
 
-        let daysToAdd = 30;
-        if (currentData.plan.includes("3")) daysToAdd = 90;
-        else if (currentData.plan.includes("6")) daysToAdd = 180;
-        else if (
-          currentData.plan.includes("1") ||
-          currentData.plan.toLowerCase().includes("year")
-        )
-          daysToAdd = 365;
-        const baseForExpiry = currentData.joinDate ? new Date(currentData.joinDate) : new Date();
-        const expiryDateStr = getLocalDate(new Date(
-          baseForExpiry.getTime() + daysToAdd * 24 * 60 * 60 * 1000,
-        ));
+        const expiryDateStr = expiryFor(currentConfig.gymPlans, currentData.plan, currentData.joinDate);
 
         if (windowElectron) {
           windowElectron.ipcRenderer.send("send-whatsapp-bill", {
@@ -136,19 +130,7 @@ const MembersPage = () => {
           });
         }
 
-        setFormData({
-          name: "",
-          phone: "",
-          age: "",
-          sex: "Male",
-          plan: currentConfig.gymPlans[0] || "Monthly",
-          paymentMode: "Cash",
-          amountPaid: "",
-          amountPending: "0",
-          assignedTrainerId: "None",
-          joinDate: getLocalDate(),
-          photo: null,
-        });
+        setFormData(emptyForm(currentConfig.gymPlans));
         setFaceDescriptor(null);
         setFaceDescriptorState("idle");
 
@@ -183,7 +165,15 @@ const MembersPage = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [name]: value };
+      // Choosing a plan fills the amount from its price (the owner can still edit it).
+      if (name === "plan") {
+        const price = planPrice(gymConfig.gymPlans, value);
+        if (price > 0) next.amountPaid = String(price);
+      }
+      return next;
+    });
   };
 
   // DEFECT 2 fix: compute the descriptor right after a photo is captured,
@@ -242,18 +232,6 @@ const MembersPage = () => {
         "error",
       );
 
-    let daysToAdd = 30;
-    if (formData.plan.includes("3")) daysToAdd = 90;
-    else if (formData.plan.includes("6")) daysToAdd = 180;
-    else if (
-      formData.plan.includes("1") ||
-      formData.plan.toLowerCase().includes("year")
-    )
-      daysToAdd = 365;
-
-    const baseDate = formData.joinDate ? new Date(formData.joinDate) : new Date();
-    const expiry = new Date(baseDate.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
-
     const now = new Date();
     const joinTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
@@ -261,9 +239,9 @@ const MembersPage = () => {
       ...formData,
       name: trimmedName,
       phone: trimmedPhone,
-      joinDate: formData.joinDate || getLocalDate(),
+      joinDate: formData.joinDate || localDateStr(),
       joinTime: joinTime,
-      expiryDate: getLocalDate(expiry),
+      expiryDate: expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate),
       faceDescriptor: faceDescriptorState === "ready" ? faceDescriptor : null,
     };
     if (windowElectron) {
@@ -369,8 +347,8 @@ const MembersPage = () => {
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold"
                 >
                   {gymConfig.gymPlans.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
+                    <option key={p.name} value={p.name}>
+                      {p.name}
                     </option>
                   ))}
                 </select>
@@ -410,14 +388,7 @@ const MembersPage = () => {
               <div className="flex items-end">
                 <div className="w-full bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
                   <p className="text-[11px] font-bold text-blue-600">
-                    📅 Expiry: <span className="font-mono font-black">{(() => {
-                      let d = 30;
-                      if (formData.plan.includes("3")) d = 90;
-                      else if (formData.plan.includes("6")) d = 180;
-                      else if (formData.plan.includes("1") || formData.plan.toLowerCase().includes("year")) d = 365;
-                      const base = formData.joinDate ? new Date(formData.joinDate) : new Date();
-                      return getLocalDate(new Date(base.getTime() + d * 24 * 60 * 60 * 1000));
-                    })()}</span>
+                    📅 Expiry: <span className="font-mono font-black">{expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate)}</span>
                   </p>
                 </div>
               </div>

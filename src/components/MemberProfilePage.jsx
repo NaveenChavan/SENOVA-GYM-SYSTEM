@@ -3,48 +3,24 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import CollectDuesModal from "./CollectDuesModal";
+import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
+import { normalizePlans, planDays } from "../../shared/plans.js";
 
 const windowElectron = window.electron || null;
 
-const getDaysRemaining = (expiryDate) => {
-  if (!expiryDate) return null;
-  const diff = Math.ceil((new Date(expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
-  return diff;
-};
+// Dates are YYYY-MM-DD strings compared as strings; a member is valid THROUGH the expiry date.
+const getDaysRemaining = (expiryDate) => (expiryDate ? daysRemaining(expiryDate, localDateStr()) : null);
 
-const getLocalDate = (date) => {
-  const d = date || new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-// Same plan → duration mapping used at registration (MembersPage) and
-// renewal (MembersList): "3 Months" → 90 days, "6 Months" → 180 days,
-// "1 Year"/"...1..." → 365 days, everything else (e.g. "Monthly") → 30 days.
-const getPlanDays = (plan) => {
-  if (!plan) return 30;
-  if (plan.includes("3")) return 90;
-  if (plan.includes("6")) return 180;
-  if (plan.includes("1") || plan.toLowerCase().includes("year")) return 365;
-  return 30;
-};
-
-// Recomputes expiryDate from joinDate + plan — used so editing the Joining
-// Date or Plan in the profile-edit form keeps Expiry Date in sync, exactly
-// like registration/renewal already do.
-const calculateExpiry = (plan, joinDate) => {
-  const days = getPlanDays(plan);
-  const base = joinDate ? new Date(joinDate) : new Date();
-  if (isNaN(base.getTime())) return "";
-  const expiry = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
-  return getLocalDate(expiry);
-};
+// Recomputes expiryDate from joinDate + the plan's days (from Settings) — used
+// so editing the Joining Date or Plan in the profile-edit form keeps Expiry
+// Date in sync, exactly like registration/renewal already do.
+const calculateExpiry = (plans, plan, joinDate) =>
+  addDays(joinDate || localDateStr(), planDays(plans, plan));
 
 const getMemberStatus = (member) => {
   if (member.status === "Frozen") return "Frozen";
-  const days = getDaysRemaining(member.expiryDate);
-  if (days === null) return member.status;
-  if (days < 0) return "Expired";
-  return "Active";
+  if (!member.expiryDate) return member.status;
+  return isExpired(member.expiryDate, localDateStr()) ? "Expired" : "Active";
 };
 
 const getAvatarStyles = (name) => {
@@ -76,6 +52,9 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const trainers = useGymStore((state) => state.trainers);
   const refreshAll = useGymStore((state) => state.refreshAll);
   const { showToast } = useUI();
+
+  const settings = useGymStore((state) => state.settings);
+  const gymPlans = normalizePlans(settings.gymPlans);
 
   const member = members.find((m) => String(m.id) === String(memberId));
 
@@ -207,7 +186,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         assignedTrainerId: editForm.assignedTrainerId || "None",
         joinDate: editForm.joinDate || null,
         joinTime: editForm.joinTime || null,
-        expiryDate: editForm.expiryDate || calculateExpiry(editForm.plan, editForm.joinDate) || null,
+        expiryDate: editForm.expiryDate || calculateExpiry(gymPlans, editForm.plan, editForm.joinDate) || null,
         remindersEnabled: editForm.remindersEnabled === 0 ? 0 : 1,
         photo: editForm._photoChanged ? editForm.photo : undefined,
         photoChanged: editForm._photoChanged === true,
@@ -216,7 +195,6 @@ const MemberProfilePage = ({ memberId, onBack }) => {
     }
   };
 
-  const gymPlans = useGymStore.getState().settings.gymPlans || ["Monthly", "3 Months", "6 Months", "1 Year"];
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
 
   return (
@@ -406,13 +384,13 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                       setEditForm((prev) => ({
                         ...prev,
                         plan: newPlan,
-                        expiryDate: calculateExpiry(newPlan, prev.joinDate),
+                        expiryDate: calculateExpiry(gymPlans, newPlan, prev.joinDate),
                       }));
                     }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600"
                   >
                     {gymPlans.map((p) => (
-                      <option key={p} value={p}>{p}</option>
+                      <option key={p.name} value={p.name}>{p.name}</option>
                     ))}
                   </select>
                 </div>
@@ -440,7 +418,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                       setEditForm((prev) => ({
                         ...prev,
                         joinDate: newJoinDate,
-                        expiryDate: calculateExpiry(prev.plan, newJoinDate),
+                        expiryDate: calculateExpiry(gymPlans, prev.plan, newJoinDate),
                       }));
                     }}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"

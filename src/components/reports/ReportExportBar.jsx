@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { printReport } from "../../utils/printReport";
 import { exportPdf } from "../../utils/exportPdf";
+import { localDateStr } from "../../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 /**
@@ -40,7 +41,7 @@ const ReportExportBar = ({
     windowElectron.ipcRenderer.send("export-report-csv", {
       headers,
       rows,
-      defaultFilename: csvFilename || `report-${new Date().toISOString().split("T")[0]}.csv`,
+      defaultFilename: csvFilename || `report-${localDateStr()}.csv`,
     });
   };
 
@@ -53,7 +54,7 @@ const ReportExportBar = ({
       rows,
       subtitle,
       summaryCards,
-      defaultFilename: pdfFilename || `report-${new Date().toISOString().split("T")[0]}.pdf`,
+      defaultFilename: pdfFilename || `report-${localDateStr()}.pdf`,
     });
     setExporting(null);
   };

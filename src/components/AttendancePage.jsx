@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import { localDateStr, isExpired as isMembershipExpired } from "../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 // Renders a member's registered photo (or an initial-letter fallback) so staff
@@ -44,7 +45,7 @@ const AttendancePage = () => {
   const [todayLog, setTodayLog] = useState([]);
 
   // History state
-  const [historyDate, setHistoryDate] = useState(new Date().toISOString().split("T")[0]);
+  const [historyDate, setHistoryDate] = useState(localDateStr());
   const [historyData, setHistoryData] = useState([]);
   const [historySearch, setHistorySearch] = useState("");
 
@@ -156,7 +157,7 @@ const AttendancePage = () => {
     windowElectron.ipcRenderer.on("get-attendance-history-response", handleHistoryResponse);
 
     fetchTodayAttendance();
-    fetchHistory(new Date().toISOString().split("T")[0]);
+    fetchHistory(localDateStr());
 
     return () => {
       windowElectron.ipcRenderer.removeListener("mark-attendance-response", handleMarkResponse);
@@ -168,9 +169,8 @@ const AttendancePage = () => {
   // Shared: evaluate access (status + expiry), auto-mark attendance when granted,
   // and return a result card object. Used by both phone entry and face scan.
   const evaluateAndMark = (member, extra = {}) => {
-    const today = new Date();
-    const expiry = new Date(member.expiryDate);
-    const isExpired = today > expiry;
+    // Valid THROUGH the expiry date (string comparison, no UTC date parsing).
+    const isExpired = isMembershipExpired(member.expiryDate, localDateStr());
     const accessGranted = !isExpired && member.status === "Active";
     const gateMessage =
       member.status === "Frozen"
@@ -781,7 +781,7 @@ const AttendancePage = () => {
             📋 Today's Attendance ({todayLog.length})
           </h3>
           <span className="text-[10px] font-bold text-slate-400">
-            {new Date().toISOString().split("T")[0]}
+            {localDateStr()}
           </span>
         </div>
         {todayLog.length === 0 ? (

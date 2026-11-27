@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import ReportExportBar from "./ReportExportBar";
+import { localDateStr } from "../../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const TrainerReport = () => {
@@ -47,8 +48,8 @@ const TrainerReport = () => {
         headers={exportHeaders}
         rows={exportRows}
         summaryCards={summaryCards}
-        csvFilename={`trainer-load-${new Date().toISOString().split("T")[0]}.csv`}
-        pdfFilename={`trainer-load-${new Date().toISOString().split("T")[0]}.pdf`}
+        csvFilename={`trainer-load-${localDateStr()}.csv`}
+        pdfFilename={`trainer-load-${localDateStr()}.pdf`}
         disabled={data.length === 0}
       />
 

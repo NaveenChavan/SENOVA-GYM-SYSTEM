@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
 
 const SettingsPage = () => {
@@ -13,13 +14,13 @@ const SettingsPage = () => {
     gymName: "",
     gymPhone: "",
     trainerName: "",
-    gymPlans: ["Monthly", "3 Months", "6 Months", "1 Year"],
+    gymPlans: DEFAULT_PLANS,
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
     whatsappDailyCap: 150,
   });
 
-  const [newPlan, setNewPlan] = useState("");
+  const [newPlan, setNewPlan] = useState({ name: "", days: "30", price: "" });
   const [newPTPlan, setNewPTPlan] = useState("");
 
   // WhatsApp relink state — mirrors the status WhatsAppHistory.jsx tracks,
@@ -69,7 +70,7 @@ const SettingsPage = () => {
     if (settings && settings.gymName) {
       setGymConfig({
         ...settings,
-        gymPlans: settings.gymPlans || ["Monthly", "3 Months", "6 Months", "1 Year"],
+        gymPlans: normalizePlans(settings.gymPlans),
         personalPlans: settings.personalPlans || ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
         faceMatchThreshold: Number.isFinite(Number(settings.faceMatchThreshold)) && Number(settings.faceMatchThreshold) > 0
           ? Number(settings.faceMatchThreshold)
@@ -87,8 +88,19 @@ const SettingsPage = () => {
       );
       return;
     }
+    const plans = gymConfig.gymPlans.map((p) => ({
+      name: String(p.name).trim(),
+      days: Number(p.days),
+      price: Number(p.price || 0),
+      ...(p.needsReview ? { needsReview: true } : {}),
+    }));
+    const planError = validatePlans(plans);
+    if (planError) {
+      showToast(planError, "error");
+      return;
+    }
     if (windowElectron) {
-      windowElectron.ipcRenderer.send("save-settings", gymConfig);
+      windowElectron.ipcRenderer.send("save-settings", { ...gymConfig, gymPlans: plans });
       windowElectron.ipcRenderer.once(
         "save-settings-response",
         (_event, arg) => {
@@ -103,20 +115,35 @@ const SettingsPage = () => {
   };
 
   const addPlan = () => {
-    const trimmed = newPlan.trim();
-    if (trimmed && !gymConfig.gymPlans.includes(trimmed)) {
-      setGymConfig({
-        ...gymConfig,
-        gymPlans: [...gymConfig.gymPlans, trimmed],
-      });
-      setNewPlan("");
+    const name = newPlan.name.trim();
+    if (!name) return;
+    if (gymConfig.gymPlans.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+      showToast(`A plan named "${name}" already exists.`, "error");
+      return;
     }
-  };
-
-  const deletePlan = (planToDelete) => {
     setGymConfig({
       ...gymConfig,
-      gymPlans: gymConfig.gymPlans.filter((p) => p !== planToDelete),
+      gymPlans: [...gymConfig.gymPlans, { name, days: newPlan.days, price: newPlan.price || 0 }],
+    });
+    setNewPlan({ name: "", days: "30", price: "" });
+  };
+
+  const updatePlan = (index, field, value) => {
+    setGymConfig({
+      ...gymConfig,
+      gymPlans: gymConfig.gymPlans.map((p, i) => {
+        if (i !== index) return p;
+        // Editing the duration counts as the owner confirming it.
+        const { needsReview, ...rest } = p;
+        return { ...(field === "days" ? rest : { ...rest, ...(needsReview ? { needsReview } : {}) }), [field]: value };
+      }),
+    });
+  };
+
+  const deletePlan = (index) => {
+    setGymConfig({
+      ...gymConfig,
+      gymPlans: gymConfig.gymPlans.filter((_, i) => i !== index),
     });
   };
 
@@ -269,16 +296,80 @@ const SettingsPage = () => {
           {/* STANDARD PLAN MANAGER CONTAINER */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">
-              🎛️ Standard Membership Plans
+              🎛 Standard Membership Plans
             </h4>
-            <div className="flex gap-2">
+            <p className="text-[10px] text-slate-400 font-medium">
+              Each plan has a duration in days and a price. The price pre-fills the amount at
+              registration and renewal (you can still change it).
+            </p>
+            <div className="space-y-2">
+              {gymConfig.gymPlans.map((p, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label="Plan name"
+                    value={p.name}
+                    onChange={(e) => updatePlan(index, "name", e.target.value)}
+                    className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    aria-label="Days"
+                    value={p.days}
+                    onChange={(e) => updatePlan(index, "days", e.target.value)}
+                    className={`w-20 bg-slate-50 border rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none ${p.needsReview ? "border-amber-400 bg-amber-50" : "border-slate-200"}`}
+                  />
+                  <span className="text-[10px] text-slate-400 font-bold">days</span>
+                  <input
+                    type="number"
+                    min="0"
+                    aria-label="Price"
+                    value={p.price}
+                    onChange={(e) => updatePlan(index, "price", e.target.value)}
+                    className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
+                  />
+                  <span className="text-[10px] text-slate-400 font-bold">₹</span>
+                  <button
+                    onClick={() => deletePlan(index)}
+                    className="text-slate-400 hover:text-rose-500 font-bold"
+                    title="Remove plan"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {gymConfig.gymPlans.some((p) => p.needsReview) && (
+                <p className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
+                  ⚠ Plans with a highlighted duration were set to 30 days automatically. Check the
+                  days, then save.
+                </p>
+              )}
+            </div>
+            <div className="flex gap-2 pt-1">
               <input
                 type="text"
-                placeholder="e.g. 3 Months"
-                value={newPlan}
-                onChange={(e) => setNewPlan(e.target.value)}
+                placeholder="New plan name"
+                value={newPlan.name}
+                onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
                 onKeyDown={(e) => e.key === "Enter" && addPlan()}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
+                className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Days"
+                value={newPlan.days}
+                onChange={(e) => setNewPlan({ ...newPlan, days: e.target.value })}
+                className="w-20 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder="₹ Price"
+                value={newPlan.price}
+                onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })}
+                className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
               />
               <button
                 onClick={addPlan}
@@ -286,22 +377,6 @@ const SettingsPage = () => {
               >
                 Add
               </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {gymConfig.gymPlans.map((p) => (
-                <span
-                  key={p}
-                  className="bg-slate-50 text-slate-700 text-[10px] font-bold px-2.5 py-1 rounded-md border border-slate-200 flex items-center gap-1.5 select-none"
-                >
-                  <span>{p}</span>
-                  <button
-                    onClick={() => deletePlan(p)}
-                    className="text-slate-400 hover:text-rose-500 font-bold"
-                  >
-                    ✕
-                  </button>
-                </span>
-              ))}
             </div>
           </div>
 

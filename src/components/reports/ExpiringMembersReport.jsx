@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
+import { localDateStr, daysRemaining } from "../../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const ExpiringMembersReport = () => {
@@ -47,7 +48,7 @@ const ExpiringMembersReport = () => {
   // Export data preparation
   const exportHeaders = ["Name", "Phone", "Plan", "Expiry Date", "Days Left"];
   const exportRows = data.map((m) => {
-    const daysLeft = Math.ceil((new Date(m.expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
+    const daysLeft = daysRemaining(m.expiryDate, localDateStr());
     return [m.name, m.phone, m.plan, m.expiryDate, daysLeft];
   });
   const summaryCards = [{ label: "Members Expiring", value: data.length }];
@@ -97,8 +98,8 @@ const ExpiringMembersReport = () => {
         headers={exportHeaders}
         rows={exportRows}
         summaryCards={summaryCards}
-        csvFilename={`expiring-members-${daysFilter}days-${new Date().toISOString().split("T")[0]}.csv`}
-        pdfFilename={`expiring-members-${daysFilter}days-${new Date().toISOString().split("T")[0]}.pdf`}
+        csvFilename={`expiring-members-${daysFilter}days-${localDateStr()}.csv`}
+        pdfFilename={`expiring-members-${daysFilter}days-${localDateStr()}.pdf`}
         disabled={data.length === 0}
       />
 
@@ -125,7 +126,7 @@ const ExpiringMembersReport = () => {
             </thead>
             <tbody className="text-xs font-semibold divide-y divide-slate-100">
               {data.map((m) => {
-                const daysLeft = Math.ceil((new Date(m.expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
+                const daysLeft = daysRemaining(m.expiryDate, localDateStr());
                 return (
                   <tr key={m.id} className="hover:bg-slate-50/50">
                     <td className="py-3 px-5 font-bold text-slate-800">{m.name}</td>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
+import { localDateStr } from "../../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const MemberGrowthReport = () => {
@@ -75,8 +76,8 @@ const MemberGrowthReport = () => {
           headers={exportHeaders}
           rows={exportRows}
           summaryCards={summaryCards}
-          csvFilename={`member-growth-${new Date().toISOString().split("T")[0]}.csv`}
-          pdfFilename={`member-growth-${new Date().toISOString().split("T")[0]}.pdf`}
+          csvFilename={`member-growth-${localDateStr()}.csv`}
+          pdfFilename={`member-growth-${localDateStr()}.pdf`}
           disabled={data.length === 0}
         />
       </div>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useUI } from "../context/UIContext";
+import { DEFAULT_PLANS } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
 
 const OnboardingWizard = ({ onWizardComplete }) => {
@@ -42,7 +43,7 @@ const OnboardingWizard = ({ onWizardComplete }) => {
         gymPhone: gymForm.gymPhone,
         trainerName: gymForm.trainerName,
         location: gymForm.location,
-        gymPlans: ["Monthly", "3 Months", "6 Months", "1 Year"],
+        gymPlans: DEFAULT_PLANS,
         activatedLicense: planName,
         websiteAddonActive: includeWebsite,
         totalInvoicePaid: totalLicenseValue,

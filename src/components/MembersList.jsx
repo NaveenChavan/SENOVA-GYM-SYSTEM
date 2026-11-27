@@ -3,12 +3,9 @@ import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
+import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
+import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
-
-const getLocalDate = (date) => {
-  const d = date || new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 
 const MembersList = ({ onViewProfile }) => {
   // Consume from centralized store
@@ -71,7 +68,7 @@ const MembersList = ({ onViewProfile }) => {
     amountPending: "0",
   });
 
-  const gymPlans = settings.gymPlans || ["Monthly", "3 Months", "6 Months", "1 Year"];
+  const gymPlans = normalizePlans(settings.gymPlans);
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
 
   const getAvatarStyles = (name) => {
@@ -270,43 +267,32 @@ const MembersList = ({ onViewProfile }) => {
 
   // ─── RENEWAL FUNCTIONS ────────────────────────────────────
 
-  const getDaysRemaining = (expiryDate) => {
-    if (!expiryDate) return null;
-    const diff = Math.ceil((new Date(expiryDate) - new Date()) / (1000 * 60 * 60 * 24));
-    return diff;
-  };
+  // Dates are compared as YYYY-MM-DD strings; a member is valid THROUGH the expiry date.
+  const getDaysRemaining = (expiryDate) => (expiryDate ? daysRemaining(expiryDate, localDateStr()) : null);
 
   const getMemberStatus = (member) => {
     if (member.status === "Frozen") return "Frozen";
-    const days = getDaysRemaining(member.expiryDate);
-    if (days === null) return member.status;
-    if (days < 0) return "Expired";
-    return "Active";
+    if (!member.expiryDate) return member.status;
+    return isExpired(member.expiryDate, localDateStr()) ? "Expired" : "Active";
   };
 
-  const getPlanDays = (plan) => {
-    if (!plan) return 30;
-    if (plan.includes("3")) return 90;
-    if (plan.includes("6")) return 180;
-    if (plan.includes("1") || plan.toLowerCase().includes("year")) return 365;
-    return 30;
-  };
+  const getPlanDays = (plan) => planDays(gymPlans, plan);
 
   const calculateExpiry = (plan, startDate) => {
-    const days = getPlanDays(plan);
-    const base = startDate ? new Date(startDate) : new Date();
-    if (isNaN(base.getTime())) return "";
-    const expiry = new Date(base.getTime() + days * 24 * 60 * 60 * 1000);
-    return getLocalDate(expiry);
+    if (!startDate) return "";
+    return addDays(startDate, getPlanDays(plan));
   };
 
+  // Still valid today: renew from the current expiry. Lapsed: renew from the chosen start date.
+  const isStillValid = (member) => !!member.expiryDate && !isExpired(member.expiryDate, localDateStr());
+
   const openRenewModal = (member) => {
-    const today = getLocalDate();
+    const today = localDateStr();
     setRenewMember(member);
     setRenewForm({
-      plan: gymPlans[0] || "Monthly",
+      plan: gymPlans[0].name,
       paymentMode: "Cash",
-      amountPaid: "",
+      amountPaid: gymPlans[0].price > 0 ? String(gymPlans[0].price) : "",
       amountPending: "0",
       startDate: today,
       notes: "",
@@ -328,8 +314,7 @@ const MembersList = ({ onViewProfile }) => {
     }
 
     // Active members: extend from current expiry. Expired members: calculate from start date.
-    const daysLeft = getDaysRemaining(renewMember.expiryDate);
-    const isActive = daysLeft !== null && daysLeft > 0;
+    const isActive = isStillValid(renewMember);
     const baseDate = isActive ? renewMember.expiryDate : renewForm.startDate;
     const newExpiry = calculateExpiry(renewForm.plan, baseDate);
 
@@ -666,11 +651,15 @@ const MembersList = ({ onViewProfile }) => {
                 <label className="text-xs text-slate-500 block mb-1.5 font-bold">New Plan</label>
                 <select
                   value={renewForm.plan}
-                  onChange={(e) => setRenewForm({ ...renewForm, plan: e.target.value })}
+                  onChange={(e) => {
+                    // Choosing a plan fills the amount from its price (still editable).
+                    const price = planPrice(gymPlans, e.target.value);
+                    setRenewForm({ ...renewForm, plan: e.target.value, ...(price > 0 ? { amountPaid: String(price) } : {}) });
+                  }}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                 >
                   {gymPlans.map((p) => (
-                    <option key={p} value={p}>{p}</option>
+                    <option key={p.name} value={p.name}>{p.name}</option>
                   ))}
                 </select>
               </div>
@@ -688,13 +677,11 @@ const MembersList = ({ onViewProfile }) => {
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
                 <p className="text-[11px] font-bold text-blue-600">
                   📅 New Expiry: <span className="font-mono font-black">{(() => {
-                    const daysLeft = getDaysRemaining(renewMember.expiryDate);
-                    const isActive = daysLeft !== null && daysLeft > 0;
-                    const baseDate = isActive ? renewMember.expiryDate : renewForm.startDate;
+                    const baseDate = isStillValid(renewMember) ? renewMember.expiryDate : renewForm.startDate;
                     return calculateExpiry(renewForm.plan, baseDate) || "—";
                   })()}</span>
                   <span className="text-blue-400 ml-2">
-                    ({getPlanDays(renewForm.plan)} days from {getDaysRemaining(renewMember.expiryDate) > 0 ? "current expiry" : "start date"})
+                    ({getPlanDays(renewForm.plan)} days from {isStillValid(renewMember) ? "current expiry" : "start date"})
                   </span>
                 </p>
               </div>

@@ -3,17 +3,14 @@ import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
 const windowElectron = window.electron || null;
 
-const getLocalDate = (date) => {
-  const d = date || new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
+import { localDateStr, addDays } from "../../../shared/dates.js";
 
 const AttendanceReport = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState({
-    startDate: getLocalDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
-    endDate: getLocalDate(),
+    startDate: addDays(localDateStr(), -7),
+    endDate: localDateStr(),
   });
 
   const fetchReport = useCallback((activeFilters) => {

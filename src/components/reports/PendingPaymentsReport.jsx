@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
+import { localDateStr } from "../../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const PendingPaymentsReport = () => {
@@ -74,8 +75,8 @@ const PendingPaymentsReport = () => {
           headers={exportHeaders}
           rows={exportRows}
           summaryCards={summaryCards}
-          csvFilename={`pending-payments-${new Date().toISOString().split("T")[0]}.csv`}
-          pdfFilename={`pending-payments-${new Date().toISOString().split("T")[0]}.pdf`}
+          csvFilename={`pending-payments-${localDateStr()}.csv`}
+          pdfFilename={`pending-payments-${localDateStr()}.pdf`}
           disabled={data.length === 0}
         />
       </div>

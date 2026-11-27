@@ -6,7 +6,7 @@ const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
 const { ensureBaseSchema, pendingSchemaChange } = require("./backend/schema.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
-const { localDateStr } = require("./shared/dates.js");
+const { localDateStr, addDays } = require("./shared/dates.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
@@ -705,8 +705,7 @@ ipcMain.on("delete-trainer", (event, trainerId) => {
 // ATTENDANCE
 ipcMain.on("mark-attendance", (event, payload) => {
   const { memberId, memberName, phone } = payload;
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = localDateStr();
 
   try {
     const existing = db
@@ -727,8 +726,7 @@ ipcMain.on("mark-attendance", (event, payload) => {
 });
 
 ipcMain.on("get-today-attendance", (event) => {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = localDateStr();
   try {
     const rows = db.prepare(`SELECT * FROM attendance WHERE date = ? ORDER BY id DESC`).all(today);
     event.reply("get-today-attendance-response", { success: true, data: rows });
@@ -965,10 +963,8 @@ function startExpiryReminderScheduler() {
 
 // REPORT SUMMARY CARDS (Sprint 5B)
 ipcMain.on("get-report-summary", (event) => {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const future7 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const future7Date = `${future7.getFullYear()}-${String(future7.getMonth() + 1).padStart(2, "0")}-${String(future7.getDate()).padStart(2, "0")}`;
+  const today = localDateStr();
+  const future7Date = addDays(today, 7);
 
   try {
     // Revenue comes from the payment ledger; pending is each member's current balance.
@@ -1097,10 +1093,8 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
     trainer = payload.trainer || null;
   }
 
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const future = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, "0")}-${String(future.getDate()).padStart(2, "0")}`;
+  const today = localDateStr();
+  const futureDate = addDays(today, Number(days) || 7);
 
   const params = [today, futureDate];
   let whereClause = `WHERE status = 'Active' AND expiryDate >= ? AND expiryDate <= ?`;
