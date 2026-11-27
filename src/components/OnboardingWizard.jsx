@@ -1,27 +1,24 @@
 import React, { useState } from "react";
 import { useUI } from "../context/UIContext";
 import { DEFAULT_PLANS } from "../../shared/plans.js";
+import useGymStore from "../store/gymStore";
 const windowElectron = window.electron || null;
 
+const INPUT_CLASS =
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all";
+
 const OnboardingWizard = ({ onWizardComplete }) => {
-  const [step, setStep] = useState("GOOGLE_LOGIN");
+  const [step, setStep] = useState("MANDATORY_SETUP");
   const [gymForm, setGymForm] = useState({
     gymName: "",
     gymPhone: "",
     trainerName: "",
     location: "",
   });
-  const [includeWebsite, setIncludeWebsite] = useState(false); // Addon state selector
+  const [licenseKey, setLicenseKey] = useState("");
+  const [activating, setActivating] = useState(false);
   const { showToast } = useUI();
-
-  const simulateGoogleLogin = () => {
-    if (windowElectron) {
-      windowElectron.ipcRenderer.send("auth-login-success", {
-        email: "founder@senova.in",
-      });
-      setStep("MANDATORY_SETUP");
-    }
-  };
+  const refreshLicense = useGymStore((state) => state.refreshLicense);
 
   const handleSaveSetup = () => {
     if (
@@ -33,27 +30,41 @@ const OnboardingWizard = ({ onWizardComplete }) => {
       showToast("All workspace parameters are strictly mandatory!", "error");
       return;
     }
-    setStep("SUBSCRIPTION_GATE");
+    setStep("LICENSE_GATE");
   };
 
-  const selectSubscription = (planName, totalLicenseValue) => {
-    if (windowElectron) {
-      windowElectron.ipcRenderer.send("save-settings", {
-        gymName: gymForm.gymName,
-        gymPhone: gymForm.gymPhone,
-        trainerName: gymForm.trainerName,
-        location: gymForm.location,
-        gymPlans: DEFAULT_PLANS,
-        activatedLicense: planName,
-        websiteAddonActive: includeWebsite,
-        totalInvoicePaid: totalLicenseValue,
-      });
+  const saveGymSettings = () => {
+    windowElectron?.ipcRenderer.send("save-settings", {
+      gymName: gymForm.gymName.trim(),
+      gymPhone: gymForm.gymPhone.trim(),
+      trainerName: gymForm.trainerName.trim(),
+      location: gymForm.location.trim(),
+      gymPlans: DEFAULT_PLANS,
+    });
+  };
 
-      windowElectron.ipcRenderer.send("activate-subscription", planName);
-      windowElectron.ipcRenderer.once("activate-subscription-response", () => {
-        showToast(`SENOVA Core License Activated: ${planName}. Deployment Ready!`, "success");
-        onWizardComplete();
-      });
+  // The 30-day trial starts automatically the first time the app runs; this just finishes setup.
+  const startTrial = () => {
+    saveGymSettings();
+    showToast("Setup complete. Your 30-day free trial has started.", "success");
+    onWizardComplete();
+  };
+
+  const activateWithKey = async () => {
+    if (!windowElectron || activating) return;
+    setActivating(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("activate-license", licenseKey);
+      if (!result?.success) {
+        showToast(result?.error || "That license key was not accepted.", "error");
+        return;
+      }
+      saveGymSettings();
+      await refreshLicense();
+      showToast("License activated.", "success");
+      onWizardComplete();
+    } finally {
+      setActivating(false);
     }
   };
 
@@ -66,91 +77,69 @@ const OnboardingWizard = ({ onWizardComplete }) => {
             S
           </div>
           <h1 className="text-xl font-black text-slate-900 tracking-tight">
-            SENOVA Software Deployment Center
+            Welcome to SENOVA Gym
           </h1>
           <p className="text-xs text-slate-400">
-            Branded Product Ecosystem Framework v2.6
+            Set up your gym. Everything stays on this computer.
           </p>
         </div>
 
-        {/* STEP 1: GOOGLE INITIAL GATE */}
-        {step === "GOOGLE_LOGIN" && (
-          <div className="space-y-4 py-4 text-center">
-            <p className="text-sm text-slate-600 font-medium">
-              Link your business workspace Google profile accounts to pull cloud
-              configuration charts securely.
-            </p>
-            <button
-              onClick={simulateGoogleLogin}
-              className="w-full bg-white border border-slate-200 text-slate-700 font-bold text-sm py-3 px-4 rounded-xl shadow-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-3"
-            >
-              <span className="text-base">🌐</span> Sign in via Google Gateway
-              Sec
-            </button>
-          </div>
-        )}
-
-        {/* STEP 2: SETUP PROFILE METRICS */}
+        {/* STEP 1: SETUP PROFILE */}
         {step === "MANDATORY_SETUP" && (
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-wider border-b border-slate-100 pb-2">
-              Configure Station Identity
+              Your Gym Details
             </h3>
             <div className="grid grid-cols-1 gap-4">
               <div>
                 <label className="text-xs text-slate-500 block mb-1 font-semibold">
-                  Gym Master Branding Name *
+                  Gym Name *
                 </label>
                 <input
                   type="text"
                   value={gymForm.gymName}
-                  onChange={(e) =>
-                    setGymForm({ ...gymForm, gymName: e.target.value })
-                  }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all"
-                  placeholder="e.g. MF Fitness Club"
+                  onChange={(e) => setGymForm({ ...gymForm, gymName: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="Your gym's name"
                 />
               </div>
               <div>
                 <label className="text-xs text-slate-500 block mb-1 font-semibold">
-                  WhatsApp Gateway Primary Phone *
+                  Gym Contact Number *
                 </label>
                 <input
                   type="tel"
                   value={gymForm.gymPhone}
-                  onChange={(e) =>
-                    setGymForm({ ...gymForm, gymPhone: e.target.value })
-                  }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all"
-                  placeholder="9731133425"
+                  onChange={(e) => setGymForm({ ...gymForm, gymPhone: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="10-digit mobile number"
                 />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Shown in WhatsApp bills and reminders. It does not choose the WhatsApp account.
+                </p>
               </div>
               <div>
                 <label className="text-xs text-slate-500 block mb-1 font-semibold">
-                  Head Trainer Full Identity *
+                  Head Trainer Name *
                 </label>
                 <input
                   type="text"
                   value={gymForm.trainerName}
-                  onChange={(e) =>
-                    setGymForm({ ...gymForm, trainerName: e.target.value })
-                  }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all"
-                  placeholder="e.g. SHAKEEL"
+                  onChange={(e) => setGymForm({ ...gymForm, trainerName: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="Head trainer's full name"
                 />
               </div>
               <div>
                 <label className="text-xs text-slate-500 block mb-1 font-semibold">
-                  Physical Location Address *
+                  Gym Address *
                 </label>
                 <input
                   type="text"
                   value={gymForm.location}
-                  onChange={(e) =>
-                    setGymForm({ ...gymForm, location: e.target.value })
-                  }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all"
-                  placeholder="RAICHUR"
+                  onChange={(e) => setGymForm({ ...gymForm, location: e.target.value })}
+                  className={INPUT_CLASS}
+                  placeholder="Area, city"
                 />
               </div>
             </div>
@@ -158,106 +147,50 @@ const OnboardingWizard = ({ onWizardComplete }) => {
               onClick={handleSaveSetup}
               className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl hover:bg-blue-700 transition-all uppercase tracking-wider mt-2"
             >
-              Lock Configuration Tree
+              Continue
             </button>
           </div>
         )}
 
-        {/* STEP 3: REVENUE TIER CONSOLE MATRIX */}
-        {step === "SUBSCRIPTION_GATE" && (
+        {/* STEP 2: TRIAL OR LICENSE KEY */}
+        {step === "LICENSE_GATE" && (
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-wider border-b border-slate-100 pb-2 text-center">
-              Select Your Operational License
+              Start Using SENOVA Gym
             </h3>
 
-            {/* CROSS-SELL COMPONENT: Dynamic Website Addon Selector Switch */}
-            <div className="bg-blue-50/60 border border-blue-100 p-4 rounded-2xl flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <h4 className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-                  <span>🚀 Add Premium Gym Website Portfolio</span>
-                  <span className="bg-blue-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full uppercase">
-                    SENOVA Special
-                  </span>
-                </h4>
-                <p className="text-[10px] text-slate-500 max-w-[340px]">
-                  Get a dedicated custom deployment domain. Drive automatic
-                  local client leads for just **+₹5,000** extra flat.
-                </p>
+            <div
+              onClick={startTrial}
+              className="border-2 border-blue-600 bg-blue-50/10 rounded-xl p-4 cursor-pointer hover:bg-blue-50/40 transition-all"
+            >
+              <div className="flex justify-between items-center">
+                <div>
+                  <h4 className="font-black text-slate-900 text-sm">Start 30-Day Free Trial</h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    Full features. After 30 days the app switches to view-and-export only until a
+                    license key is entered. Your data is never deleted.
+                  </p>
+                </div>
+                <span className="text-xs font-extrabold text-blue-600 whitespace-nowrap">Free</span>
               </div>
-              <input
-                type="checkbox"
-                checked={includeWebsite}
-                onChange={(e) => setIncludeWebsite(e.target.checked)}
-                className="w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-              />
             </div>
 
-            <div className="grid grid-cols-1 gap-3">
-              <div
-                onClick={() => selectSubscription("1_MONTH_TRIAL", 0)}
-                className="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-all"
+            <div className="border border-slate-200 rounded-xl p-4 space-y-3">
+              <h4 className="font-bold text-sm text-slate-900">I have a license key</h4>
+              <textarea
+                value={licenseKey}
+                onChange={(e) => setLicenseKey(e.target.value)}
+                rows={3}
+                placeholder="Paste your license key here"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
+              />
+              <button
+                onClick={activateWithKey}
+                disabled={!licenseKey.trim() || activating}
+                className="w-full bg-slate-900 text-white font-bold text-xs py-3 rounded-xl hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition-all"
               >
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-sm text-slate-900">
-                    Evaluation Free Trial
-                  </span>
-                  <span className="text-xs font-extrabold text-blue-600">
-                    30 Days Trial
-                  </span>
-                </div>
-              </div>
-
-              <div
-                onClick={() =>
-                  selectSubscription("MONTHLY", includeWebsite ? 5700 : 700)
-                }
-                className="border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-blue-500 hover:bg-slate-50/50 transition-all"
-              >
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-sm text-slate-900">
-                    Standard Monthly Plan
-                  </span>
-                  <span className="text-xs font-bold text-slate-900">
-                    ₹700 / mo {includeWebsite && "+ Website"}
-                  </span>
-                </div>
-              </div>
-
-              {/* UPGRADED ANNUALLY STRIP CONTAINER */}
-              <div
-                onClick={() =>
-                  selectSubscription(
-                    "ANNUAL_PLAN",
-                    includeWebsite ? 12000 : 7000,
-                  )
-                }
-                className={`border-2 rounded-xl p-4 cursor-pointer transition-all ${
-                  includeWebsite
-                    ? "border-orange-500 bg-orange-50/10"
-                    : "border-blue-600 bg-blue-50/10"
-                }`}
-              >
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h4 className="font-black text-slate-900 text-sm">
-                      Professional Annual Subscription
-                    </h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      Core System License Duration: 1 Full Year
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-sm font-black text-slate-900 block">
-                      ₹7,000 / yr
-                    </span>
-                    {includeWebsite && (
-                      <span className="text-[10px] text-orange-600 font-extrabold block mt-0.5">
-                        + ₹5,000 Web Portfolio
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
+                {activating ? "Checking…" : "Activate License"}
+              </button>
             </div>
           </div>
         )}

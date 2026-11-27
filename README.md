@@ -298,8 +298,7 @@ Notes and limitations:
   nothing sent to the internet).
 - **Face match is a convenience, not secure identity proof** — a printed photo
   or a phone screen held up to the camera can fool it. It has no liveness
-  detection. Treat it as a fast check-in aid; a fingerprint/liveness upgrade is
-  the path to real verification.
+  detection. Treat it as a fast check-in aid and keep a person at the gate.
 
 ### Reports and exports
 

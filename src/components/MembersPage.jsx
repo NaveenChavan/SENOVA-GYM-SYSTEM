@@ -443,7 +443,7 @@ const MembersPage = () => {
         <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
-              <span>🛂</span> BIOMETRIC & IDENTITY HUB
+              <span>🛂</span> PHOTO & FACE REGISTRATION
             </h3>
 
             {/* MEMBER PHOTO */}
@@ -489,16 +489,6 @@ const MembersPage = () => {
                 ✓ Face data captured — ready for face-scan attendance.
               </p>
             )}
-
-            {/* Thumb Scanner Readiness Placeholder */}
-            <div className="flex justify-between items-center bg-emerald-50 border border-emerald-100 p-3 rounded-xl mt-2">
-              <span className="text-[10px] font-black text-emerald-700 uppercase flex items-center gap-1">
-                <span>👆</span> Thumb Scanner Module
-              </span>
-              <span className="bg-emerald-200 text-emerald-800 text-[9px] font-bold px-2 py-0.5 rounded-md">
-                Port Ready
-              </span>
-            </div>
           </div>
           <button
             onClick={handleSave}

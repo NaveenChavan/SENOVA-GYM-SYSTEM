@@ -30,7 +30,7 @@
  *     mark-attendance, get-today-attendance, get-attendance-history,
  *     save-face-descriptor, send-whatsapp-bill, get-message-log,
  *     retry-whatsapp-message, request-whatsapp-status,
- *     auth-login-success, activate-subscription, export-report-pdf,
+ *     export-report-pdf,
  *     export-report-csv, get-report-summary, get-report-pending-payments,
  *     get-report-expiring-members, get-report-attendance-range,
  *     get-report-revenue-summary, get-report-member-growth,
@@ -46,7 +46,7 @@
  *     save-face-descriptor-response, send-whatsapp-bill-response,
  *     get-message-log-response, retry-whatsapp-message-response,
  *     message-log-updated, whatsapp-qr, whatsapp-status-update,
- *     activate-subscription-response, export-report-pdf-response,
+ *     export-report-pdf-response,
  *     export-report-csv-response, get-report-summary-response,
  *     get-report-pending-payments-response,
  *     get-report-expiring-members-response,
@@ -58,7 +58,7 @@
  *   invoke (renderer -> main, awaits a return value):
  *     start-camera-session, stop-camera-session, relink-whatsapp,
  *     get-member-photo, get-face-data, get-data-warnings, create-backup,
- *     restore-backup, configure-auto-backup
+ *     restore-backup, configure-auto-backup, get-license-status, activate-license
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -83,8 +83,6 @@ const SEND_CHANNELS = new Set([
   "get-message-log",
   "retry-whatsapp-message",
   "request-whatsapp-status",
-  "auth-login-success",
-  "activate-subscription",
   "export-report-pdf",
   "export-report-csv",
   "get-report-summary",
@@ -119,7 +117,6 @@ const RECEIVE_CHANNELS = new Set([
   "message-log-updated",
   "whatsapp-qr",
   "whatsapp-status-update",
-  "activate-subscription-response",
   "export-report-pdf-response",
   "export-report-csv-response",
   "get-report-summary-response",
@@ -143,6 +140,8 @@ const INVOKE_CHANNELS = new Set([
   "create-backup",
   "restore-backup",
   "configure-auto-backup",
+  "get-license-status",
+  "activate-license",
 ]);
 
 function assertAllowed(set, channel, method) {

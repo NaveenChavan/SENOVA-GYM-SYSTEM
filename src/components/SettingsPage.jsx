@@ -9,7 +9,10 @@ const SettingsPage = () => {
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
+  const licenseState = useGymStore((state) => state.licenseState);
+  const refreshLicense = useGymStore((state) => state.refreshLicense);
   const { showToast, showConfirm } = useUI();
+  const [licenseKey, setLicenseKey] = useState("");
 
   const [gymConfig, setGymConfig] = useState({
     gymName: "",
@@ -67,6 +70,18 @@ const SettingsPage = () => {
       showToast(err?.message || "Could not relink WhatsApp.", "error");
     } finally {
       setIsRelinking(false);
+    }
+  };
+
+  const activateLicenseKey = async () => {
+    if (!windowElectron) return;
+    const result = await windowElectron.ipcRenderer.invoke("activate-license", licenseKey);
+    if (result?.success) {
+      showToast("License activated.", "success");
+      setLicenseKey("");
+      refreshLicense();
+    } else {
+      showToast(result?.error || "That license key was not accepted.", "error");
     }
   };
 
@@ -496,6 +511,35 @@ const SettingsPage = () => {
           </p>
         </div>
       </div>
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
+        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
+          <span>🔑</span> License
+        </h4>
+        <p className="text-xs font-bold text-slate-700">
+          {!licenseState
+            ? "Checking…"
+            : licenseState.mode === "licensed"
+              ? `Licensed (${licenseState.plan}) for ${licenseState.gymName}. Valid through ${licenseState.expiresAt}.`
+              : licenseState.mode === "trial"
+                ? `Free trial: ${licenseState.daysLeft} day(s) left, valid through ${licenseState.expiresAt}.`
+                : "Expired. The app is in view-and-export mode until a license key is entered."}
+        </p>
+        <textarea
+          value={licenseKey}
+          onChange={(e) => setLicenseKey(e.target.value)}
+          rows={2}
+          placeholder="Paste a license key"
+          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
+        />
+        <button
+          onClick={activateLicenseKey}
+          disabled={!licenseKey.trim()}
+          className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+        >
+          Activate License
+        </button>
+      </div>
+
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
         <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
           <span>💾</span> Backup & Restore

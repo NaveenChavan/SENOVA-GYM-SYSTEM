@@ -11,6 +11,7 @@ import AttendancePage from "./components/AttendancePage";
 import ReportsPage from "./components/ReportsPage";
 import OnboardingWizard from "./components/OnboardingWizard";
 import DataWarningsBanner from "./components/ui/DataWarningsBanner";
+import LicenseBanner from "./components/ui/LicenseBanner";
 import useGymStore from "./store/gymStore";
 import { UIProvider } from "./context/UIContext";
 
@@ -39,7 +40,7 @@ function App() {
     }
   }, [settings]);
 
-  // If the owner hasn't completed Google Login + Form + Plan Selection, block the workspace dashboard entirely
+  // Until the gym details are saved (first run), show the setup wizard instead of the dashboard
   if (!isInitialized) {
     return <UIProvider><OnboardingWizard onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} /></UIProvider>;
   }
@@ -57,6 +58,7 @@ function App() {
       />
 
       <div className="pl-64 min-h-screen bg-[#F8FAFC]">
+        <LicenseBanner />
         <DataWarningsBanner />
         {activeTab === "members" && <MembersPage />}
 

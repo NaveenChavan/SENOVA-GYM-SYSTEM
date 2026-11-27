@@ -11,7 +11,7 @@
  *
  * Models are served locally by Vite from `public/models` (offline-first — no CDN).
  * Recognition is a convenience layer, NOT anti-spoofing security: a printed photo
- * or a phone screen can defeat it. A fingerprint/liveness upgrade is the real fix.
+ * or a phone screen can defeat it. There is no liveness detection yet.
  *
  * IMPORTANT — why @vladmandic/face-api is loaded from public/vendor, not a bare
  * "@vladmandic/face-api" import:

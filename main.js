@@ -4,7 +4,10 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
-const { ensureBaseSchema, pendingSchemaChange } = require("./backend/schema.js");
+const { pendingSchemaChange } = require("./backend/schema.js");
+const { applyAllSchemas } = require("./backend/initSchema.js");
+const license = require("./backend/license.js");
+const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
@@ -71,9 +74,8 @@ async function initializeDatabase() {
     console.log("[db] Pre-migration snapshot written:", file);
   }
 
-  ensureBaseSchema(db);
-  ledger.ensureLedgerSchema(db);
-  messageLog.ensureMessageLogSchema(db);
+  applyAllSchemas(db);
+  license.ensureTrialStart(db, localDateStr());
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
   if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
 
@@ -570,6 +572,7 @@ ipcMain.handle("get-data-warnings", () => {
 
 // CREATE MEMBER (Includes Photo injection)
 ipcMain.on("add-member", (event, rawData) => {
+  if (isReadOnly()) return event.reply("add-member-response", { success: false, error: READ_ONLY_MESSAGE });
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = { ...rawData, ...checked.value };
@@ -925,27 +928,36 @@ function broadcastSettings(targetEvent = null) {
 
 ipcMain.on("get-settings", (event) => broadcastSettings(event));
 
-// AUTHENTICATION & SESSIONS
-ipcMain.on("auth-login-success", (event, userData) => {
+// LICENSE — see backend/license.js. The renderer can only read the status or
+// submit a key; it cannot choose a plan or tier. Expired = view and export only.
+const READ_ONLY_MESSAGE =
+  "Your trial or subscription has ended, so SENOVA Gym is in view-and-export mode. Enter a license key in Settings to add members or send messages.";
+
+function currentLicenseState() {
+  return license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM);
+}
+
+function isReadOnly() {
   try {
-    db.prepare(
-      `INSERT OR REPLACE INTO auth_session (id, user_email, gym_registered, subscription_status) VALUES ('session_token', ?, 1, 'ANNUAL_PLAN')`,
-    ).run(userData.email);
-    event.reply("auth-check-response", { success: true });
+    return currentLicenseState().readOnly;
   } catch (err) {
-    event.reply("auth-check-response", { success: false, error: err.message });
+    console.error("[License] Could not read license state:", err?.message || err);
+    return false; // never lock an owner out of their own data because of a read error
+  }
+}
+
+ipcMain.handle("get-license-status", () => {
+  try {
+    return { success: true, data: currentLicenseState() };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 });
 
-ipcMain.on("activate-subscription", (event, planTier) => {
-  try {
-    db.prepare(`UPDATE auth_session SET subscription_status = ? WHERE id = 'session_token'`).run(
-      planTier,
-    );
-    event.reply("activate-subscription-response", { success: true });
-  } catch (err) {
-    event.reply("activate-subscription-response", { success: false, error: err.message });
-  }
+ipcMain.handle("activate-license", (_event, licenseKey) => {
+  const result = license.activateLicense(db, licenseKey, LICENSE_PUBLIC_KEY_PEM);
+  if (result.error) return { success: false, error: result.error };
+  return { success: true, data: currentLicenseState() };
 });
 
 // WHATSAPP MESSAGING DISPATCH
@@ -988,12 +1000,15 @@ async function sendQueuedMessage(item) {
 const outboundQueue = createOutboundQueue({
   store: messageLog.createQueueStore(() => db),
   send: sendQueuedMessage,
-  isConnected: isWhatsAppConnected,
+  isConnected: () => isWhatsAppConnected() && !isReadOnly(),
   getDailyCap: () => resolveDailyCap(readSettingsObject().whatsappDailyCap),
   onChange: notifyMessageLogChanged,
 });
 
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
+  if (isReadOnly()) {
+    return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: READ_ONLY_MESSAGE });
+  }
   const data = payload || {};
   const issued = new Date();
   const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
@@ -1063,7 +1078,7 @@ ipcMain.on("retry-whatsapp-message", (event, id) => {
 // picked up on the next run, oldest expiry first and limited by the daily cap.
 
 function checkExpiryReminders() {
-  if (!db || !isWhatsAppConnected()) return;
+  if (!db || !isWhatsAppConnected() || isReadOnly()) return;
   try {
     const settings = readSettingsObject();
     const added = enqueueDueReminders(db, {

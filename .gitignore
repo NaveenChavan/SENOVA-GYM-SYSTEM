@@ -65,3 +65,6 @@ Thumbs.db
 *.tmp
 *.temp
 *.sw?
+# Licensing: private keys never belong in the repository
+*.pem
+private*.key

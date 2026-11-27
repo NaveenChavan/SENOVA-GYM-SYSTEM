@@ -183,11 +183,11 @@ const AttendancePage = () => {
     };
   };
 
-  const triggerMockScan = () => {
+  const handlePhoneCheckIn = () => {
     const trimmedInput = searchPhone.trim();
     if (!trimmedInput)
       return showToast(
-        "Please enter a mobile number to simulate the biometric trigger loop!",
+        "Enter the member's mobile number to check them in.",
         "warning",
       );
 
@@ -565,7 +565,7 @@ const AttendancePage = () => {
           </div>
           <div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Biometric Attendance Interface
+              Attendance Check-in
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Gateway validation system with real-time Frozen status
@@ -609,13 +609,13 @@ const AttendancePage = () => {
                   type="text"
                   value={searchPhone}
                   onChange={(e) => setSearchPhone(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && triggerMockScan()}
+                  onKeyDown={(e) => e.key === "Enter" && handlePhoneCheckIn()}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
                   placeholder="Enter phone number..."
                 />
               </div>
               <button
-                onClick={triggerMockScan}
+                onClick={handlePhoneCheckIn}
                 className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition-all uppercase tracking-wider"
               >
                 Trigger Scanner Sensor Pulse
@@ -691,9 +691,9 @@ const AttendancePage = () => {
                 {isResyncing ? "🔄 Resyncing…" : "🔄 Resync Faces"}
               </button>
               <p className="text-[10px] leading-snug text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-                ⚠️ Face match is a convenience check, not secure identity proof — a
-                printed photo or phone screen can fool it. Use the fingerprint upgrade
-                for real verification.
+                ⚠ Face match is a convenience check, not proof of identity. There is no
+                liveness detection yet, so a printed photo or a phone screen can pass.
+                Keep a person at the gate for anything that matters.
               </p>
             </div>
           )}

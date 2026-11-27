@@ -75,7 +75,7 @@ function ensureBaseSchema(db) {
 // Everything ensure*Schema creates. Keep in sync when adding tables/columns:
 // pendingSchemaChange() uses it to decide whether a snapshot is needed first.
 const REQUIRED_TABLES = [
-  "members", "settings", "trainers", "auth_session", "attendance", "reminder_log", "payments", "message_log",
+  "members", "settings", "trainers", "auth_session", "attendance", "reminder_log", "payments", "message_log", "app_state",
 ];
 const REQUIRED_COLUMNS = {
   members: ["assignedTrainerId", "photo", "joinTime", "notes", "faceDescriptor", "remindersEnabled"],

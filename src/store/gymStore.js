@@ -25,6 +25,7 @@ const useGymStore = create((set, get) => ({
   members: [],
   trainers: [],
   settings: {},
+  licenseState: null, // { mode: "trial"|"licensed"|"expired", readOnly, daysLeft, ... } from main.js
 
   membersLoading: false,
   trainersLoading: false,
@@ -77,11 +78,18 @@ const useGymStore = create((set, get) => ({
   // Call after a photo may have changed (profile save, retake).
   clearPhotoCache: () => photoCache.clear(),
 
+  refreshLicense: async () => {
+    if (!windowElectron) return;
+    const res = await windowElectron.ipcRenderer.invoke("get-license-status");
+    if (res?.success) set({ licenseState: res.data });
+  },
+
   refreshAll: () => {
-    const { refreshMembers, refreshTrainers, refreshSettings } = get();
+    const { refreshMembers, refreshTrainers, refreshSettings, refreshLicense } = get();
     refreshMembers();
     refreshTrainers();
     refreshSettings();
+    refreshLicense();
   },
 
   // ─── IPC Listener Initialization (called once at app mount) ──
