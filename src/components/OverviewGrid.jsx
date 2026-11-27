@@ -1,20 +1,28 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
+const windowElectron = window.electron || null;
 
 const OverviewGrid = () => {
   // Consume from centralized store
   const membersList = useGymStore((state) => state.members);
 
+  // Revenue comes from the payment ledger (main process), not from summing
+  // members.amountPaid, which renewals overwrite.
+  const [ledgerTotals, setLedgerTotals] = useState({ totalRevenue: 0, totalPending: 0 });
+  useEffect(() => {
+    if (!windowElectron) return;
+    const handleSummary = (_e, arg) => {
+      if (arg.success) setLedgerTotals(arg.data);
+    };
+    windowElectron.ipcRenderer.on("get-report-summary-response", handleSummary);
+    windowElectron.ipcRenderer.send("get-report-summary");
+    return () => windowElectron.ipcRenderer.removeListener("get-report-summary-response", handleSummary);
+  }, [membersList]);
+
   const activeMembers = membersList.filter((m) => m.status === "Active").length;
   const frozenMembers = membersList.filter((m) => m.status === "Frozen").length;
-  const totalRevenue = membersList.reduce(
-    (acc, m) => acc + Number(m.amountPaid || 0),
-    0,
-  );
-  const totalPendingDues = membersList.reduce(
-    (acc, m) => acc + Number(m.amountPending || 0),
-    0,
-  );
+  const totalRevenue = ledgerTotals.totalRevenue;
+  const totalPendingDues = ledgerTotals.totalPending;
   const totalExpected = totalRevenue + totalPendingDues;
   const collectionPercentage =
     totalExpected > 0 ? Math.round((totalRevenue / totalExpected) * 100) : 0;

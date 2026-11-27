@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "postinstall": "node scripts/sync-face-api-vendor.js && electron-rebuild -f -w better-sqlite3-multiple-ciphers",
     "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers",
-    "sync:face-api": "node scripts/sync-face-api-vendor.js"
+    "sync:face-api": "node scripts/sync-face-api-vendor.js",
+    "test": "node scripts/run-tests.js"
   },
   "dependencies": {
     "@vladmandic/face-api": "1.7.15",

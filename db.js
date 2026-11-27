@@ -29,18 +29,20 @@
 const Database = require("better-sqlite3-multiple-ciphers");
 const fs = require("fs");
 const { getOrCreateKey } = require("./crypto.js");
+const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 
 /**
  * Opens (and if necessary, one-time-encrypts) the database file at dbPath.
  * Returns a ready-to-use better-sqlite3 Database instance with the cipher
  * key already applied.
  */
-function openEncryptedDatabase(dbPath) {
+function openEncryptedDatabase(dbPath, { backupDir } = {}) {
   const keyBuffer = getOrCreateKey();
   const fileExisted = fs.existsSync(dbPath);
 
   if (fileExisted && isPlaintextDatabase(dbPath)) {
     console.log("[db] Existing plaintext gym.db detected — encrypting in place (one-time)...");
+    if (backupDir) backupPlaintextDatabase(dbPath, keyBuffer, backupDir);
     encryptExistingDatabase(dbPath, keyBuffer);
     console.log("[db] Encryption complete.");
   }
@@ -57,6 +59,27 @@ function openEncryptedDatabase(dbPath) {
   db.pragma("foreign_keys = ON");
 
   return db;
+}
+
+/**
+ * Safety copy taken before the irreversible in-place encryption. The copy is
+ * encrypted with the same key right away, so no plaintext copy stays on disk.
+ */
+function backupPlaintextDatabase(dbPath, keyBuffer, backupDir) {
+  const source = new Database(dbPath);
+  let copyPath;
+  try {
+    copyPath = snapshotBeforeMigration(source, backupDir, "pre-encryption");
+  } finally {
+    source.close();
+  }
+  const copy = new Database(copyPath);
+  try {
+    copy.rekey(keyBuffer);
+  } finally {
+    copy.close();
+  }
+  console.log("[db] Pre-encryption backup written:", copyPath);
 }
 
 /**

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
+import CollectDuesModal from "./CollectDuesModal";
 
 const windowElectron = window.electron || null;
 
@@ -81,6 +82,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
+  const [isDuesOpen, setIsDuesOpen] = useState(false);
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
   const pendingUpdateRef = useRef(false);
 
@@ -227,13 +229,24 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         </button>
 
         {!isEditing ? (
-          <button
-            type="button"
-            onClick={startEdit}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
-          >
-            🖊️ Edit Profile
-          </button>
+          <div className="flex items-center gap-2">
+            {Number(member.amountPending) > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsDuesOpen(true)}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+              >
+                💰 Collect Dues
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={startEdit}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
+            >
+              🖊️ Edit Profile
+            </button>
+          </div>
         ) : (
           <div className="flex items-center gap-2">
             <button
@@ -570,6 +583,14 @@ const MemberProfilePage = ({ memberId, onBack }) => {
           </div>
         </div>
       </div>
+
+      {isDuesOpen && (
+        <CollectDuesModal
+          member={member}
+          onClose={() => setIsDuesOpen(false)}
+          onDone={() => { setIsDuesOpen(false); refreshAll(); }}
+        />
+      )}
 
       {isCaptureOpen && (
         <CameraCapture

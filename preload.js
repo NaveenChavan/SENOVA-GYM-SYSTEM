@@ -25,7 +25,8 @@
  *
  *   send (fire-and-forget, renderer -> main):
  *     get-members, get-trainers, get-settings, save-settings, add-member,
- *     update-member, delete-member, renew-member, add-trainer, delete-trainer,
+ *     update-member, delete-member, renew-member, record-payment, add-trainer,
+ *     delete-trainer,
  *     mark-attendance, get-today-attendance, get-attendance-history,
  *     save-face-descriptor, send-whatsapp-bill, request-whatsapp-status,
  *     auth-login-success, activate-subscription, export-report-pdf,
@@ -37,7 +38,8 @@
  *   on/once (main -> renderer, response/broadcast channels):
  *     get-members-response, get-trainers-response, get-settings-response,
  *     save-settings-response, add-member-response, update-member-response,
- *     delete-member-response, renew-member-response, add-trainer-response,
+ *     delete-member-response, renew-member-response, record-payment-response,
+ *     add-trainer-response,
  *     delete-trainer-response, mark-attendance-response,
  *     get-today-attendance-response, get-attendance-history-response,
  *     save-face-descriptor-response, whatsapp-qr, whatsapp-status-update,
@@ -64,6 +66,7 @@ const SEND_CHANNELS = new Set([
   "update-member",
   "delete-member",
   "renew-member",
+  "record-payment",
   "add-trainer",
   "delete-trainer",
   "mark-attendance",
@@ -94,6 +97,7 @@ const RECEIVE_CHANNELS = new Set([
   "update-member-response",
   "delete-member-response",
   "renew-member-response",
+  "record-payment-response",
   "add-trainer-response",
   "delete-trainer-response",
   "mark-attendance-response",

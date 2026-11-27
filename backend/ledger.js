@@ -1,0 +1,216 @@
+/**
+ * Payment ledger. Every rupee received is one immutable row in `payments`.
+ * Revenue is always SUM(payments.amount); members.amountPaid / amountPending
+ * only describe the member's CURRENT cycle and may be overwritten freely.
+ *
+ * `memberName` and `plan` are snapshots so rows survive member deletion and
+ * renewals onto a different plan. Nothing here deletes from `payments`.
+ *
+ * Every function takes the better-sqlite3 handle, so tests can pass a temp DB.
+ */
+const { parseAmount } = require("../shared/money.js");
+
+const MIGRATION_FLAG = "paymentsMigrated";
+
+function ensureLedgerSchema(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      memberId INTEGER NOT NULL,
+      memberName TEXT NOT NULL,
+      amount REAL NOT NULL,
+      mode TEXT,
+      type TEXT NOT NULL,
+      paidOn TEXT NOT NULL,
+      createdAt TEXT NOT NULL,
+      plan TEXT
+    )
+  `);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_payments_paidOn ON payments(paidOn)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_payments_memberId ON payments(memberId)`);
+}
+
+function insertPayment(db, { memberId, memberName, amount, mode, type, paidOn, plan }) {
+  db.prepare(
+    `INSERT INTO payments (memberId, memberName, amount, mode, type, paidOn, createdAt, plan)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(memberId, memberName, amount, mode || null, type, paidOn, new Date().toISOString(), plan || null);
+}
+
+/** Registration money counts on the join date, but never on a future date. */
+function registrationPaidOn(joinDate, today) {
+  return joinDate && joinDate <= today ? joinDate : today;
+}
+
+/** Insert a registration payment row when money was actually paid. */
+function recordRegistrationPayment(db, member, memberId, today) {
+  const amount = parseAmount(member.amountPaid);
+  if (!amount) return;
+  insertPayment(db, {
+    memberId,
+    memberName: member.name,
+    amount,
+    mode: member.paymentMode,
+    type: "registration",
+    paidOn: registrationPaidOn(member.joinDate, today),
+    plan: member.plan,
+  });
+}
+
+/**
+ * Renewal: overwrite the member's current-cycle fields (as before) and add a
+ * payment row. Returns false when the member does not exist.
+ */
+function renewMember(db, payload, today) {
+  const { id, plan, paymentMode, expiryDate, startDate, notes } = payload;
+  const amountPaid = parseAmount(payload.amountPaid);
+  const amountPending = parseAmount(payload.amountPending);
+  if (amountPaid === null || amountPending === null) throw new Error("Amounts must be zero or positive numbers.");
+
+  const run = db.transaction(() => {
+    const member = db.prepare(`SELECT id, name FROM members WHERE id = ?`).get(id);
+    if (!member) return false;
+    db.prepare(
+      `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, notes=?, status='Active' WHERE id=?`,
+    ).run(plan, paymentMode, amountPaid, amountPending, expiryDate, startDate || expiryDate, notes || null, id);
+    if (amountPaid > 0) {
+      insertPayment(db, {
+        memberId: id,
+        memberName: member.name,
+        amount: amountPaid,
+        mode: paymentMode,
+        type: "renewal",
+        paidOn: today,
+        plan,
+      });
+    }
+    return true;
+  });
+  return run();
+}
+
+/**
+ * Collect outstanding dues: add a 'dues' payment and reduce amountPending,
+ * never below zero. The full received amount is recorded even if it exceeds
+ * the pending balance (the money was received).
+ */
+function collectDues(db, { memberId, amount, mode }, today) {
+  const paid = parseAmount(amount);
+  if (!paid || paid <= 0) throw new Error("Enter an amount greater than zero.");
+
+  const run = db.transaction(() => {
+    const member = db.prepare(`SELECT id, name, plan, amountPending FROM members WHERE id = ?`).get(memberId);
+    if (!member) throw new Error("Member not found.");
+    const remaining = Math.max(0, Math.round((Number(member.amountPending || 0) - paid) * 100) / 100);
+    db.prepare(`UPDATE members SET amountPending = ? WHERE id = ?`).run(remaining, memberId);
+    insertPayment(db, {
+      memberId,
+      memberName: member.name,
+      amount: paid,
+      mode,
+      type: "dues",
+      paidOn: today,
+      plan: member.plan,
+    });
+    return remaining;
+  });
+  return run();
+}
+
+/**
+ * One-time migration of pre-ledger data: one 'migrated' row per member with
+ * amountPaid > 0, dated joinDate. Guarded by a settings flag and by a
+ * per-member check, so running it twice never duplicates rows. The caller
+ * must snapshot the database first (see snapshot.js).
+ */
+function migrateMembersToLedger(db, today) {
+  const flagged = db.prepare(`SELECT value FROM settings WHERE key = ?`).get(MIGRATION_FLAG);
+  if (flagged) return { ran: false, inserted: 0 };
+
+  const run = db.transaction(() => {
+    const members = db
+      .prepare(
+        `SELECT id, name, plan, paymentMode, joinDate, amountPaid FROM members
+         WHERE CAST(amountPaid AS REAL) > 0
+           AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.memberId = members.id AND p.type = 'migrated')`,
+      )
+      .all();
+    for (const m of members) {
+      insertPayment(db, {
+        memberId: m.id,
+        memberName: m.name,
+        amount: Number(m.amountPaid),
+        mode: m.paymentMode,
+        type: "migrated",
+        paidOn: m.joinDate || today,
+        plan: m.plan,
+      });
+    }
+    db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`).run(MIGRATION_FLAG, "true");
+    return members.length;
+  });
+  return { ran: true, inserted: run() };
+}
+
+/** True when the migration still has to run (flag missing). */
+function needsLedgerMigration(db) {
+  const hasSettings = db.prepare(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings'`).get();
+  if (!hasSettings) return true;
+  return !db.prepare(`SELECT 1 FROM settings WHERE key = ?`).get(MIGRATION_FLAG);
+}
+
+// ─── Reports ─────────────────────────────────────────────────
+
+function totalRevenue(db) {
+  return db.prepare(`SELECT COALESCE(SUM(amount), 0) AS total FROM payments`).get().total;
+}
+
+function totalPending(db) {
+  return db.prepare(`SELECT COALESCE(SUM(CAST(amountPending AS REAL)), 0) AS total FROM members`).get().total;
+}
+
+function revenueWhere(filters) {
+  const clauses = [];
+  const params = [];
+  if (filters?.plan) { clauses.push(`plan = ?`); params.push(filters.plan); }
+  if (filters?.year) { clauses.push(`substr(paidOn, 1, 4) = ?`); params.push(String(filters.year)); }
+  if (filters?.month) { clauses.push(`substr(paidOn, 6, 2) = ?`); params.push(String(filters.month)); }
+  return { where: clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "", params };
+}
+
+/**
+ * Revenue grouped by plan. Paid comes from `payments` (by paidOn); pending is
+ * each paying member's current amountPending, grouped by their current plan.
+ */
+function revenueByPlan(db, filters) {
+  const { where, params } = revenueWhere(filters);
+  const paidRows = db
+    .prepare(
+      `SELECT plan, COUNT(DISTINCT memberId) AS memberCount, SUM(amount) AS totalPaid
+       FROM payments${where} GROUP BY plan ORDER BY totalPaid DESC`,
+    )
+    .all(...params);
+  const pendingRows = db
+    .prepare(
+      `SELECT plan, SUM(CAST(amountPending AS REAL)) AS totalPending FROM members
+       WHERE id IN (SELECT DISTINCT memberId FROM payments${where}) GROUP BY plan`,
+    )
+    .all(...params);
+  const pendingByPlan = new Map(pendingRows.map((r) => [r.plan, r.totalPending]));
+  return paidRows.map((r) => ({ ...r, totalPending: pendingByPlan.get(r.plan) || 0 }));
+}
+
+module.exports = {
+  MIGRATION_FLAG,
+  ensureLedgerSchema,
+  insertPayment,
+  registrationPaidOn,
+  recordRegistrationPayment,
+  renewMember,
+  collectDues,
+  migrateMembersToLedger,
+  needsLedgerMigration,
+  totalRevenue,
+  totalPending,
+  revenueByPlan,
+};

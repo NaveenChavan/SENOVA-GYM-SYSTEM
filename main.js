@@ -3,6 +3,10 @@ const path = require("path");
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
+const ledger = require("./backend/ledger.js");
+const { ensureBaseSchema, pendingSchemaChange } = require("./backend/schema.js");
+const { snapshotBeforeMigration } = require("./backend/snapshot.js");
+const { localDateStr } = require("./shared/dates.js");
 
 let whatsappClient,
   mainWindow,
@@ -28,74 +32,24 @@ let whatsappClient,
 // so the closures below are safe despite `db` being assigned later.
 let db;
 
-function initializeDatabase() {
-  db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"));
+async function initializeDatabase() {
+  db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
+    backupDir: path.join(app.getPath("userData"), "backups"),
+  });
   console.log("Connected to the encrypted local SQLite database.");
 
-  // STRICT SYNCHRONOUS SCHEMA COMPLIANCE
-  // Members Table Creation
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS members (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL,
-      age INTEGER, sex TEXT, plan TEXT, paymentMode TEXT, amountPaid REAL,
-      amountPending REAL, joinDate TEXT, expiryDate TEXT, status TEXT DEFAULT 'Active',
-      assignedTrainerId TEXT DEFAULT 'None', photo TEXT DEFAULT NULL
-    )
-  `);
+  // Rule: an existing database is snapshotted BEFORE any schema change or data
+  // migration. The snapshot uses VACUUM INTO, not db.backup(): see
+  // backend/snapshot.js.
+  if (pendingSchemaChange(db, ledger.needsLedgerMigration)) {
+    const file = snapshotBeforeMigration(db, path.join(app.getPath("userData"), "backups"), "pre-migration");
+    console.log("[db] Pre-migration snapshot written:", file);
+  }
 
-  // Safe Column Injections for backward compatibility without breaking
-  // execution — ALTER TABLE ADD COLUMN throws if the column already exists,
-  // so each is wrapped individually and the error is swallowed.
-  const addColumnIfMissing = (sql) => {
-    try {
-      db.exec(sql);
-    } catch {
-      /* column already exists — expected on every run after the first */
-    }
-  };
-  addColumnIfMissing(`ALTER TABLE members ADD COLUMN assignedTrainerId TEXT DEFAULT 'None'`);
-  addColumnIfMissing(`ALTER TABLE members ADD COLUMN photo TEXT DEFAULT NULL`);
-  addColumnIfMissing(`ALTER TABLE members ADD COLUMN joinTime TEXT DEFAULT NULL`);
-  addColumnIfMissing(`ALTER TABLE members ADD COLUMN notes TEXT DEFAULT NULL`);
-  addColumnIfMissing(`ALTER TABLE members ADD COLUMN faceDescriptor TEXT DEFAULT NULL`);
-
-  // Meta & Settings Tables
-  db.exec(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
-  db.exec(
-    `CREATE TABLE IF NOT EXISTS trainers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialization TEXT, phone TEXT, assignedClients INTEGER DEFAULT 0)`,
-  );
-  db.exec(
-    `CREATE TABLE IF NOT EXISTS auth_session (id TEXT PRIMARY KEY, user_email TEXT, gym_registered INTEGER DEFAULT 0, subscription_status TEXT DEFAULT 'NONE')`,
-  );
-
-  // Attendance Table
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS attendance (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      memberId INTEGER NOT NULL,
-      memberName TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      checkInTime TEXT NOT NULL,
-      date TEXT NOT NULL
-    )
-  `);
-
-  // Auto Expiry-Reminder Log — tracks which reminder "stage" has already
-  // been sent for a member's CURRENT expiryDate, so the periodic scheduler
-  // (see checkExpiryReminders) never sends the same stage twice. Keying on
-  // (memberId, reminderType, expiryDate) means a renewal — which changes
-  // expiryDate — naturally makes the member eligible for the whole
-  // before/on/after sequence again for their new cycle.
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS reminder_log (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      memberId INTEGER NOT NULL,
-      reminderType TEXT NOT NULL,
-      expiryDate TEXT NOT NULL,
-      sentAt TEXT NOT NULL,
-      UNIQUE(memberId, reminderType, expiryDate)
-    )
-  `);
+  ensureBaseSchema(db);
+  ledger.ensureLedgerSchema(db);
+  const migration = ledger.migrateMembersToLedger(db, localDateStr());
+  if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
 }
 
 // 🚀 LIVE BROADCAST AGGREGATORS (Ensures frontend auto-syncs without manual reload)
@@ -407,10 +361,10 @@ ipcMain.handle("relink-whatsapp", async () => {
 
 // ─── Application Window & Startup Sequence ─────────────────────
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Must happen after app.whenReady() — see initializeDatabase's call site
   // comment above `let db;` for why (safeStorage reliability).
-  initializeDatabase();
+  await initializeDatabase();
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -545,22 +499,27 @@ ipcMain.on("add-member", (event, memberData) => {
         : null;
 
     const query = `INSERT INTO members (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate, assignedTrainerId, photo, faceDescriptor) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-    const info = db.prepare(query).run(
-      name,
-      phone,
-      age,
-      sex,
-      plan,
-      paymentMode,
-      amountPaid,
-      amountPending,
-      joinDate,
-      joinTime || null,
-      expiryDate,
-      assignedTrainerId || "None",
-      photo || null,
-      descriptorJson,
-    );
+    // Member row + its registration payment are one atomic unit.
+    const info = db.transaction(() => {
+      const result = db.prepare(query).run(
+        name,
+        phone,
+        age,
+        sex,
+        plan,
+        paymentMode,
+        amountPaid,
+        amountPending,
+        joinDate,
+        joinTime || null,
+        expiryDate,
+        assignedTrainerId || "None",
+        photo || null,
+        descriptorJson,
+      );
+      ledger.recordRegistrationPayment(db, memberData, result.lastInsertRowid, localDateStr());
+      return result;
+    })();
 
     event.reply("add-member-response", { success: true, id: info.lastInsertRowid });
     broadcastMembersList();
@@ -651,29 +610,32 @@ ipcMain.on("update-member", (event, payload) => {
 
 // RENEW MEMBER (Update plan, expiryDate, status, payment fields, joinDate on renewal)
 ipcMain.on("renew-member", (event, payload) => {
-  const { id, plan, paymentMode, amountPaid, amountPending, expiryDate, startDate, notes } = payload;
+  const { id, plan, expiryDate } = payload;
 
   if (!id || !plan || !expiryDate) {
     return event.reply("renew-member-response", { success: false, error: "Missing required renewal fields." });
   }
 
   try {
-    const query = `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, notes=?, status='Active' WHERE id=?`;
-    db.prepare(query).run(
-      plan,
-      paymentMode,
-      Number(amountPaid),
-      Number(amountPending),
-      expiryDate,
-      startDate || expiryDate,
-      notes || null,
-      id,
-    );
+    if (!ledger.renewMember(db, payload, localDateStr())) {
+      return event.reply("renew-member-response", { success: false, error: "Member not found." });
+    }
     event.reply("renew-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
     event.reply("renew-member-response", { success: false, error: err.message });
+  }
+});
+
+// COLLECT DUES — records a 'dues' payment and reduces amountPending (never below 0).
+ipcMain.on("record-payment", (event, payload) => {
+  try {
+    const remaining = ledger.collectDues(db, payload || {}, localDateStr());
+    event.reply("record-payment-response", { success: true, remaining });
+    broadcastMembersList();
+  } catch (err) {
+    event.reply("record-payment-response", { success: false, error: err.message });
   }
 });
 
@@ -775,10 +737,14 @@ ipcMain.on("get-attendance-history", (event, date) => {
 });
 
 // GYM SETTINGS
+const PROTECTED_SETTING_KEYS = new Set([ledger.MIGRATION_FLAG, "whatsappLinkedNumber"]);
 ipcMain.on("save-settings", (event, settingsData) => {
   try {
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
     for (const key of Object.keys(settingsData)) {
+      // Internal flags are owned by the main process; the renderer re-sends
+      // every setting it loaded, so silently skip these instead of failing.
+      if (PROTECTED_SETTING_KEYS.has(key)) continue;
       stmt.run(key, JSON.stringify(settingsData[key]));
     }
     event.reply("save-settings-response", { success: true });
@@ -1051,11 +1017,8 @@ ipcMain.on("get-report-summary", (event) => {
   const future7Date = `${future7.getFullYear()}-${String(future7.getMonth() + 1).padStart(2, "0")}-${String(future7.getDate()).padStart(2, "0")}`;
 
   try {
-    const revenueRow = db
-      .prepare(
-        `SELECT COALESCE(SUM(CAST(amountPaid AS REAL)), 0) as totalRevenue, COALESCE(SUM(CAST(amountPending AS REAL)), 0) as totalPending FROM members`,
-      )
-      .get();
+    // Revenue comes from the payment ledger; pending is each member's current balance.
+    const revenueRow = { totalRevenue: ledger.totalRevenue(db), totalPending: ledger.totalPending(db) };
     const activeRow = db
       .prepare(`SELECT COUNT(*) as count FROM members WHERE status = 'Active'`)
       .get();
@@ -1216,20 +1179,8 @@ ipcMain.on("get-report-attendance-range", (event, payload) => {
 });
 
 ipcMain.on("get-report-revenue-summary", (event, filters) => {
-  const params = [];
-  let whereClause = "";
-
-  if (filters && filters.plan) { whereClause += (whereClause ? " AND" : " WHERE") + ` plan = ?`; params.push(filters.plan); }
-  if (filters && filters.year) { whereClause += (whereClause ? " AND" : " WHERE") + ` substr(joinDate, 1, 4) = ?`; params.push(filters.year); }
-  if (filters && filters.month) { whereClause += (whereClause ? " AND" : " WHERE") + ` substr(joinDate, 6, 2) = ?`; params.push(filters.month); }
-
   try {
-    const rows = db
-      .prepare(
-        `SELECT plan, COUNT(*) as memberCount, SUM(CAST(amountPaid AS REAL)) as totalPaid, SUM(CAST(amountPending AS REAL)) as totalPending FROM members${whereClause} GROUP BY plan ORDER BY totalPaid DESC`,
-      )
-      .all(...params);
-    event.reply("get-report-revenue-summary-response", { success: true, data: rows });
+    event.reply("get-report-revenue-summary-response", { success: true, data: ledger.revenueByPlan(db, filters) });
   } catch (err) {
     event.reply("get-report-revenue-summary-response", { success: false, error: err.message });
   }

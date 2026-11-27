@@ -1,0 +1,109 @@
+import React, { useState, useEffect, useRef } from "react";
+import { useUI } from "../context/UIContext";
+const windowElectron = window.electron || null;
+
+const PAYMENT_MODES = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
+
+/**
+ * Collect Dues modal, shared by MembersList (row menu) and MemberProfilePage.
+ * Sends "record-payment"; the main process adds a 'dues' payment row and
+ * reduces the member's pending amount (never below 0).
+ * Mounted only while open, so it is the single listener on its response channel.
+ */
+const CollectDuesModal = ({ member, onClose, onDone }) => {
+  const { showToast } = useUI();
+  const [amount, setAmount] = useState(String(member.amountPending || ""));
+  const [mode, setMode] = useState("Cash");
+  const pendingRef = useRef(false);
+
+  useEffect(() => {
+    if (!windowElectron) return;
+    const handleResponse = (_e, arg) => {
+      pendingRef.current = false;
+      if (arg.success) {
+        showToast(
+          arg.remaining > 0 ? `Payment recorded. ₹${arg.remaining} still pending.` : "Payment recorded. Dues cleared.",
+          "success",
+        );
+        onDone();
+      } else {
+        showToast(arg.error || "Could not record payment.", "error");
+      }
+    };
+    windowElectron.ipcRenderer.on("record-payment-response", handleResponse);
+    return () => windowElectron.ipcRenderer.removeListener("record-payment-response", handleResponse);
+  }, [showToast, onDone]);
+
+  const handleSubmit = () => {
+    if (pendingRef.current) return;
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) return showToast("Enter an amount greater than zero.", "error");
+    if (!windowElectron) return;
+    pendingRef.current = true;
+    windowElectron.ipcRenderer.send("record-payment", { memberId: member.id, amount: value, mode });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md mx-4 p-6 space-y-5">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="text-lg font-black text-slate-900">Collect Dues</h3>
+            <p className="text-xs text-slate-400 font-semibold mt-0.5">
+              {member.name} • {member.phone}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-lg font-bold">
+            ✕
+          </button>
+        </div>
+
+        <div className="bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-bold text-rose-600">
+          Pending balance: <span className="font-mono font-black">₹{member.amountPending || 0}</span>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Received (₹)</label>
+            <input
+              type="number"
+              min="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 block mb-1.5 font-bold">Payment Mode</label>
+            <select
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
+            >
+              {PAYMENT_MODES.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex gap-3 pt-2">
+          <button
+            onClick={onClose}
+            className="flex-1 px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
+          >
+            Record Payment
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CollectDuesModal;

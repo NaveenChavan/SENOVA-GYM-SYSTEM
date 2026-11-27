@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import CollectDuesModal from "./CollectDuesModal";
 const windowElectron = window.electron || null;
 
 const getLocalDate = (date) => {
@@ -38,7 +39,7 @@ const MembersList = ({ onViewProfile }) => {
   const pendingUpdateRef = useRef(false);
   const pendingRenewRef = useRef(false);
 
-  const MENU_HEIGHT = 180; // approximate max dropdown height in px
+  const MENU_HEIGHT = 220; // approximate max dropdown height in px
 
   const toggleMenu = useCallback((memberId) => {
     if (menuOpenId === memberId) {
@@ -58,6 +59,8 @@ const MembersList = ({ onViewProfile }) => {
     }
     setMenuOpenId(memberId);
   }, [menuOpenId]);
+
+  const [duesMember, setDuesMember] = useState(null);
 
   // Renewal modal state
   const [renewMember, setRenewMember] = useState(null);
@@ -528,6 +531,14 @@ const MembersList = ({ onViewProfile }) => {
                             >
                               {Number(member.amountPending) > 0 && (
                                 <button
+                                  onClick={() => { setDuesMember(member); setMenuOpenId(null); }}
+                                  className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-all flex items-center gap-2"
+                                >
+                                  💰 Collect Dues
+                                </button>
+                              )}
+                              {Number(member.amountPending) > 0 && (
+                                <button
                                   onClick={() => { sendDuesReminder(member); setMenuOpenId(null); }}
                                   className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
                                 >
@@ -576,6 +587,14 @@ const MembersList = ({ onViewProfile }) => {
           </table>
         </div>
       </div>
+
+      {duesMember && (
+        <CollectDuesModal
+          member={duesMember}
+          onClose={() => setDuesMember(null)}
+          onDone={() => { setDuesMember(null); refreshAll(); }}
+        />
+      )}
 
       {/* ─── RENEWAL MODAL ──────────────────────────────────── */}
       {renewMember && (
