@@ -4,8 +4,8 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
-const { pendingSchemaChange } = require("./backend/schema.js");
-const { applyAllSchemas } = require("./backend/initSchema.js");
+const { hasTable } = require("./backend/schema.js");
+const { runMigrations, pendingMigrations } = require("./backend/migrations/index.js");
 const license = require("./backend/license.js");
 const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
@@ -67,14 +67,26 @@ async function initializeDatabase() {
 
   // Rule: an existing database is snapshotted BEFORE any schema change or data
   // migration. The snapshot uses VACUUM INTO, not db.backup(): see
-  // backend/snapshot.js.
-  const migrationPending = (database) => ledger.needsLedgerMigration(database) || phoneRules.phoneIndexesPending(database);
-  if (pendingSchemaChange(db, migrationPending)) {
+  // backend/snapshot.js. If the snapshot fails, the error propagates to the
+  // startup dialog below and nothing is migrated — an existing database is
+  // never migrated without a verified snapshot.
+  const legacyMigrationPending = () =>
+    ledger.needsLedgerMigration(db) || phoneRules.phoneIndexesPending(db);
+  const schemaPending = pendingMigrations(db).length > 0;
+  if (hasTable(db, "members") && (schemaPending || legacyMigrationPending())) {
     const file = snapshotBeforeMigration(db, path.join(app.getPath("userData"), "backups"), "pre-migration");
     console.log("[db] Pre-migration snapshot written:", file);
   }
 
-  applyAllSchemas(db);
+  // D-02: schema changes only through backend/migrations/NNN_*.js. This also
+  // stamps an existing (unversioned) database with PRAGMA user_version.
+  const schemaMigration = runMigrations(db);
+  if (schemaMigration.ran.length) {
+    console.log(
+      `[db] Schema migrations applied: ${schemaMigration.ran.map((m) => `${m.version} ${m.name}`).join(", ")} (user_version=${schemaMigration.version}).`,
+    );
+  }
+
   license.ensureTrialStart(db, localDateStr());
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
   if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
