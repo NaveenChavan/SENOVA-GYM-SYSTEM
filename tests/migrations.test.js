@@ -43,6 +43,53 @@ function schemaFingerprint(db) {
   return rows.map((r) => `${r.type} ${r.name}: ${r.sql.replace(/\s+/g, " ").trim()}`);
 }
 
+/**
+ * Verbatim schema of the pre-A0 app at commit fd13560 (Sprint 7). It has no
+ * `payments`, `message_log`, `app_state`, and no `remindersEnabled` column —
+ * exactly the kind of installed database 001_baseline must upgrade in place.
+ * The DDL lives in fd13560:main.js; fd13560:db.js is only the cipher wrapper.
+ */
+function createFd13560Schema(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT NOT NULL,
+      age INTEGER, sex TEXT, plan TEXT, paymentMode TEXT, amountPaid REAL,
+      amountPending REAL, joinDate TEXT, expiryDate TEXT, status TEXT DEFAULT 'Active',
+      assignedTrainerId TEXT DEFAULT 'None', photo TEXT DEFAULT NULL
+    )
+  `);
+  db.exec(`ALTER TABLE members ADD COLUMN joinTime TEXT DEFAULT NULL`);
+  db.exec(`ALTER TABLE members ADD COLUMN notes TEXT DEFAULT NULL`);
+  db.exec(`ALTER TABLE members ADD COLUMN faceDescriptor TEXT DEFAULT NULL`);
+  db.exec(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS trainers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialization TEXT, phone TEXT, assignedClients INTEGER DEFAULT 0)`,
+  );
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS auth_session (id TEXT PRIMARY KEY, user_email TEXT, gym_registered INTEGER DEFAULT 0, subscription_status TEXT DEFAULT 'NONE')`,
+  );
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS attendance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      memberId INTEGER NOT NULL,
+      memberName TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      checkInTime TEXT NOT NULL,
+      date TEXT NOT NULL
+    )
+  `);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS reminder_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      memberId INTEGER NOT NULL,
+      reminderType TEXT NOT NULL,
+      expiryDate TEXT NOT NULL,
+      sentAt TEXT NOT NULL,
+      UNIQUE(memberId, reminderType, expiryDate)
+    )
+  `);
+}
+
 test("fresh database: baseline runs in one step and sets user_version", () => {
   const { db, cleanup } = newDb();
   try {
@@ -122,6 +169,63 @@ test("schema parity: migration-built and legacy-built databases have identical t
   } finally {
     migrated.cleanup();
     legacy.cleanup();
+  }
+});
+
+test("fd13560-era database (missing tables AND columns) migrates to the fresh schema with rows intact", () => {
+  const old = newDb();
+  const fresh = newDb();
+  try {
+    createFd13560Schema(old.db);
+    old.db.prepare(
+      `INSERT INTO members (name, phone, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate, notes, faceDescriptor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run("Legacy Member", "9876543210", "Monthly", "Cash", 1200, 300, "2025-01-01", "09:30", "2025-01-31", "old note", "[0.1,0.2]");
+    old.db.prepare(`INSERT INTO trainers (name, specialization, phone) VALUES (?, ?, ?)`).run("Old Trainer", "Strength", "9123456789");
+    old.db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?)`).run("gymName", JSON.stringify("Old Gym"));
+    old.db.prepare(
+      `INSERT INTO attendance (memberId, memberName, phone, checkInTime, date) VALUES (?, ?, ?, ?, ?)`,
+    ).run(1, "Legacy Member", "9876543210", "2025-01-05T04:30:00.000Z", "2025-01-05");
+    old.db.prepare(
+      `INSERT INTO reminder_log (memberId, reminderType, expiryDate, sentAt) VALUES (?, ?, ?, ?)`,
+    ).run(1, "before", "2025-01-31", "2025-01-25T04:30:00.000Z");
+
+    // The old database is missing these entirely.
+    assert.equal(old.db.prepare(`SELECT COUNT(*) AS c FROM sqlite_master WHERE type='table' AND name='payments'`).get().c, 0);
+    assert.ok(!old.db.pragma(`table_info(members)`).some((c) => c.name === "remindersEnabled"));
+
+    const snapshots = [];
+    const result = runMigrations(old.db, { snapshot: () => snapshots.push(1) });
+    runMigrations(fresh.db);
+
+    assert.equal(snapshots.length, 1, "existing DB must be snapshotted exactly once");
+    assert.deepEqual(result.ran, [{ version: 1, name: "baseline" }]);
+    assert.equal(currentVersion(old.db), 1);
+
+    // Rows are untouched.
+    const member = old.db.prepare(`SELECT * FROM members WHERE id = 1`).get();
+    assert.equal(member.name, "Legacy Member");
+    assert.equal(member.phone, "9876543210");
+    assert.equal(member.amountPending, 300);
+    assert.equal(member.notes, "old note");
+    assert.equal(member.faceDescriptor, "[0.1,0.2]");
+    assert.equal(member.remindersEnabled, 1, "new column must be added with its default");
+    assert.equal(old.db.prepare(`SELECT name FROM trainers`).get().name, "Old Trainer");
+    assert.equal(JSON.parse(old.db.prepare(`SELECT value FROM settings WHERE key='gymName'`).get().value), "Old Gym");
+    assert.equal(old.db.prepare(`SELECT COUNT(*) AS c FROM attendance`).get().c, 1);
+    assert.equal(old.db.prepare(`SELECT COUNT(*) AS c FROM reminder_log`).get().c, 1);
+
+    // Missing tables were created, empty.
+    for (const name of ["payments", "message_log", "app_state"]) {
+      assert.equal(old.db.prepare(`SELECT COUNT(*) AS c FROM ${name}`).get().c, 0, `${name} should be created empty`);
+    }
+
+    // Exact same final schema as a database created fresh by 001_baseline.
+    assert.deepEqual(tableNames(old.db), tableNames(fresh.db));
+    assert.deepEqual(schemaFingerprint(old.db), schemaFingerprint(fresh.db));
+  } finally {
+    old.cleanup();
+    fresh.cleanup();
   }
 });
 
