@@ -12,6 +12,7 @@ const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { createWriteGuard } = require("./backend/guard.js");
 const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
+const { loadConfig, describeConfig } = require("./backend/config.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -477,6 +478,14 @@ app.whenReady().then(async () => {
     logger = createLogger({ dir: path.join(app.getPath("userData"), "logs") });
   } catch (err) {
     console.error("[Logger] File logging unavailable:", err?.message || err);
+  }
+  // A0-T5: resolve config once at startup. Only the mode is logged; the API
+  // base URL and Google client id never reach the log. An invalid config is
+  // reported but does not block the offline app (no cloud code runs in A0).
+  try {
+    logger.info("[config]", describeConfig(loadConfig()));
+  } catch (err) {
+    logger.error("[config] Invalid configuration:", err.message);
   }
   // Must happen after app.whenReady() — see initializeDatabase's call site
   // comment above `let db;` for why (safeStorage reliability).
