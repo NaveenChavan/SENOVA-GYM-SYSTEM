@@ -10,6 +10,7 @@ const license = require("./backend/license.js");
 const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { createWriteGuard } = require("./backend/guard.js");
+const { createLogger } = require("./backend/logger.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -27,6 +28,10 @@ let whatsappClient,
   mainWindow,
   latestQrToken = null,
   whatsappStatus = "INITIALIZING";
+
+// D-22: replaced with the rotating file logger inside app.whenReady(). Until
+// then (and if the logs folder cannot be created) logs still reach the console.
+let logger = console;
 
 // SINGLE INSTANCE — two copies would fight over gym.db and the WhatsApp session.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -64,7 +69,7 @@ async function initializeDatabase() {
   db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
     backupDir: path.join(app.getPath("userData"), "backups"),
   });
-  console.log("Connected to the encrypted local SQLite database.");
+  logger.info("Connected to the encrypted local SQLite database.");
 
   // Rule: an existing database is snapshotted BEFORE any schema change or data
   // migration. The snapshot uses VACUUM INTO, not db.backup(): see
@@ -76,25 +81,25 @@ async function initializeDatabase() {
   const schemaPending = pendingMigrations(db).length > 0;
   if (hasTable(db, "members") && (schemaPending || legacyMigrationPending())) {
     const file = snapshotBeforeMigration(db, path.join(app.getPath("userData"), "backups"), "pre-migration");
-    console.log("[db] Pre-migration snapshot written:", file);
+    logger.info("[db] Pre-migration snapshot written:", file);
   }
 
   // D-02: schema changes only through backend/migrations/NNN_*.js. This also
   // stamps an existing (unversioned) database with PRAGMA user_version.
   const schemaMigration = runMigrations(db);
   if (schemaMigration.ran.length) {
-    console.log(
+    logger.info(
       `[db] Schema migrations applied: ${schemaMigration.ran.map((m) => `${m.version} ${m.name}`).join(", ")} (user_version=${schemaMigration.version}).`,
     );
   }
 
   license.ensureTrialStart(db, localDateStr());
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
-  if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
+  if (migration.ran) logger.info(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
 
   // Unique phone indexes only when no duplicates exist; otherwise report, don't fail.
   duplicatePhones = phoneRules.ensurePhoneIndexes(db);
-  if (duplicatePhones.length) console.warn(`[db] ${duplicatePhones.length} duplicate phone number(s) found; unique index not created.`);
+  if (duplicatePhones.length) logger.warn(`[db] ${duplicatePhones.length} duplicate phone number(s) found; unique index not created.`);
 }
 
 function getDbBackupDir() {
@@ -104,7 +109,7 @@ function getDbBackupDir() {
 /** Plain-language startup failure: data is untouched, tell the owner where backups are. */
 function showDatabaseStartupError(err) {
   const backupDir = getDbBackupDir();
-  console.error("[db] Startup failed:", err);
+  logger.error("[db] Startup failed:", err);
   dialog.showErrorBox(
     "SENOVA Gym could not open its database",
     `Your data has not been deleted.\n\nReason: ${err?.message || err}\n\n` +
@@ -126,7 +131,7 @@ function broadcastTrainersAndMembers(targetEvent = null) {
       .prepare(`SELECT id, name, phone, assignedTrainerId FROM members WHERE status = 'Active'`)
       .all();
   } catch (err) {
-    console.error("[broadcastTrainersAndMembers]", err.message);
+    logger.error("[broadcastTrainersAndMembers]", err.message);
     return;
   }
 
@@ -149,7 +154,7 @@ function broadcastMembersList(targetEvent = null) {
     // No photo / faceDescriptor in list broadcasts: see backend/membersQuery.js.
     rows = membersQuery.listMembers(db);
   } catch (err) {
-    console.error("[broadcastMembersList]", err.message);
+    logger.error("[broadcastMembersList]", err.message);
     return;
   }
   if (targetEvent) targetEvent.reply("get-members-response", { success: true, data: rows });
@@ -219,15 +224,15 @@ function waitForConnectivity() {
     const check = () => {
       dns.resolve("web.whatsapp.com", (err) => {
         if (!err) {
-          console.log("[WhatsApp] Network connectivity confirmed.");
+          logger.info("[WhatsApp] Network connectivity confirmed.");
           return resolve(true);
         }
         attempts++;
         if (attempts >= maxAttempts) {
-          console.warn("[WhatsApp] Network check failed after 10 attempts. Proceeding anyway...");
+          logger.warn("[WhatsApp] Network check failed after 10 attempts. Proceeding anyway...");
           return resolve(false);
         }
-        console.log(`[WhatsApp] Waiting for network... (attempt ${attempts}/${maxAttempts})`);
+        logger.info(`[WhatsApp] Waiting for network... (attempt ${attempts}/${maxAttempts})`);
         setTimeout(check, 3000);
       });
     };
@@ -253,7 +258,7 @@ function initWhatsApp(retryCount = 0) {
   // in the app instead of looping on a download that cannot succeed.
   const browserPath = findBrowserExecutable({ puppeteerPath: puppeteerChromePath() });
   if (!browserPath) {
-    console.error("[WhatsApp] No Chrome/Edge found.");
+    logger.error("[WhatsApp] No Chrome/Edge found.");
     whatsappStatus = "NO_BROWSER";
     broadcastWhatsAppStatus();
     return;
@@ -262,7 +267,7 @@ function initWhatsApp(retryCount = 0) {
   cleanStaleLocks();
 
   const attemptLabel = `${retryCount + 1}/${WA_MAX_RETRIES + 1}`;
-  console.log(`[WhatsApp] ── Initialization attempt ${attemptLabel} ──`);
+  logger.info(`[WhatsApp] ── Initialization attempt ${attemptLabel} ──`);
   whatsappStatus = retryCount === 0 ? "INITIALIZING" : "RETRYING";
   broadcastWhatsAppStatus();
 
@@ -278,20 +283,20 @@ function initWhatsApp(retryCount = 0) {
   // ─── Full Event Registration ───────────────────────────────
 
   whatsappClient.on("loading_screen", (percent, message) => {
-    console.log(`[WhatsApp] Loading: ${percent}% — ${message}`);
+    logger.info(`[WhatsApp] Loading: ${percent}% — ${message}`);
     whatsappStatus = "LOADING";
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.send("whatsapp-status-update", `LOADING:${percent}`);
   });
 
   whatsappClient.on("authenticated", () => {
-    console.log("[WhatsApp] Session authenticated successfully.");
+    logger.info("[WhatsApp] Session authenticated successfully.");
     whatsappStatus = "AUTHENTICATED";
     broadcastWhatsAppStatus();
   });
 
   whatsappClient.on("qr", (qr) => {
-    console.log("[WhatsApp] QR code received.");
+    logger.info("[WhatsApp] QR code received.");
     // QR means waiting for scan — cancel watchdog (user action needed)
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = qr;
@@ -303,7 +308,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("ready", () => {
-    console.log("[WhatsApp] ✓ Connected and ready.");
+    logger.info("[WhatsApp] ✓ Connected and ready.");
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = null;
     whatsappStatus = "CONNECTED";
@@ -328,16 +333,16 @@ function initWhatsApp(retryCount = 0) {
         broadcastSettings();
       }
     } catch (e) {
-      console.error("[WhatsApp] Could not persist whatsappLinkedNumber:", e?.message || e);
+      logger.error("[WhatsApp] Could not persist whatsappLinkedNumber:", e?.message || e);
     }
   });
 
   whatsappClient.on("change_state", (state) => {
-    console.log(`[WhatsApp] State changed: ${state}`);
+    logger.info(`[WhatsApp] State changed: ${state}`);
   });
 
   whatsappClient.on("disconnected", (reason) => {
-    console.log(`[WhatsApp] Disconnected: ${reason}`);
+    logger.info(`[WhatsApp] Disconnected: ${reason}`);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappStatus = "DISCONNECTED";
     latestQrToken = null;
@@ -347,7 +352,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("auth_failure", (msg) => {
-    console.error("[WhatsApp] Authentication failure:", msg);
+    logger.error("[WhatsApp] Authentication failure:", msg);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappStatus = "AUTH_FAILURE";
     broadcastWhatsAppStatus();
@@ -355,7 +360,7 @@ function initWhatsApp(retryCount = 0) {
 
   // ─── Start watchdog BEFORE calling initialize ─────────────
   waWatchdog = setTimeout(() => {
-    console.error(`[WhatsApp] ✗ Watchdog timeout (${WA_WATCHDOG_MS / 1000}s) — no READY event received.`);
+    logger.error(`[WhatsApp] ✗ Watchdog timeout (${WA_WATCHDOG_MS / 1000}s) — no READY event received.`);
     waWatchdog = null;
 
     // Force-kill the hung client
@@ -367,12 +372,12 @@ function initWhatsApp(retryCount = 0) {
     // Retry with backoff
     if (retryCount < WA_MAX_RETRIES) {
       const delay = WA_BACKOFF_BASE * Math.pow(2, retryCount); // 5s, 10s, 20s, 40s, 80s
-      console.log(`[WhatsApp] Retrying in ${delay / 1000}s... (attempt ${retryCount + 2}/${WA_MAX_RETRIES + 1})`);
+      logger.info(`[WhatsApp] Retrying in ${delay / 1000}s... (attempt ${retryCount + 2}/${WA_MAX_RETRIES + 1})`);
       whatsappStatus = "RETRYING";
       broadcastWhatsAppStatus();
       setTimeout(() => initWhatsApp(retryCount + 1), delay);
     } else {
-      console.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
+      logger.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
       whatsappStatus = "FAILED";
       broadcastWhatsAppStatus();
     }
@@ -380,18 +385,18 @@ function initWhatsApp(retryCount = 0) {
 
   // ─── Launch initialize (catch handles immediate throw errors) ──
   whatsappClient.initialize().catch((err) => {
-    console.error(`[WhatsApp] Initialize threw (attempt ${attemptLabel}):`, err?.message || err);
+    logger.error(`[WhatsApp] Initialize threw (attempt ${attemptLabel}):`, err?.message || err);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappClient = null;
 
     if (retryCount < WA_MAX_RETRIES) {
       const delay = WA_BACKOFF_BASE * Math.pow(2, retryCount);
-      console.log(`[WhatsApp] Retrying in ${delay / 1000}s...`);
+      logger.info(`[WhatsApp] Retrying in ${delay / 1000}s...`);
       whatsappStatus = "RETRYING";
       broadcastWhatsAppStatus();
       setTimeout(() => initWhatsApp(retryCount + 1), delay);
     } else {
-      console.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
+      logger.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
       whatsappStatus = "FAILED";
       broadcastWhatsAppStatus();
     }
@@ -423,7 +428,7 @@ async function relinkWhatsApp() {
   try {
     fs.rmSync(sessionAuthPath, { recursive: true, force: true });
   } catch (e) {
-    console.error("[WhatsApp] Could not remove the WhatsApp session during relink:", e?.message || e);
+    logger.error("[WhatsApp] Could not remove the WhatsApp session during relink:", e?.message || e);
   }
 
   cleanStaleLocks();
@@ -450,6 +455,14 @@ ipcMain.handle("relink-whatsapp", async () => {
 
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;
+  // D-22: rotating file logger in userData/logs (5 × 1 MB, phones masked).
+  // If the folder cannot be created, keep using the console — logging must
+  // never stop the app from opening the owner's data.
+  try {
+    logger = createLogger({ dir: path.join(app.getPath("userData"), "logs") });
+  } catch (err) {
+    console.error("[Logger] File logging unavailable:", err?.message || err);
+  }
   // Must happen after app.whenReady() — see initializeDatabase's call site
   // comment above `let db;` for why (safeStorage reliability).
   try {
@@ -483,10 +496,10 @@ app.whenReady().then(async () => {
   setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
 
   mainWindow.webContents.on("did-finish-load", async () => {
-    console.log("[Startup] BrowserWindow fully loaded.");
-    console.log("[Startup] Checking network connectivity...");
+    logger.info("[Startup] BrowserWindow fully loaded.");
+    logger.info("[Startup] Checking network connectivity...");
     await waitForConnectivity();
-    console.log("[Startup] Starting WhatsApp engine...");
+    logger.info("[Startup] Starting WhatsApp engine...");
     initWhatsApp();
   });
 });
@@ -537,7 +550,7 @@ cameraServer.events.on("session-expired", (payload) => {
 });
 
 cameraServer.events.on("server-error", (error) => {
-  console.error("[CameraServer] HTTP server error:", error);
+  logger.error("[CameraServer] HTTP server error:", error);
 });
 
 // FACE RECOGNITION — persist a member's computed face descriptor (128-d JSON).
@@ -971,7 +984,7 @@ function isReadOnly() {
   try {
     return currentLicenseState().readOnly;
   } catch (err) {
-    console.error("[License] Could not read license state:", err?.message || err);
+    logger.error("[License] Could not read license state:", err?.message || err);
     return false; // never lock an owner out of their own data because of a read error
   }
 }
@@ -1128,7 +1141,7 @@ function checkExpiryReminders() {
       outboundQueue.kick();
     }
   } catch (err) {
-    console.error("[ExpiryReminders] Scan failed:", err?.message || err);
+    logger.error("[ExpiryReminders] Scan failed:", err?.message || err);
   }
 }
 
@@ -1187,7 +1200,7 @@ function runAutoBackupIfDue({ force = false } = {}) {
     broadcastSettings();
     return { success: true, filePath: file };
   } catch (err) {
-    console.error("[AutoBackup] Failed:", err?.message || err);
+    logger.error("[AutoBackup] Failed:", err?.message || err);
     try { setSetting("autoBackupError", err?.message || "Backup failed"); broadcastSettings(); } catch { /* DB unavailable */ }
     return { success: false, error: err?.message || "Backup failed" };
   }
@@ -1231,7 +1244,7 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     db.pragma("wal_checkpoint(TRUNCATE)");
     db.close();
     const oldCopy = backup.swapInRestoredDatabase(dbPath, restoredPath);
-    console.log("[Restore] Previous database kept as:", oldCopy);
+    logger.info("[Restore] Previous database kept as:", oldCopy);
     setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
     return { success: true, previousCopy: oldCopy };
   } catch (err) {
