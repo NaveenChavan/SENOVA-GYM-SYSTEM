@@ -35,13 +35,13 @@ let whatsappClient,
 // then (and if the logs folder cannot be created) logs still reach the console.
 let logger = console;
 
-// A0-T4b: record process-level failures so nothing fails silently. These
-// handlers only log (masked by the file logger). They deliberately do NOT call
-// process.exit/abort or dialog.showErrorBox, so the app's existing explicit
-// exit paths (single-instance quit, database startup failure) and dialogs are
-// unchanged. Note: registering an uncaughtException listener also stops Node's
-// default crash handling for that event; the report flags this for the owner.
-process.on("uncaughtException", (err) => {
+// A0-T4c: record process-level failures so nothing fails silently. These
+// handlers only log (masked by the file logger) and never call process.exit/
+// abort or dialog.showErrorBox. `uncaughtExceptionMonitor` observes the error
+// without suppressing Node/Electron's default crash handling, so existing
+// exit/dialog behaviour is preserved. `unhandledRejection` is logged only; this
+// listener does not exit or show a dialog either.
+process.on("uncaughtExceptionMonitor", (err) => {
   logger.error("[process] uncaughtException:", err);
 });
 
