@@ -11,6 +11,7 @@ const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
 const { createWriteGuard } = require("./backend/guard.js");
 const { createLogger } = require("./backend/logger.js");
+const { createRateLimiter } = require("./backend/rateLimit.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -1006,6 +1007,27 @@ ipcMain.handle("activate-license", (_event, licenseKey) => {
   const result = license.activateLicense(db, licenseKey, LICENSE_PUBLIC_KEY_PEM);
   if (result.error) return { success: false, error: result.error };
   return { success: true, data: currentLicenseState() };
+});
+
+// SUPPORT LOGGING (A0-T3/T4). The renderer may only learn where the log lives
+// and report its own crash; it cannot read or write arbitrary files. The file
+// logger masks phone numbers, and a renderer crash is capped at 4 KB and 5 per
+// minute so a render loop cannot flood the log.
+const rendererErrorLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 1000 });
+
+ipcMain.handle("get-log-path", () => {
+  try {
+    return { success: true, data: { dir: path.join(app.getPath("userData"), "logs") } };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.on("renderer-error", (_event, payload) => {
+  if (!rendererErrorLimiter()) return;
+  const message = typeof payload?.message === "string" ? payload.message : "Unknown renderer error";
+  const stack = typeof payload?.stack === "string" ? payload.stack : "";
+  logger.error("[Renderer]", `${message}\n${stack}`.slice(0, 4096));
 });
 
 // WHATSAPP MESSAGING DISPATCH

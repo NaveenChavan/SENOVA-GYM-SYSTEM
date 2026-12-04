@@ -54,6 +54,9 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "get-report-member-growth",
   "get-report-trainer-load",
   "request-whatsapp-status",
+  "get-log-path",
+  // renderer crash report — rate-limited and truncated in main.js, not a write
+  "renderer-error",
   // exports / backup / license entry
   "export-report-pdf",
   "export-report-csv",
