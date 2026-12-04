@@ -9,6 +9,7 @@ const { runMigrations, pendingMigrations } = require("./backend/migrations/index
 const license = require("./backend/license.js");
 const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
+const { createWriteGuard } = require("./backend/guard.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -435,6 +436,8 @@ async function relinkWhatsApp() {
 }
 
 ipcMain.handle("relink-whatsapp", async () => {
+  const denied = guardWrite("whatsapp.relink");
+  if (denied) return { success: false, error: denied.error };
   try {
     await relinkWhatsApp();
     return { success: true };
@@ -584,7 +587,8 @@ ipcMain.handle("get-data-warnings", () => {
 
 // CREATE MEMBER (Includes Photo injection)
 ipcMain.on("add-member", (event, rawData) => {
-  if (isReadOnly()) return event.reply("add-member-response", { success: false, error: READ_ONLY_MESSAGE });
+  const denied = guardWrite("member.add");
+  if (denied) return event.reply("add-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = { ...rawData, ...checked.value };
@@ -657,6 +661,8 @@ ipcMain.on("add-member", (event, rawData) => {
 
 // UPDATE MEMBER
 ipcMain.on("update-member", (event, rawPayload) => {
+  const denied = guardWrite("member.update");
+  if (denied) return event.reply("update-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawPayload, { isNew: false });
   if (checked.error || !Number.isInteger(Number(rawPayload.id))) {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
@@ -741,6 +747,8 @@ ipcMain.on("update-member", (event, rawPayload) => {
 
 // RENEW MEMBER (Update plan, expiryDate, status, payment fields, joinDate on renewal)
 ipcMain.on("renew-member", (event, payload) => {
+  const denied = guardWrite("member.renew");
+  if (denied) return event.reply("renew-member-response", { success: false, error: denied.error });
   const checked = validateRenewalInput(payload);
   if (checked.error || !Number.isInteger(Number(payload.id))) {
     return event.reply("renew-member-response", { success: false, error: checked.error || "Missing required renewal fields." });
@@ -760,6 +768,8 @@ ipcMain.on("renew-member", (event, payload) => {
 
 // COLLECT DUES — records a 'dues' payment and reduces amountPending (never below 0).
 ipcMain.on("record-payment", (event, payload) => {
+  const denied = guardWrite("payment.record");
+  if (denied) return event.reply("record-payment-response", { success: false, error: denied.error });
   try {
     const remaining = ledger.collectDues(db, payload || {}, localDateStr());
     event.reply("record-payment-response", { success: true, remaining });
@@ -771,6 +781,8 @@ ipcMain.on("record-payment", (event, payload) => {
 
 // DELETE MEMBER
 ipcMain.on("delete-member", (event, memberId) => {
+  const denied = guardWrite("member.delete");
+  if (denied) return event.reply("delete-member-response", { success: false, error: denied.error });
   try {
     db.prepare(`DELETE FROM members WHERE id = ?`).run(memberId);
     event.reply("delete-member-response", { success: true });
@@ -783,6 +795,8 @@ ipcMain.on("delete-member", (event, memberId) => {
 
 // ADD TRAINER
 ipcMain.on("add-trainer", (event, trainerData) => {
+  const denied = guardWrite("trainer.add");
+  if (denied) return event.reply("add-trainer-response", { success: false, error: denied.error });
   const checked = validateTrainerInput(trainerData);
   if (checked.error) return event.reply("add-trainer-response", { success: false, error: checked.error });
   const { name, specialization, phone } = checked.value;
@@ -806,6 +820,8 @@ ipcMain.on("add-trainer", (event, trainerData) => {
 
 // EDIT TRAINER
 ipcMain.on("update-trainer", (event, payload) => {
+  const denied = guardWrite("trainer.update");
+  if (denied) return event.reply("update-trainer-response", { success: false, error: denied.error });
   const checked = validateTrainerInput(payload);
   const id = Number(payload?.id);
   if (checked.error || !Number.isInteger(id)) {
@@ -829,6 +845,8 @@ ipcMain.on("update-trainer", (event, payload) => {
 
 // DELETE TRAINER (Auto-shifts clients to General Training)
 ipcMain.on("delete-trainer", (event, trainerId) => {
+  const denied = guardWrite("trainer.delete");
+  if (denied) return event.reply("delete-trainer-response", { success: false, error: denied.error });
   try {
     db.prepare(`DELETE FROM trainers WHERE id = ?`).run(trainerId);
     db.prepare(`UPDATE members SET assignedTrainerId = 'None' WHERE assignedTrainerId = ?`).run(
@@ -894,6 +912,8 @@ const PROTECTED_SETTING_KEYS = new Set([
   "autoBackupError",
 ]);
 ipcMain.on("save-settings", (event, settingsData) => {
+  const denied = guardWrite("settings.save");
+  if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
     for (const key of Object.keys(settingsData)) {
@@ -942,8 +962,6 @@ ipcMain.on("get-settings", (event) => broadcastSettings(event));
 
 // LICENSE — see backend/license.js. The renderer can only read the status or
 // submit a key; it cannot choose a plan or tier. Expired = view and export only.
-const READ_ONLY_MESSAGE =
-  "Your trial or subscription has ended, so SENOVA Gym is in view-and-export mode. Enter a license key in Settings to add members or send messages.";
 
 function currentLicenseState() {
   return license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM);
@@ -957,6 +975,11 @@ function isReadOnly() {
     return false; // never lock an owner out of their own data because of a read error
   }
 }
+
+// Defined here but used by handlers registered earlier in this file: those
+// callbacks only run after startup, by which time this binding is initialized.
+// D-06: every guarded write handler starts with guardWrite(action).
+const guardWrite = createWriteGuard({ isReadOnly });
 
 ipcMain.handle("get-license-status", () => {
   try {
@@ -1018,9 +1041,8 @@ const outboundQueue = createOutboundQueue({
 });
 
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
-  if (isReadOnly()) {
-    return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: READ_ONLY_MESSAGE });
-  }
+  const denied = guardWrite("whatsapp.sendBill");
+  if (denied) return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: denied.error });
   const data = payload || {};
   const issued = new Date();
   const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
@@ -1068,6 +1090,8 @@ ipcMain.on("get-message-log", (event) => {
 });
 
 ipcMain.on("retry-whatsapp-message", (event, id) => {
+  const denied = guardWrite("whatsapp.retry");
+  if (denied) return event.reply("retry-whatsapp-message-response", { success: false, error: denied.error });
   try {
     const ok = messageLog.retryMessage(db, id);
     event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : "Only failed messages can be retried." });
@@ -1187,6 +1211,9 @@ ipcMain.handle("create-backup", async (_event, payload) => {
   }
 });
 
+// Restore is deliberately NOT guarded: an expired license must never stop a gym
+// from recovering its own data. FOLLOW-UP (A8): once cloud license/session rows
+// live in the database, restore must preserve or re-apply those rows.
 ipcMain.handle("restore-backup", async (_event, payload) => {
   let restoredPath;
   try {
@@ -1214,6 +1241,8 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
 });
 
 ipcMain.handle("configure-auto-backup", async (_event, payload) => {
+  const denied = guardWrite("backup.configure");
+  if (denied) return { success: false, error: denied.error };
   try {
     if (!payload?.enabled) {
       setSetting("autoBackupEnabled", false);
