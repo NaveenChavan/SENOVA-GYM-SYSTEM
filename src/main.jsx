@@ -3,6 +3,22 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { windowErrorPayload, rejectionPayload } from '../shared/rendererError.js'
+
+// A0-T4b: process-level failures must reach the log too, not only React render
+// errors. main.js applies the 5/min limit, the 4 KB cap and phone masking.
+function reportRendererError(payload) {
+  try {
+    window.electron?.ipcRenderer?.send("renderer-error", payload)
+  } catch {
+    // Reporting must never throw while the UI is already broken.
+  }
+}
+
+window.addEventListener("error", (event) => reportRendererError(windowErrorPayload(event)))
+window.addEventListener("unhandledrejection", (event) =>
+  reportRendererError(rejectionPayload(event?.reason)),
+)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -34,6 +34,20 @@ let whatsappClient,
 // then (and if the logs folder cannot be created) logs still reach the console.
 let logger = console;
 
+// A0-T4b: record process-level failures so nothing fails silently. These
+// handlers only log (masked by the file logger). They deliberately do NOT call
+// process.exit/abort or dialog.showErrorBox, so the app's existing explicit
+// exit paths (single-instance quit, database startup failure) and dialogs are
+// unchanged. Note: registering an uncaughtException listener also stops Node's
+// default crash handling for that event; the report flags this for the owner.
+process.on("uncaughtException", (err) => {
+  logger.error("[process] uncaughtException:", err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  logger.error("[process] unhandledRejection:", reason);
+});
+
 // SINGLE INSTANCE — two copies would fight over gym.db and the WhatsApp session.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
