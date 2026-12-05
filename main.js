@@ -4,11 +4,15 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
-const { pendingSchemaChange } = require("./backend/schema.js");
-const { applyAllSchemas } = require("./backend/initSchema.js");
+const { hasTable } = require("./backend/schema.js");
+const { runMigrations, pendingMigrations } = require("./backend/migrations/index.js");
 const license = require("./backend/license.js");
 const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
+const { createWriteGuard } = require("./backend/guard.js");
+const { createLogger } = require("./backend/logger.js");
+const { createRateLimiter } = require("./backend/rateLimit.js");
+const { loadConfig, describeConfig } = require("./backend/config.js");
 const { localDateStr, addDays } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -26,6 +30,24 @@ let whatsappClient,
   mainWindow,
   latestQrToken = null,
   whatsappStatus = "INITIALIZING";
+
+// D-22: replaced with the rotating file logger inside app.whenReady(). Until
+// then (and if the logs folder cannot be created) logs still reach the console.
+let logger = console;
+
+// A0-T4c: record process-level failures so nothing fails silently. These
+// handlers only log (masked by the file logger) and never call process.exit/
+// abort or dialog.showErrorBox. `uncaughtExceptionMonitor` observes the error
+// without suppressing Node/Electron's default crash handling, so existing
+// exit/dialog behaviour is preserved. `unhandledRejection` is logged only; this
+// listener does not exit or show a dialog either.
+process.on("uncaughtExceptionMonitor", (err) => {
+  logger.error("[process] uncaughtException:", err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  logger.error("[process] unhandledRejection:", reason);
+});
 
 // SINGLE INSTANCE — two copies would fight over gym.db and the WhatsApp session.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -63,25 +85,37 @@ async function initializeDatabase() {
   db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
     backupDir: path.join(app.getPath("userData"), "backups"),
   });
-  console.log("Connected to the encrypted local SQLite database.");
+  logger.info("Connected to the encrypted local SQLite database.");
 
   // Rule: an existing database is snapshotted BEFORE any schema change or data
   // migration. The snapshot uses VACUUM INTO, not db.backup(): see
-  // backend/snapshot.js.
-  const migrationPending = (database) => ledger.needsLedgerMigration(database) || phoneRules.phoneIndexesPending(database);
-  if (pendingSchemaChange(db, migrationPending)) {
+  // backend/snapshot.js. If the snapshot fails, the error propagates to the
+  // startup dialog below and nothing is migrated — an existing database is
+  // never migrated without a verified snapshot.
+  const legacyMigrationPending = () =>
+    ledger.needsLedgerMigration(db) || phoneRules.phoneIndexesPending(db);
+  const schemaPending = pendingMigrations(db).length > 0;
+  if (hasTable(db, "members") && (schemaPending || legacyMigrationPending())) {
     const file = snapshotBeforeMigration(db, path.join(app.getPath("userData"), "backups"), "pre-migration");
-    console.log("[db] Pre-migration snapshot written:", file);
+    logger.info("[db] Pre-migration snapshot written:", file);
   }
 
-  applyAllSchemas(db);
+  // D-02: schema changes only through backend/migrations/NNN_*.js. This also
+  // stamps an existing (unversioned) database with PRAGMA user_version.
+  const schemaMigration = runMigrations(db);
+  if (schemaMigration.ran.length) {
+    logger.info(
+      `[db] Schema migrations applied: ${schemaMigration.ran.map((m) => `${m.version} ${m.name}`).join(", ")} (user_version=${schemaMigration.version}).`,
+    );
+  }
+
   license.ensureTrialStart(db, localDateStr());
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
-  if (migration.ran) console.log(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
+  if (migration.ran) logger.info(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
 
   // Unique phone indexes only when no duplicates exist; otherwise report, don't fail.
   duplicatePhones = phoneRules.ensurePhoneIndexes(db);
-  if (duplicatePhones.length) console.warn(`[db] ${duplicatePhones.length} duplicate phone number(s) found; unique index not created.`);
+  if (duplicatePhones.length) logger.warn(`[db] ${duplicatePhones.length} duplicate phone number(s) found; unique index not created.`);
 }
 
 function getDbBackupDir() {
@@ -91,7 +125,7 @@ function getDbBackupDir() {
 /** Plain-language startup failure: data is untouched, tell the owner where backups are. */
 function showDatabaseStartupError(err) {
   const backupDir = getDbBackupDir();
-  console.error("[db] Startup failed:", err);
+  logger.error("[db] Startup failed:", err);
   dialog.showErrorBox(
     "SENOVA Gym could not open its database",
     `Your data has not been deleted.\n\nReason: ${err?.message || err}\n\n` +
@@ -113,7 +147,7 @@ function broadcastTrainersAndMembers(targetEvent = null) {
       .prepare(`SELECT id, name, phone, assignedTrainerId FROM members WHERE status = 'Active'`)
       .all();
   } catch (err) {
-    console.error("[broadcastTrainersAndMembers]", err.message);
+    logger.error("[broadcastTrainersAndMembers]", err.message);
     return;
   }
 
@@ -136,7 +170,7 @@ function broadcastMembersList(targetEvent = null) {
     // No photo / faceDescriptor in list broadcasts: see backend/membersQuery.js.
     rows = membersQuery.listMembers(db);
   } catch (err) {
-    console.error("[broadcastMembersList]", err.message);
+    logger.error("[broadcastMembersList]", err.message);
     return;
   }
   if (targetEvent) targetEvent.reply("get-members-response", { success: true, data: rows });
@@ -206,15 +240,15 @@ function waitForConnectivity() {
     const check = () => {
       dns.resolve("web.whatsapp.com", (err) => {
         if (!err) {
-          console.log("[WhatsApp] Network connectivity confirmed.");
+          logger.info("[WhatsApp] Network connectivity confirmed.");
           return resolve(true);
         }
         attempts++;
         if (attempts >= maxAttempts) {
-          console.warn("[WhatsApp] Network check failed after 10 attempts. Proceeding anyway...");
+          logger.warn("[WhatsApp] Network check failed after 10 attempts. Proceeding anyway...");
           return resolve(false);
         }
-        console.log(`[WhatsApp] Waiting for network... (attempt ${attempts}/${maxAttempts})`);
+        logger.info(`[WhatsApp] Waiting for network... (attempt ${attempts}/${maxAttempts})`);
         setTimeout(check, 3000);
       });
     };
@@ -240,7 +274,7 @@ function initWhatsApp(retryCount = 0) {
   // in the app instead of looping on a download that cannot succeed.
   const browserPath = findBrowserExecutable({ puppeteerPath: puppeteerChromePath() });
   if (!browserPath) {
-    console.error("[WhatsApp] No Chrome/Edge found.");
+    logger.error("[WhatsApp] No Chrome/Edge found.");
     whatsappStatus = "NO_BROWSER";
     broadcastWhatsAppStatus();
     return;
@@ -249,7 +283,7 @@ function initWhatsApp(retryCount = 0) {
   cleanStaleLocks();
 
   const attemptLabel = `${retryCount + 1}/${WA_MAX_RETRIES + 1}`;
-  console.log(`[WhatsApp] ── Initialization attempt ${attemptLabel} ──`);
+  logger.info(`[WhatsApp] ── Initialization attempt ${attemptLabel} ──`);
   whatsappStatus = retryCount === 0 ? "INITIALIZING" : "RETRYING";
   broadcastWhatsAppStatus();
 
@@ -265,20 +299,20 @@ function initWhatsApp(retryCount = 0) {
   // ─── Full Event Registration ───────────────────────────────
 
   whatsappClient.on("loading_screen", (percent, message) => {
-    console.log(`[WhatsApp] Loading: ${percent}% — ${message}`);
+    logger.info(`[WhatsApp] Loading: ${percent}% — ${message}`);
     whatsappStatus = "LOADING";
     if (mainWindow && !mainWindow.isDestroyed())
       mainWindow.webContents.send("whatsapp-status-update", `LOADING:${percent}`);
   });
 
   whatsappClient.on("authenticated", () => {
-    console.log("[WhatsApp] Session authenticated successfully.");
+    logger.info("[WhatsApp] Session authenticated successfully.");
     whatsappStatus = "AUTHENTICATED";
     broadcastWhatsAppStatus();
   });
 
   whatsappClient.on("qr", (qr) => {
-    console.log("[WhatsApp] QR code received.");
+    logger.info("[WhatsApp] QR code received.");
     // QR means waiting for scan — cancel watchdog (user action needed)
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = qr;
@@ -290,7 +324,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("ready", () => {
-    console.log("[WhatsApp] ✓ Connected and ready.");
+    logger.info("[WhatsApp] ✓ Connected and ready.");
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = null;
     whatsappStatus = "CONNECTED";
@@ -315,16 +349,16 @@ function initWhatsApp(retryCount = 0) {
         broadcastSettings();
       }
     } catch (e) {
-      console.error("[WhatsApp] Could not persist whatsappLinkedNumber:", e?.message || e);
+      logger.error("[WhatsApp] Could not persist whatsappLinkedNumber:", e?.message || e);
     }
   });
 
   whatsappClient.on("change_state", (state) => {
-    console.log(`[WhatsApp] State changed: ${state}`);
+    logger.info(`[WhatsApp] State changed: ${state}`);
   });
 
   whatsappClient.on("disconnected", (reason) => {
-    console.log(`[WhatsApp] Disconnected: ${reason}`);
+    logger.info(`[WhatsApp] Disconnected: ${reason}`);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappStatus = "DISCONNECTED";
     latestQrToken = null;
@@ -334,7 +368,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("auth_failure", (msg) => {
-    console.error("[WhatsApp] Authentication failure:", msg);
+    logger.error("[WhatsApp] Authentication failure:", msg);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappStatus = "AUTH_FAILURE";
     broadcastWhatsAppStatus();
@@ -342,7 +376,7 @@ function initWhatsApp(retryCount = 0) {
 
   // ─── Start watchdog BEFORE calling initialize ─────────────
   waWatchdog = setTimeout(() => {
-    console.error(`[WhatsApp] ✗ Watchdog timeout (${WA_WATCHDOG_MS / 1000}s) — no READY event received.`);
+    logger.error(`[WhatsApp] ✗ Watchdog timeout (${WA_WATCHDOG_MS / 1000}s) — no READY event received.`);
     waWatchdog = null;
 
     // Force-kill the hung client
@@ -354,12 +388,12 @@ function initWhatsApp(retryCount = 0) {
     // Retry with backoff
     if (retryCount < WA_MAX_RETRIES) {
       const delay = WA_BACKOFF_BASE * Math.pow(2, retryCount); // 5s, 10s, 20s, 40s, 80s
-      console.log(`[WhatsApp] Retrying in ${delay / 1000}s... (attempt ${retryCount + 2}/${WA_MAX_RETRIES + 1})`);
+      logger.info(`[WhatsApp] Retrying in ${delay / 1000}s... (attempt ${retryCount + 2}/${WA_MAX_RETRIES + 1})`);
       whatsappStatus = "RETRYING";
       broadcastWhatsAppStatus();
       setTimeout(() => initWhatsApp(retryCount + 1), delay);
     } else {
-      console.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
+      logger.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
       whatsappStatus = "FAILED";
       broadcastWhatsAppStatus();
     }
@@ -367,18 +401,18 @@ function initWhatsApp(retryCount = 0) {
 
   // ─── Launch initialize (catch handles immediate throw errors) ──
   whatsappClient.initialize().catch((err) => {
-    console.error(`[WhatsApp] Initialize threw (attempt ${attemptLabel}):`, err?.message || err);
+    logger.error(`[WhatsApp] Initialize threw (attempt ${attemptLabel}):`, err?.message || err);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappClient = null;
 
     if (retryCount < WA_MAX_RETRIES) {
       const delay = WA_BACKOFF_BASE * Math.pow(2, retryCount);
-      console.log(`[WhatsApp] Retrying in ${delay / 1000}s...`);
+      logger.info(`[WhatsApp] Retrying in ${delay / 1000}s...`);
       whatsappStatus = "RETRYING";
       broadcastWhatsAppStatus();
       setTimeout(() => initWhatsApp(retryCount + 1), delay);
     } else {
-      console.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
+      logger.error("[WhatsApp] ✗ All retry attempts exhausted. Status: FAILED.");
       whatsappStatus = "FAILED";
       broadcastWhatsAppStatus();
     }
@@ -410,7 +444,7 @@ async function relinkWhatsApp() {
   try {
     fs.rmSync(sessionAuthPath, { recursive: true, force: true });
   } catch (e) {
-    console.error("[WhatsApp] Could not remove the WhatsApp session during relink:", e?.message || e);
+    logger.error("[WhatsApp] Could not remove the WhatsApp session during relink:", e?.message || e);
   }
 
   cleanStaleLocks();
@@ -423,6 +457,8 @@ async function relinkWhatsApp() {
 }
 
 ipcMain.handle("relink-whatsapp", async () => {
+  const denied = guardWrite("whatsapp.relink");
+  if (denied) return { success: false, error: denied.error };
   try {
     await relinkWhatsApp();
     return { success: true };
@@ -435,6 +471,22 @@ ipcMain.handle("relink-whatsapp", async () => {
 
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;
+  // D-22: rotating file logger in userData/logs (5 × 1 MB, phones masked).
+  // If the folder cannot be created, keep using the console — logging must
+  // never stop the app from opening the owner's data.
+  try {
+    logger = createLogger({ dir: path.join(app.getPath("userData"), "logs") });
+  } catch (err) {
+    console.error("[Logger] File logging unavailable:", err?.message || err);
+  }
+  // A0-T5: resolve config once at startup. Only the mode is logged; the API
+  // base URL and Google client id never reach the log. An invalid config is
+  // reported but does not block the offline app (no cloud code runs in A0).
+  try {
+    logger.info("[config]", describeConfig(loadConfig()));
+  } catch (err) {
+    logger.error("[config] Invalid configuration:", err.message);
+  }
   // Must happen after app.whenReady() — see initializeDatabase's call site
   // comment above `let db;` for why (safeStorage reliability).
   try {
@@ -468,10 +520,10 @@ app.whenReady().then(async () => {
   setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
 
   mainWindow.webContents.on("did-finish-load", async () => {
-    console.log("[Startup] BrowserWindow fully loaded.");
-    console.log("[Startup] Checking network connectivity...");
+    logger.info("[Startup] BrowserWindow fully loaded.");
+    logger.info("[Startup] Checking network connectivity...");
     await waitForConnectivity();
-    console.log("[Startup] Starting WhatsApp engine...");
+    logger.info("[Startup] Starting WhatsApp engine...");
     initWhatsApp();
   });
 });
@@ -522,7 +574,7 @@ cameraServer.events.on("session-expired", (payload) => {
 });
 
 cameraServer.events.on("server-error", (error) => {
-  console.error("[CameraServer] HTTP server error:", error);
+  logger.error("[CameraServer] HTTP server error:", error);
 });
 
 // FACE RECOGNITION — persist a member's computed face descriptor (128-d JSON).
@@ -572,7 +624,8 @@ ipcMain.handle("get-data-warnings", () => {
 
 // CREATE MEMBER (Includes Photo injection)
 ipcMain.on("add-member", (event, rawData) => {
-  if (isReadOnly()) return event.reply("add-member-response", { success: false, error: READ_ONLY_MESSAGE });
+  const denied = guardWrite("member.add");
+  if (denied) return event.reply("add-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = { ...rawData, ...checked.value };
@@ -645,6 +698,8 @@ ipcMain.on("add-member", (event, rawData) => {
 
 // UPDATE MEMBER
 ipcMain.on("update-member", (event, rawPayload) => {
+  const denied = guardWrite("member.update");
+  if (denied) return event.reply("update-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawPayload, { isNew: false });
   if (checked.error || !Number.isInteger(Number(rawPayload.id))) {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
@@ -729,6 +784,8 @@ ipcMain.on("update-member", (event, rawPayload) => {
 
 // RENEW MEMBER (Update plan, expiryDate, status, payment fields, joinDate on renewal)
 ipcMain.on("renew-member", (event, payload) => {
+  const denied = guardWrite("member.renew");
+  if (denied) return event.reply("renew-member-response", { success: false, error: denied.error });
   const checked = validateRenewalInput(payload);
   if (checked.error || !Number.isInteger(Number(payload.id))) {
     return event.reply("renew-member-response", { success: false, error: checked.error || "Missing required renewal fields." });
@@ -748,6 +805,8 @@ ipcMain.on("renew-member", (event, payload) => {
 
 // COLLECT DUES — records a 'dues' payment and reduces amountPending (never below 0).
 ipcMain.on("record-payment", (event, payload) => {
+  const denied = guardWrite("payment.record");
+  if (denied) return event.reply("record-payment-response", { success: false, error: denied.error });
   try {
     const remaining = ledger.collectDues(db, payload || {}, localDateStr());
     event.reply("record-payment-response", { success: true, remaining });
@@ -759,6 +818,8 @@ ipcMain.on("record-payment", (event, payload) => {
 
 // DELETE MEMBER
 ipcMain.on("delete-member", (event, memberId) => {
+  const denied = guardWrite("member.delete");
+  if (denied) return event.reply("delete-member-response", { success: false, error: denied.error });
   try {
     db.prepare(`DELETE FROM members WHERE id = ?`).run(memberId);
     event.reply("delete-member-response", { success: true });
@@ -771,6 +832,8 @@ ipcMain.on("delete-member", (event, memberId) => {
 
 // ADD TRAINER
 ipcMain.on("add-trainer", (event, trainerData) => {
+  const denied = guardWrite("trainer.add");
+  if (denied) return event.reply("add-trainer-response", { success: false, error: denied.error });
   const checked = validateTrainerInput(trainerData);
   if (checked.error) return event.reply("add-trainer-response", { success: false, error: checked.error });
   const { name, specialization, phone } = checked.value;
@@ -794,6 +857,8 @@ ipcMain.on("add-trainer", (event, trainerData) => {
 
 // EDIT TRAINER
 ipcMain.on("update-trainer", (event, payload) => {
+  const denied = guardWrite("trainer.update");
+  if (denied) return event.reply("update-trainer-response", { success: false, error: denied.error });
   const checked = validateTrainerInput(payload);
   const id = Number(payload?.id);
   if (checked.error || !Number.isInteger(id)) {
@@ -817,6 +882,8 @@ ipcMain.on("update-trainer", (event, payload) => {
 
 // DELETE TRAINER (Auto-shifts clients to General Training)
 ipcMain.on("delete-trainer", (event, trainerId) => {
+  const denied = guardWrite("trainer.delete");
+  if (denied) return event.reply("delete-trainer-response", { success: false, error: denied.error });
   try {
     db.prepare(`DELETE FROM trainers WHERE id = ?`).run(trainerId);
     db.prepare(`UPDATE members SET assignedTrainerId = 'None' WHERE assignedTrainerId = ?`).run(
@@ -882,6 +949,8 @@ const PROTECTED_SETTING_KEYS = new Set([
   "autoBackupError",
 ]);
 ipcMain.on("save-settings", (event, settingsData) => {
+  const denied = guardWrite("settings.save");
+  if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
     for (const key of Object.keys(settingsData)) {
@@ -930,8 +999,6 @@ ipcMain.on("get-settings", (event) => broadcastSettings(event));
 
 // LICENSE — see backend/license.js. The renderer can only read the status or
 // submit a key; it cannot choose a plan or tier. Expired = view and export only.
-const READ_ONLY_MESSAGE =
-  "Your trial or subscription has ended, so SENOVA Gym is in view-and-export mode. Enter a license key in Settings to add members or send messages.";
 
 function currentLicenseState() {
   return license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM);
@@ -941,10 +1008,15 @@ function isReadOnly() {
   try {
     return currentLicenseState().readOnly;
   } catch (err) {
-    console.error("[License] Could not read license state:", err?.message || err);
+    logger.error("[License] Could not read license state:", err?.message || err);
     return false; // never lock an owner out of their own data because of a read error
   }
 }
+
+// Defined here but used by handlers registered earlier in this file: those
+// callbacks only run after startup, by which time this binding is initialized.
+// D-06: every guarded write handler starts with guardWrite(action).
+const guardWrite = createWriteGuard({ isReadOnly });
 
 ipcMain.handle("get-license-status", () => {
   try {
@@ -958,6 +1030,27 @@ ipcMain.handle("activate-license", (_event, licenseKey) => {
   const result = license.activateLicense(db, licenseKey, LICENSE_PUBLIC_KEY_PEM);
   if (result.error) return { success: false, error: result.error };
   return { success: true, data: currentLicenseState() };
+});
+
+// SUPPORT LOGGING (A0-T3/T4). The renderer may only learn where the log lives
+// and report its own crash; it cannot read or write arbitrary files. The file
+// logger masks phone numbers, and a renderer crash is capped at 4 KB and 5 per
+// minute so a render loop cannot flood the log.
+const rendererErrorLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 1000 });
+
+ipcMain.handle("get-log-path", () => {
+  try {
+    return { success: true, data: { dir: path.join(app.getPath("userData"), "logs") } };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.on("renderer-error", (_event, payload) => {
+  if (!rendererErrorLimiter()) return;
+  const message = typeof payload?.message === "string" ? payload.message : "Unknown renderer error";
+  const stack = typeof payload?.stack === "string" ? payload.stack : "";
+  logger.error("[Renderer]", `${message}\n${stack}`.slice(0, 4096));
 });
 
 // WHATSAPP MESSAGING DISPATCH
@@ -1006,9 +1099,8 @@ const outboundQueue = createOutboundQueue({
 });
 
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
-  if (isReadOnly()) {
-    return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: READ_ONLY_MESSAGE });
-  }
+  const denied = guardWrite("whatsapp.sendBill");
+  if (denied) return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: denied.error });
   const data = payload || {};
   const issued = new Date();
   const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
@@ -1056,6 +1148,8 @@ ipcMain.on("get-message-log", (event) => {
 });
 
 ipcMain.on("retry-whatsapp-message", (event, id) => {
+  const denied = guardWrite("whatsapp.retry");
+  if (denied) return event.reply("retry-whatsapp-message-response", { success: false, error: denied.error });
   try {
     const ok = messageLog.retryMessage(db, id);
     event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : "Only failed messages can be retried." });
@@ -1092,7 +1186,7 @@ function checkExpiryReminders() {
       outboundQueue.kick();
     }
   } catch (err) {
-    console.error("[ExpiryReminders] Scan failed:", err?.message || err);
+    logger.error("[ExpiryReminders] Scan failed:", err?.message || err);
   }
 }
 
@@ -1151,7 +1245,7 @@ function runAutoBackupIfDue({ force = false } = {}) {
     broadcastSettings();
     return { success: true, filePath: file };
   } catch (err) {
-    console.error("[AutoBackup] Failed:", err?.message || err);
+    logger.error("[AutoBackup] Failed:", err?.message || err);
     try { setSetting("autoBackupError", err?.message || "Backup failed"); broadcastSettings(); } catch { /* DB unavailable */ }
     return { success: false, error: err?.message || "Backup failed" };
   }
@@ -1175,6 +1269,9 @@ ipcMain.handle("create-backup", async (_event, payload) => {
   }
 });
 
+// Restore is deliberately NOT guarded: an expired license must never stop a gym
+// from recovering its own data. FOLLOW-UP (A8): once cloud license/session rows
+// live in the database, restore must preserve or re-apply those rows.
 ipcMain.handle("restore-backup", async (_event, payload) => {
   let restoredPath;
   try {
@@ -1192,7 +1289,7 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     db.pragma("wal_checkpoint(TRUNCATE)");
     db.close();
     const oldCopy = backup.swapInRestoredDatabase(dbPath, restoredPath);
-    console.log("[Restore] Previous database kept as:", oldCopy);
+    logger.info("[Restore] Previous database kept as:", oldCopy);
     setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
     return { success: true, previousCopy: oldCopy };
   } catch (err) {
@@ -1202,6 +1299,8 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
 });
 
 ipcMain.handle("configure-auto-backup", async (_event, payload) => {
+  const denied = guardWrite("backup.configure");
+  if (denied) return { success: false, error: denied.error };
   try {
     if (!payload?.enabled) {
       setSetting("autoBackupEnabled", false);

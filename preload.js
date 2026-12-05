@@ -34,7 +34,7 @@
  *     export-report-csv, get-report-summary, get-report-pending-payments,
  *     get-report-expiring-members, get-report-attendance-range,
  *     get-report-revenue-summary, get-report-member-growth,
- *     get-report-trainer-load
+ *     get-report-trainer-load, renderer-error
  *
  *   on/once (main -> renderer, response/broadcast channels):
  *     get-members-response, get-trainers-response, get-settings-response,
@@ -58,7 +58,8 @@
  *   invoke (renderer -> main, awaits a return value):
  *     start-camera-session, stop-camera-session, relink-whatsapp,
  *     get-member-photo, get-face-data, get-data-warnings, create-backup,
- *     restore-backup, configure-auto-backup, get-license-status, activate-license
+ *     restore-backup, configure-auto-backup, get-license-status, activate-license,
+ *     get-log-path
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -92,6 +93,7 @@ const SEND_CHANNELS = new Set([
   "get-report-revenue-summary",
   "get-report-member-growth",
   "get-report-trainer-load",
+  "renderer-error",
 ]);
 
 const RECEIVE_CHANNELS = new Set([
@@ -142,6 +144,7 @@ const INVOKE_CHANNELS = new Set([
   "configure-auto-backup",
   "get-license-status",
   "activate-license",
+  "get-log-path",
 ]);
 
 function assertAllowed(set, channel, method) {

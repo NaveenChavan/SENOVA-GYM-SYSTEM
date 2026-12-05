@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "check:guards": "node scripts/check-ipc-guards.js",
     "preview": "vite preview",
     "postinstall": "node scripts/sync-face-api-vendor.js && electron-rebuild -f -w better-sqlite3-multiple-ciphers",
     "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers",
