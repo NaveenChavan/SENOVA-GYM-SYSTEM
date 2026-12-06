@@ -37,6 +37,7 @@ const { validateMemberInput, validateRenewalInput, validateTrainerInput } = requ
 const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
 const memberRecords = require("./backend/members.js");
+const { readMemberExport, memberExportHtml } = require("./backend/memberExport.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
@@ -1547,7 +1548,44 @@ ipcMain.on("get-report-summary", (event) => {
   }
 });
 
-// PDF EXPORT (Sprint 5B) — Uses Electron's built-in printToPDF via hidden BrowserWindow
+async function renderPdf(htmlContent) {
+  const pdfWindow = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: false, contextIsolation: true, javascript: false } });
+  try {
+    await pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
+    return await pdfWindow.webContents.printToPDF({ printBackground: true, landscape: false, pageSize: "A4" });
+  } finally {
+    if (!pdfWindow.isDestroyed()) pdfWindow.close();
+  }
+}
+
+ipcMain.handle("export-member-data", async (_event, payload) => {
+  const denied = guardWrite("member.export");
+  if (denied) return { success: false, error: denied.error };
+  const { memberId, format } = payload || {};
+  if (!["json", "pdf"].includes(format) || !Number.isSafeInteger(memberId) || memberId < 1) {
+    return { success: false, error: "Choose a member and a JSON or PDF export." };
+  }
+  try {
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: "Export Member Data",
+      defaultPath: `member-${memberId}.${format}`,
+      filters: [{ name: `${format.toUpperCase()} files`, extensions: [format] }],
+    });
+    if (canceled || !filePath) return { success: false, canceled: true };
+    const afterDialog = guardWrite("member.export");
+    if (afterDialog) return { success: false, error: afterDialog.error };
+    const data = readMemberExport(db, memberId);
+    const content = format === "json" ? JSON.stringify(data, null, 2) : await renderPdf(memberExportHtml(data));
+    const beforeWrite = guardWrite("member.export");
+    if (beforeWrite) return { success: false, error: beforeWrite.error };
+    fs.writeFileSync(filePath, content);
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not export member data." };
+  }
+});
+
+// PDF export uses Electron's built-in printToPDF in an isolated hidden window.
 ipcMain.on("export-report-pdf", async (event, payload) => {
   const denied = guardWrite("report.exportPdf");
   if (denied) return event.reply("export-report-pdf-response", { success: false, error: denied.error });
@@ -1586,32 +1624,11 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
       <div style="margin-top:16px;text-align:center;font-size:9px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:8px;">SENOVA Gym Management System</div>
     </body></html>`;
 
-    // Create hidden window for PDF generation
-    const pdfWindow = new BrowserWindow({
-      width: 800,
-      height: 600,
-      show: false,
-      webPreferences: { nodeIntegration: false, contextIsolation: true },
-    });
-
-    pdfWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`);
-
-    pdfWindow.webContents.on("did-finish-load", async () => {
-      try {
-        const pdfBuffer = await pdfWindow.webContents.printToPDF({
-          marginsType: 0,
-          printBackground: true,
-          landscape: false,
-          pageSize: "A4",
-        });
-        fs.writeFileSync(result.filePath, pdfBuffer);
-        event.reply("export-report-pdf-response", { success: true, filePath: result.filePath });
-      } catch (pdfErr) {
-        event.reply("export-report-pdf-response", { success: false, error: pdfErr.message });
-      } finally {
-        pdfWindow.close();
-      }
-    });
+    const pdfBuffer = await renderPdf(htmlContent);
+    const beforeWrite = guardWrite("report.exportPdf");
+    if (beforeWrite) return event.reply("export-report-pdf-response", { success: false, error: beforeWrite.error });
+    fs.writeFileSync(result.filePath, pdfBuffer);
+    event.reply("export-report-pdf-response", { success: true, filePath: result.filePath });
   } catch (err) {
     event.reply("export-report-pdf-response", { success: false, error: err.message });
   }

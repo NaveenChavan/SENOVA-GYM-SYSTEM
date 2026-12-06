@@ -53,6 +53,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [isDuesOpen, setIsDuesOpen] = useState(false);
   const [correction, setCorrection] = useState(null);
+  const [exportBusy, setExportBusy] = useState(false);
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
   const pendingUpdateRef = useRef(false);
 
@@ -184,6 +185,20 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   };
 
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
+
+  async function exportMemberData(format) {
+    if (exportBusy || !windowElectron) return;
+    setExportBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("export-member-data", { memberId: Number(member.id), format });
+      if (result.success) showToast("Member data saved.", "success");
+      else if (!result.canceled) showToast(result.error || "Could not export member data.", "error");
+    } catch (error) {
+      showToast(error.message || "Could not export member data.", "error");
+    } finally {
+      setExportBusy(false);
+    }
+  }
 
   return (
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
@@ -552,6 +567,18 @@ const MemberProfilePage = ({ memberId, onBack }) => {
           </div>
         </div>
       </div>
+
+      {owner && !isEditing && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-bold text-slate-600">Export member data</span>
+          {['json', 'pdf'].map((format) => (
+            <button key={format} type="button" disabled={exportBusy} onClick={() => exportMemberData(format)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+              {format.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      )}
 
       {isDuesOpen && (
         <CollectDuesModal

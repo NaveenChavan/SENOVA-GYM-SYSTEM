@@ -156,6 +156,7 @@ const INVOKE_CHANNELS = new Set([
   "unlock-session",
   "lock-session",
   "set-staff-pin",
+  "export-member-data",
 ]);
 
 function assertAllowed(set, channel, method) {
