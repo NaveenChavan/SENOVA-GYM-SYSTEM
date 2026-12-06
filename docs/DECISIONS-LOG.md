@@ -69,3 +69,7 @@ Keep optional measurements on the local member profile. Record at least one nume
 ## 7 December 2026 · A6 face attendance challenge
 
 Require a two-blink or directional head-turn challenge after the initial face match, then match the same ID again. Abort when the camera loses the face, shows multiple people, or leaves the scan. Use the current saved face availability and membership status when recording attendance. Keep existing descriptors and the front-desk check-in option.
+
+## 7 December 2026 · A6 public attendance kiosk
+
+Run the kiosk in a separate full-screen window with a limited preload. Lock the staff dashboard as the kiosk opens. Main verifies the sender on every kiosk operation. The kiosk receives cached face descriptors and gets only a first name and days remaining after a successful check-in. Prepare any missing descriptors in the regular staff attendance screen. Closing the public window shows the locked dashboard.

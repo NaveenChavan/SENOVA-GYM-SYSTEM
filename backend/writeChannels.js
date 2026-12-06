@@ -52,6 +52,9 @@ const GUARDED_CHANNELS = Object.freeze({
   "save-enquiry": "enquiry.save",
   "add-member-measurement": "measurement.add",
   "save-progress-card": "member.export",
+  "start-attendance-kiosk": "attendance.kioskEnter",
+  "mark-kiosk-attendance": "attendance.kioskMark",
+  "close-attendance-kiosk": "attendance.kioskClose",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
@@ -70,6 +73,7 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "get-churn-radar",
   "get-enquiries",
   "get-member-progress",
+  "get-kiosk-face-data",
   "get-report-pending-payments",
   "get-report-expiring-members",
   "get-report-attendance-range",

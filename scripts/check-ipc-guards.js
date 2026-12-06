@@ -14,6 +14,7 @@
 const fs = require("fs");
 const path = require("path");
 const { GUARDED_CHANNELS, UNGUARDED_CHANNELS } = require("../backend/writeChannels.js");
+const { KIOSK_ACTIONS } = require("../backend/guard.js");
 
 // Handler registrations in main.js always start at column 0.
 const HANDLER_START = /^ipcMain\.(on|handle)\(\s*["']([^"']+)["']/gm;
@@ -74,7 +75,8 @@ function analyzeIpcSource(source, { guarded = GUARDED_CHANNELS, unguarded = UNGU
     }
 
     const code = stripComments(block.code);
-    const guardIndex = code.indexOf(`guardWrite("${action}")`);
+    const eventArgument = KIOSK_ACTIONS.has(action) ? ", event" : "";
+    const guardIndex = code.indexOf(`guardWrite("${action}"${eventArgument})`);
     if (guardIndex === -1) {
       problems.push({ channel: block.channel, kind: "missing-guard" });
       continue;

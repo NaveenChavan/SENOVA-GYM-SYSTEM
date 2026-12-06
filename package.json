@@ -57,6 +57,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "preload-kiosk.js",
       "db.js",
       "crypto.js",
       "backend/**/*",

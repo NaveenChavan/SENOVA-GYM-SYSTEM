@@ -7,6 +7,8 @@
 - Test phone capture on a private staff network or phone hotspot. It uses unencrypted HTTP. Check that it starts off, that only an Owner can enable it, and that a session closes after five incorrect codes. Encryption is deferred because WebCrypto is unavailable over ordinary HTTP and self-signed HTTPS interrupts phone capture. Revisit with an approved JavaScript cryptography library.
 - On Windows with a disposable test member, repeat the face check until you see both the blink and turn prompts. Test deliberate blinks and both turns, then try a printed photo, a still phone screen, a second person in frame, and leaving mid-challenge. Check the attendance log after each attempt and record which presentations were rejected. Repeat in typical lighting and with glasses.
 
+- On a Windows test PC, open the attendance kiosk, check the camera and the green, amber, and red results, and confirm closing it or using keyboard shortcuts cannot reveal an unlocked staff screen.
+
 ## GitHub push
 
 On 7 December 2026, both authorized pushes to the verified `NaveenChavan/SENOVA-GYM-SYSTEM` origin exited 128. Run these in an authenticated Git session when ready:

@@ -39,6 +39,15 @@ const AttendancePage = () => {
   const inputRef = useRef(null);
   const historyDateRef = useRef(historyDate);
 
+  async function openKiosk() {
+    try {
+      const result = await windowElectron?.ipcRenderer.invoke("start-attendance-kiosk");
+      if (!result?.success) showToast(result?.error || "Could not open the attendance kiosk.", "error");
+    } catch (failure) {
+      showToast(failure.message, "error");
+    }
+  }
+
   // ─── Face-scan attendance state ──────────────────────────
   const [mode, setMode] = useState("phone"); // "phone" | "face"
   const [faceState, setFaceState] = useState("idle"); // idle|loading|preparing|ready|scanning|error
@@ -536,6 +545,9 @@ const AttendancePage = () => {
             </h2>
           </div>
         </div>
+        <button type="button" onClick={() => void openKiosk()} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">
+          Open attendance kiosk
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

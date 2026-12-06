@@ -45,6 +45,7 @@ const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
 const { readChurnRadar } = require("./backend/churnRadar.js");
 const { readEnquiries, saveEnquiry, convertEnquiry } = require("./backend/enquiries.js");
 const { recordMeasurement, readMemberProgress, progressCardHtml } = require("./backend/memberProgress.js");
+const { recordAttendance } = require("./backend/attendance.js");
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
@@ -1110,34 +1111,84 @@ ipcMain.on("delete-trainer", (event, trainerId) => {
 ipcMain.on("mark-attendance", (event, payload) => {
   const denied = guardWrite("attendance.mark");
   if (denied) return event.reply("mark-attendance-response", { success: false, error: denied.error });
-  const { memberId, source } = payload || {};
-  const today = localDateStr();
-
   try {
-    const member = db.prepare(`SELECT name, phone, status, expiryDate,
-      (photo IS NOT NULL AND photo != '' AND faceDescriptor IS NOT NULL AND faceDescriptor != '') AS hasFace
-      FROM members WHERE id = ?`).get(memberId ?? null);
-    if (!member || memberStatus(member, today) !== "Active") {
-      return event.reply("mark-attendance-response", { success: false, error: "This membership is not active." });
-    }
-    if (source === "face" && !member.hasFace) {
-      return event.reply("mark-attendance-response", { success: false, error: "Face check-in is unavailable for this member. Ask the front desk." });
-    }
-    const existing = db
-      .prepare(`SELECT id FROM attendance WHERE memberId = ? AND date = ?`)
-      .get(memberId, today);
-    if (existing) {
-      return event.reply("mark-attendance-response", { success: false, duplicate: true });
-    }
-
-    const checkInTime = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO attendance (memberId, memberName, phone, checkInTime, date) VALUES (?, ?, ?, ?, ?)`,
-    ).run(memberId, member.name, member.phone, checkInTime, today);
-    event.reply("mark-attendance-response", { success: true });
+    const { memberId, source } = payload || {};
+    const result = recordAttendance(db, { memberId, source });
+    event.reply("mark-attendance-response", result);
   } catch (err) {
     event.reply("mark-attendance-response", { success: false, error: err.message });
   }
+});
+
+let kioskWindow = null;
+
+function isKioskSender(event) {
+  return Boolean(kioskWindow && !kioskWindow.isDestroyed() && event?.sender === kioskWindow.webContents);
+}
+
+ipcMain.handle("start-attendance-kiosk", (event) => {
+  const denied = guardWrite("attendance.kioskEnter");
+  if (denied) return { success: false, error: denied.error };
+  if (event.sender !== mainWindow?.webContents) return { success: false, error: "Open the kiosk from the attendance screen." };
+  if (kioskWindow || restoringDatabase || erasingMember) return { success: false, error: "The kiosk is unavailable during the current operation." };
+  try {
+    const window = new BrowserWindow({
+      show: false, kiosk: true, autoHideMenuBar: true,
+      webPreferences: {
+        preload: path.join(__dirname, "preload-kiosk.js"), contextIsolation: true,
+        nodeIntegration: false, sandbox: true, devTools: false, partition: "senova-attendance-kiosk",
+      },
+    });
+    kioskWindow = window;
+    window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    window.webContents.on("will-navigate", (navigation) => navigation.preventDefault());
+    window.webContents.on("render-process-gone", () => { if (!window.isDestroyed()) window.close(); });
+    window.once("closed", () => {
+      kioskWindow = null;
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+    });
+    window.once("ready-to-show", () => window.show());
+
+    roleSession.lock();
+    mainWindow.hide();
+    const load = app.isPackaged
+      ? window.loadFile(path.join(__dirname, "dist", "index.html"))
+      : window.loadURL("http://localhost:5173");
+    load.catch(() => { if (!window.isDestroyed()) window.close(); });
+    return { success: true };
+  } catch (err) {
+    if (kioskWindow && !kioskWindow.isDestroyed()) kioskWindow.close();
+    return { success: false, error: err.message || "Could not open the attendance kiosk." };
+  }
+});
+
+ipcMain.handle("get-kiosk-face-data", (event) => {
+  if (!isKioskSender(event)) return { success: false, error: LOCKED_MESSAGE };
+  try {
+    const { descriptors } = membersQuery.getFaceData(db);
+    const threshold = Number(readSettingsObject().faceMatchThreshold);
+    return { success: true, descriptors, threshold: threshold > 0 && threshold < 1 ? threshold : undefined };
+  } catch {
+    return { success: false, error: "Face data could not be loaded. Ask the front desk." };
+  }
+});
+
+ipcMain.handle("mark-kiosk-attendance", (event, memberId) => {
+  const denied = guardWrite("attendance.kioskMark", event);
+  if (denied) return { success: false, error: denied.error };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Ask the front desk." };
+  try {
+    return recordAttendance(db, { memberId, source: "face" });
+  } catch {
+    return { success: false, error: "The check-in could not be recorded. Ask the front desk." };
+  }
+});
+
+ipcMain.handle("close-attendance-kiosk", (event) => {
+  const denied = guardWrite("attendance.kioskClose", event);
+  if (denied) return { success: false, error: denied.error };
+  kioskWindow.close();
+  return { success: true };
 });
 
 ipcMain.on("get-today-attendance", (event) => {
@@ -1256,7 +1307,7 @@ function isReadOnly() {
 // Defined here but used by handlers registered earlier in this file: those
 // callbacks only run after startup, by which time this binding is initialized.
 // D-06: every guarded write handler starts with guardWrite(action).
-const guardWrite = createWriteGuard({ isReadOnly, getRole: roleSession.getRole });
+const guardWrite = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender });
 
 ipcMain.handle("get-role-status", () => roleSession.status());
 ipcMain.handle("setup-owner-pin", (_event, pin) => {

@@ -45,6 +45,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A5 | T5, retention milestone review | `m-A5` | Lint clean. Tests 285 passed, 0 failed. Build 10.26 s. IPC guard check 64 handlers, 40 guarded. [A5 report](reports/A5.md) | A6-T1, liveness challenge and attendance gating. |
 
-| A6 | T1, liveness before face attendance | `A6-T1: require a liveness challenge for face check-in` | Lint clean. Tests 291 passed, 0 failed. Build 10.21 s. IPC guard check 64 handlers, 40 guarded. | A6-T2, fullscreen self-service kiosk. |
+| A6 | T1, liveness before face attendance | `180cbd4` | Lint clean. Tests 291 passed, 0 failed. Build 10.21 s. IPC guard check 64 handlers, 40 guarded. | A6-T2, fullscreen self-service kiosk. |
+
+| A6 | T2, isolated full-screen attendance kiosk | `A6-T2: add a restricted attendance kiosk` | Lint clean. Tests 293 passed, 0 failed. Build 10.33 s. IPC guard check 68 handlers, 43 guarded. | A6-T3, peak-hours attendance report. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

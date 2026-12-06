@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import AttendanceKiosk from './components/AttendanceKiosk.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { windowErrorPayload, rejectionPayload } from '../shared/rendererError.js'
 
@@ -23,7 +24,7 @@ window.addEventListener("unhandledrejection", (event) =>
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
-      <App />
+      {window.attendanceKiosk ? <AttendanceKiosk /> : <App />}
     </ErrorBoundary>
   </StrictMode>,
 )

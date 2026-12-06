@@ -152,7 +152,7 @@ test("preload role event callbacks receive payloads without Electron event capab
 
 test("guard classification: every guarded action is named and read-only exceptions still check roles", () => {
   const actions = Object.values(GUARDED_CHANNELS);
-  assert.equal(actions.length, 40);
+  assert.equal(actions.length, 43);
   for (const action of actions) assert.ok(typeof action === "string" && action.length > 0);
 
   for (const allowed of ["mark-attendance", "save-face-descriptor", "restore-backup", "create-backup", "activate-license"]) {
@@ -232,7 +232,7 @@ test("analyzer: a classified channel with no registration is reported", () => {
 test("analyzer: the real main.js has every channel classified and every guard first", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
   const handlers = splitHandlers(source);
-  assert.equal(handlers.length, 64, "update the channel lists when adding an IPC handler");
+  assert.equal(handlers.length, 68, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });
 
@@ -316,13 +316,13 @@ test("member PDFs cannot be saved after the selected record is erased during ren
 test("face attendance refuses a revoked profile while manual check-in remains available", async (t) => {
   const { makeTempDb, insertMember } = require("./helpers.js");
   const { runMigrations } = require("../backend/migrations/index.js");
-  const { memberStatus } = require("../shared/dates.js");
+  const { recordAttendance } = require("../backend/attendance.js");
   const { db, cleanup } = makeTempDb();
   t.after(cleanup);
   runMigrations(db);
   const member = insertMember(db, { expiryDate: "2026-12-31" });
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "mark-attendance");
-  const handler = loadHandler(block.code, { db, guardWrite: () => null, memberStatus, localDateStr: () => "2026-12-07" });
+  const handler = loadHandler(block.code, { db, guardWrite: () => null, recordAttendance: (database, input) => recordAttendance(database, { ...input, now: new Date(2026, 11, 7, 10) }) });
   let reply;
   const event = { reply(_channel, payload) { reply = payload; } };
   await handler(event, { memberId: member.id, source: "face" });
@@ -331,4 +331,45 @@ test("face attendance refuses a revoked profile while manual check-in remains av
   assert.equal(db.prepare("SELECT COUNT(*) FROM attendance").pluck().get(), 0);
   await handler(event, { memberId: member.id });
   assert.equal(reply.success, true);
+});
+
+test("kiosk channels reject a renderer that is not the dedicated kiosk window", async () => {
+  const handlers = new Map(splitHandlers(readMainSource()).map(({ channel, code }) => [channel, code]));
+  const kioskContents = {};
+  const isKioskSender = (event) => event?.sender === kioskContents;
+  const guardWrite = createWriteGuard({ getRole: () => null, isReadOnly: () => true, isKioskSender });
+  for (const channel of ["get-kiosk-face-data", "mark-kiosk-attendance", "close-attendance-kiosk"]) {
+    const handler = loadHandler(handlers.get(channel), { guardWrite, isKioskSender, LOCKED_MESSAGE: "Unlock the app." });
+    const result = await handler({ sender: {} }, 1);
+    assert.equal(result.success, false, channel);
+    assert.match(result.error, /unlock|kiosk/i);
+  }
+  assert.equal(guardWrite("attendance.kioskMark", { sender: kioskContents }), null);
+  assert.equal(guardWrite("attendance.kioskClose", { sender: kioskContents }), null);
+  assert.match(guardWrite("payment.record", { sender: kioskContents }).error, /unlock/i);
+});
+
+test("the kiosk checks in only a valid face profile and exposes a limited result", async (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { recordAttendance } = require("../backend/attendance.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db, { name: "Fixture Member", expiryDate: "2026-12-08" });
+  db.prepare("UPDATE members SET photo = 'fixture-photo', faceDescriptor = 'fixture-descriptor' WHERE id = ?").run(member.id);
+  const kioskContents = {};
+  const isKioskSender = (event) => event?.sender === kioskContents;
+  const guardWrite = createWriteGuard({ getRole: () => null, isReadOnly: () => true, isKioskSender });
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "mark-kiosk-attendance");
+  const handler = loadHandler(block.code, {
+    guardWrite, db, restoringDatabase: false, erasingMember: false,
+    recordAttendance: (database, payload) => recordAttendance(database, { ...payload, now: new Date(2026, 11, 7, 10) }),
+  });
+  const result = await handler({ sender: kioskContents }, member.id);
+  assert.deepEqual(result, { success: true, firstName: "Fixture", daysLeft: 1 });
+  assert.deepEqual(await handler({ sender: kioskContents }, member.id), { success: false, duplicate: true });
+  assert.equal(db.prepare("SELECT COUNT(*) FROM attendance").pluck().get(), 1);
+  assert.match(fs.readFileSync(path.join(__dirname, "../preload-kiosk.js"), "utf8"), /exposeInMainWorld\("attendanceKiosk"/);
+  assert.ok(require("../package.json").build.files.includes("preload-kiosk.js"));
 });

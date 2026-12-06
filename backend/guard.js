@@ -17,18 +17,22 @@ const OWNER_ACTIONS = new Set(["member.delete", "member.erase", "member.export",
   "settings.save", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "license.activate",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
-  "license.activate", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export"]);
+  "license.activate", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export", "attendance.kioskEnter"]);
 const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity"]);
+const KIOSK_ACTIONS = new Set(["attendance.kioskMark", "attendance.kioskClose"]);
 
-function createWriteGuard({ isReadOnly, getRole = () => "owner" } = {}) {
+function createWriteGuard({ isReadOnly, getRole = () => "owner", isKioskSender = () => false } = {}) {
   if (typeof isReadOnly !== "function") {
     throw new Error("createWriteGuard requires an isReadOnly() function.");
   }
-  return function guardWrite(action) {
+  return function guardWrite(action, event) {
     if (typeof action !== "string" || !action.trim()) {
       throw new Error("guardWrite(action) requires a non-empty action name.");
     }
     if (AUTH_ACTIONS.has(action)) return null;
+    if (KIOSK_ACTIONS.has(action)) {
+      return isKioskSender(event) ? null : { action, error: "This action is only available in the attendance kiosk." };
+    }
     const role = getRole();
     if (!role) return { action, error: LOCKED_MESSAGE };
     if (role !== "owner" && OWNER_ACTIONS.has(action)) return { action, error: OWNER_MESSAGE };
@@ -37,4 +41,4 @@ function createWriteGuard({ isReadOnly, getRole = () => "owner" } = {}) {
   };
 }
 
-module.exports = { READ_ONLY_MESSAGE, LOCKED_MESSAGE, createWriteGuard };
+module.exports = { READ_ONLY_MESSAGE, LOCKED_MESSAGE, KIOSK_ACTIONS, createWriteGuard };
