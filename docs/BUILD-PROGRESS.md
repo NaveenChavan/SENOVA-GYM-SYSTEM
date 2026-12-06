@@ -15,5 +15,6 @@ Working branch `integration/full-build`. All work is local.
 | A2 | T1, role storage, PIN session and restore preservation | `06dd8ba` | Lint clean. Tests 223 passed, 0 failed. Build 5.98 s. IPC guard check 46 handlers, 17 guarded. | A2-T2, enforce roles and wire the lock screen. |
 | A2 | T2, enforce role boundaries and wire lock screen | `550273e` | Lint clean. Tests 225 passed, 0 failed. Build 5.42 s. IPC guard check 52 handlers, 31 guarded. | A2-T3, milestone review and regressions. |
 | A2 | T3, milestone review and regressions | `m-A2` | Lint clean. Tests 229 passed, 0 failed. Build 5.77 s. IPC guard check 52 handlers, 31 guarded. [A2 report](reports/A2.md) | A3-T1, normalize member lookup and remove misleading labels. |
+| A3 | T1, normalized search and validation | `A3-T1: normalize member lookup and check-in` | Lint clean. Tests 231 passed, 0 failed. Build 5.75 s. IPC guard check 52 handlers, 31 guarded. | A3-T2, collect photo and face-data consent. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. Implement D-32 in A1-T0 before the ledger migrations. Implement D-31 in A3-T6 after Owner and Staff role enforcement.

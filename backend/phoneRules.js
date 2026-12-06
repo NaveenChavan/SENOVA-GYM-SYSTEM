@@ -3,15 +3,25 @@
  * The indexes are created only when no duplicates exist; otherwise the
  * duplicates are reported in-app (get-data-warnings) and startup continues.
  */
+const { indianMobileDigits } = require("../shared/phone.js");
 const MEMBER_INDEX = "idx_members_phone_unique";
 const TRAINER_INDEX = "idx_trainers_phone_unique";
 
 /** Returns the owner of `phone` ("member" or "trainer") as { kind, name } or null. */
 function findPhoneOwner(db, phone, { excludeMemberId, excludeTrainerId } = {}) {
-  const member = db.prepare(`SELECT id, name FROM members WHERE phone = ? AND id != ?`).get(phone, excludeMemberId ?? -1);
+  const stored = indianMobileDigits(phone);
+  if (!stored) return null;
+  const member = db.prepare(`SELECT id, name FROM members WHERE phone = ? AND id != ?`).get(stored, excludeMemberId ?? -1);
   if (member) return { kind: "member", name: member.name };
-  const trainer = db.prepare(`SELECT id, name FROM trainers WHERE phone = ? AND id != ?`).get(phone, excludeTrainerId ?? -1);
-  return trainer ? { kind: "trainer", name: trainer.name } : null;
+  const trainer = db.prepare(`SELECT id, name FROM trainers WHERE phone = ? AND id != ?`).get(stored, excludeTrainerId ?? -1);
+  if (trainer) return { kind: "trainer", name: trainer.name };
+  // Older profiles can still have formatted values. Do not change their rows.
+  const legacyMember = db.prepare("SELECT name, phone FROM members WHERE id != ? AND length(phone) != 10")
+    .all(excludeMemberId ?? -1).find((row) => indianMobileDigits(row.phone) === stored);
+  if (legacyMember) return { kind: "member", name: legacyMember.name };
+  const legacyTrainer = db.prepare("SELECT name, phone FROM trainers WHERE id != ? AND length(phone) != 10")
+    .all(excludeTrainerId ?? -1).find((row) => indianMobileDigits(row.phone) === stored);
+  return legacyTrainer ? { kind: "trainer", name: legacyTrainer.name } : null;
 }
 
 function findDuplicates(db) {

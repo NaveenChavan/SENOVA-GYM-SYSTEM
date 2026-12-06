@@ -6,6 +6,7 @@ import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
 import { localDateStr, addDays, isExpired, daysRemaining, memberStatus } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
+import { matchesMemberSearch } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
 const MembersList = ({ onViewProfile }) => {
@@ -152,9 +153,7 @@ const MembersList = ({ onViewProfile }) => {
   };
 
   const filteredMembers = members.filter((m) => {
-    const matchesSearch =
-      m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.phone.includes(searchTerm);
+    const matchesSearch = matchesMemberSearch(m, searchTerm);
     const matchesPending = showOnlyPending ? Number(m.amountPending) > 0 : true;
     return matchesSearch && matchesPending;
   });

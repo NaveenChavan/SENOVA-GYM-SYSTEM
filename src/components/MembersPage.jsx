@@ -4,6 +4,7 @@ import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import { localDateStr, addDays } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
+import { indianMobileDigits } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
 // Blank registration form. The amount defaults to the first plan's price (still editable).
@@ -212,23 +213,17 @@ const MembersPage = () => {
     if (pendingRequestIdRef.current !== null) return;
 
     const trimmedName = formData.name.trim();
-    const trimmedPhone = formData.phone.trim().replace(/^\+91/, "");
+    const trimmedPhone = indianMobileDigits(formData.phone);
 
     if (!trimmedName || !trimmedPhone)
       return showToast(
-        "Member Name and Mobile Number are strictly mandatory!",
+        "Enter the member’s name and a valid Indian mobile number.",
         "error",
       );
 
     if (!/^[A-Za-z][A-Za-z\s.-]*$/.test(trimmedName))
       return showToast(
         "Name must contain only letters, spaces, dots or hyphens. Numbers are not allowed.",
-        "error",
-      );
-
-    if (!/^\d{10}$/.test(trimmedPhone))
-      return showToast(
-        "Mobile number must be exactly 10 digits (numeric only).",
         "error",
       );
 
@@ -309,6 +304,8 @@ const MembersPage = () => {
                 <input
                   type="number"
                   name="age"
+                  min="5"
+                  max="100"
                   value={formData.age}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold"

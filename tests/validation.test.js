@@ -56,6 +56,16 @@ test("age is optional; update does not require dates or plan but validates statu
   assert.match(validateMemberInput({ ...good, status: "Deleted" }, { isNew: false }).error, /status/);
 });
 
+test("member validation accepts formatted Indian phones and restricts recorded ages to 5 through 100", () => {
+  for (const age of [5, 100]) {
+    const result = validateMemberInput({ ...good, phone: "+91 98765-43210", age }, { isNew: true });
+    assert.equal(result.error, undefined);
+    assert.equal(result.value.phone, "9876543210");
+    assert.equal(result.value.age, age);
+  }
+  for (const age of [0, 4, 101]) assert.match(validateMemberInput({ ...good, age }, { isNew: true }).error, /age/i);
+});
+
 test("profile validation strips money fields even when the caller supplies them", () => {
   const update = validateMemberInput({ ...good, amountPaid: -100, amountPending: "bogus" }, { isNew: false });
   assert.equal(update.error, undefined);

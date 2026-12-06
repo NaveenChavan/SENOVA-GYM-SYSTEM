@@ -260,14 +260,14 @@ The **Attendance** tab marks a member's daily check-in (one per member per day)
 and lets you review attendance for a chosen date. There are two ways to check a
 member in:
 
-**Phone Number** (default) — type or scan the member's 10-digit mobile number
-and trigger the sensor. If an active, non-expired member matches, attendance is
-marked and the gate result shows their photo for visual confirmation.
+**Name or Phone** (default) lets you search by member name or Indian mobile number.
+Choose the intended member if several match. The app marks attendance for an
+active member and shows their registered photo when available.
 
 **Face Scan** — matches a live camera image against members' **registered
 photos** (the ones captured during registration):
 
-1. Switch the Device Terminal to the **Face Scan** tab. The camera starts and
+1. Switch to the **Face Scan** tab. The camera starts and
    the app loads the face models, then prepares each member's face data.
    Face descriptors are normally computed once, at registration/photo-save
    time, and cached — this step only needs to (re)compute them for members

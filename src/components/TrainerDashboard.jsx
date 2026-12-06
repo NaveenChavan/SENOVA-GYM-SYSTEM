@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import { indianMobileDigits } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
 const TrainerDashboard = () => {
@@ -67,16 +68,13 @@ const TrainerDashboard = () => {
 
   const handleSave = () => {
     const trimmedName = form.name.trim();
-    const trimmedPhone = form.phone.trim().replace(/^\+91/, "");
+    const trimmedPhone = indianMobileDigits(form.phone);
 
     if (!trimmedName || !trimmedPhone)
-      return showToast("All trainer fields are mandatory!", "error");
+      return showToast("Enter the trainer’s name and a valid Indian mobile number.", "error");
 
     if (!/^[A-Za-z][A-Za-z\s.-]*$/.test(trimmedName))
       return showToast("Name must contain only letters, spaces, dots or hyphens. Numbers are not allowed.", "error");
-
-    if (!/^\d{10}$/.test(trimmedPhone))
-      return showToast("Mobile number must be exactly 10 digits (numeric only).", "error");
 
     if (!windowElectron) return;
     const payload = { name: trimmedName, specialization: form.specialization, phone: trimmedPhone };

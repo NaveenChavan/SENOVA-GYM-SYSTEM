@@ -17,6 +17,24 @@ export function normalizeIndianPhone(input) {
   return null;
 }
 
+/** Canonical form for local storage. */
+export function indianMobileDigits(input) {
+  return normalizeIndianPhone(input)?.slice(2) ?? null;
+}
+
+/** Search names and stored phones without rewriting older formatted rows. */
+export function matchesMemberSearch(member, input, { partialPhone = true } = {}) {
+  const query = String(input ?? "").trim();
+  if (!query || String(member.name ?? "").toLowerCase().includes(query.toLowerCase())) return true;
+  const phone = indianMobileDigits(member.phone);
+  const complete = indianMobileDigits(query);
+  if (!phone) return false;
+  if (complete) return phone === complete;
+  if (!partialPhone || !/^\+?[\d\s\-.()]+$/.test(query)) return false;
+  const digits = query.replace(/^\+91/, "").replace(/\D/g, "");
+  return digits.length > 0 && phone.includes(digits);
+}
+
 /** WhatsApp chat id for a normalised number, or null when the number is invalid. */
 export function toChatId(input) {
   const normalized = normalizeIndianPhone(input);

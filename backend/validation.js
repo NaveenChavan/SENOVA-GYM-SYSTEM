@@ -6,6 +6,7 @@
  */
 const { parseAmount } = require("../shared/money.js");
 const { isDateStr } = require("../shared/dates.js");
+const { indianMobileDigits } = require("../shared/phone.js");
 
 const NAME_RE = /^[A-Za-z][A-Za-z\s.-]*$/;
 const MAX_PHOTO_CHARS = 6_000_000; // ~4.5 MB of image data as base64
@@ -21,15 +22,15 @@ function cleanName(raw) {
 }
 
 function cleanPhone(raw) {
-  const phone = String(raw ?? "").trim().replace(/^\+91/, "");
-  if (!/^\d{10}$/.test(phone)) return { error: "Mobile number must be exactly 10 digits." };
+  const phone = indianMobileDigits(raw);
+  if (!phone) return { error: "Enter a valid Indian mobile number with 10 digits." };
   return { value: phone };
 }
 
 function cleanAge(raw) {
   if (raw === undefined || raw === null || raw === "") return { value: null };
   const age = Number(raw);
-  if (!Number.isInteger(age) || age < 0 || age > 100) return { error: "Age must be a whole number from 0 to 100." };
+  if (!Number.isInteger(age) || age < 5 || age > 100) return { error: "Age must be a whole number from 5 to 100." };
   return { value: age };
 }
 

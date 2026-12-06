@@ -7,6 +7,7 @@ import BalanceCorrectionModal from "./BalanceCorrectionModal";
 import useMemberPhoto from "../hooks/useMemberPhoto";
 import { localDateStr, addDays, memberStatus, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays } from "../../shared/plans.js";
+import { indianMobileDigits } from "../../shared/phone.js";
 
 const windowElectron = window.electron || null;
 
@@ -147,16 +148,13 @@ const MemberProfilePage = ({ memberId, onBack }) => {
 
   const handleSave = () => {
     const trimmedName = (editForm.name || "").trim();
-    const trimmedPhone = (editForm.phone || "").trim().replace(/^\+91/, "");
+    const trimmedPhone = indianMobileDigits(editForm.phone);
 
     if (!trimmedName || !trimmedPhone)
-      return showToast("Name and Mobile Number cannot be empty.", "error");
+      return showToast("Enter the member’s name and a valid Indian mobile number.", "error");
 
     if (!/^[A-Za-z][A-Za-z\s.-]*$/.test(trimmedName))
       return showToast("Name must contain only letters, spaces, dots or hyphens. Numbers are not allowed.", "error");
-
-    if (!/^\d{10}$/.test(trimmedPhone))
-      return showToast("Mobile number must be exactly 10 digits (numeric only).", "error");
 
     if (pendingUpdateRef.current) return;
 
@@ -348,7 +346,8 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                   <label className="text-xs text-slate-500 block mb-1.5 font-bold">Age</label>
                   <input
                     type="number"
-                    min="0"
+                    min="5"
+                    max="100"
                     value={editForm.age || ""}
                     onChange={(e) => setEditForm({ ...editForm, age: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"

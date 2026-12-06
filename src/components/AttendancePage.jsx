@@ -3,6 +3,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import MemberAvatar from "./ui/MemberAvatar";
 import { localDateStr, memberStatus } from "../../shared/dates.js";
+import { matchesMemberSearch } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
 const AttendancePage = () => {
@@ -21,6 +22,7 @@ const AttendancePage = () => {
   })();
 
   const [searchPhone, setSearchPhone] = useState("");
+  const [searchMatches, setSearchMatches] = useState([]);
   const [scanResults, setScanResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [todayLog, setTodayLog] = useState([]);
@@ -186,18 +188,14 @@ const AttendancePage = () => {
     const trimmedInput = searchPhone.trim();
     if (!trimmedInput)
       return showToast(
-        "Enter the member's mobile number to check them in.",
+        "Enter the member's name or mobile number.",
         "warning",
       );
 
     setHasSearched(true);
-    const matchedMembers = membersList.filter((m) => m.phone === trimmedInput);
-
-    if (matchedMembers.length > 0) {
-      setScanResults(matchedMembers.map((member) => evaluateAndMark(member)));
-    } else {
-      setScanResults([]);
-    }
+    const matchedMembers = membersList.filter((member) => matchesMemberSearch(member, trimmedInput, { partialPhone: false }));
+    setSearchMatches(matchedMembers.length > 1 ? matchedMembers : []);
+    setScanResults(matchedMembers.length === 1 ? [evaluateAndMark(matchedMembers[0])] : []);
 
     setSearchPhone("");
     setTimeout(() => inputRef.current?.focus(), 0);
@@ -541,11 +539,7 @@ const AttendancePage = () => {
     return () => clearInterval(interval);
   }, [cooldownUntil, cooldownTick]);
 
-  const filteredHistory = historyData.filter((entry) => {
-    if (!historySearch.trim()) return true;
-    const term = historySearch.trim().toLowerCase();
-    return entry.memberName.toLowerCase().includes(term) || entry.phone.includes(term);
-  });
+  const filteredHistory = historyData.filter((entry) => matchesMemberSearch({ name: entry.memberName, phone: entry.phone }, historySearch));
 
   // Attendance rows store no photo; the avatar loads it lazily by memberId.
   // Members whose record was deleted simply fall back to the initial-letter avatar.
@@ -566,10 +560,6 @@ const AttendancePage = () => {
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
               Attendance Check-in
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Gateway validation system with real-time Frozen status
-              synchronization.
-            </p>
           </div>
         </div>
       </div>
@@ -577,7 +567,7 @@ const AttendancePage = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-            ⚙️ Device Terminal
+            Check-in Method
           </h3>
 
           <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
@@ -586,7 +576,7 @@ const AttendancePage = () => {
               onClick={() => setMode("phone")}
               className={`rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "phone" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}
             >
-              🔢 Phone Number
+              Name or Phone
             </button>
             <button
               type="button"
@@ -601,23 +591,23 @@ const AttendancePage = () => {
             <>
               <div>
                 <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Scan Card / Mobile Sequence
+                  Member Name or Mobile Number
                 </label>
                 <input
                   ref={inputRef}
                   type="text"
                   value={searchPhone}
-                  onChange={(e) => setSearchPhone(e.target.value)}
+                  onChange={(e) => { setSearchPhone(e.target.value); setSearchMatches([]); }}
                   onKeyDown={(e) => e.key === "Enter" && handlePhoneCheckIn()}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
-                  placeholder="Enter phone number..."
+                  placeholder="Search by name or mobile number"
                 />
               </div>
               <button
                 onClick={handlePhoneCheckIn}
                 className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition-all uppercase tracking-wider"
               >
-                Trigger Scanner Sensor Pulse
+                Find Member
               </button>
             </>
           ) : (
@@ -700,21 +690,30 @@ const AttendancePage = () => {
 
         <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm lg:col-span-2 space-y-4">
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">
-            Gate Authentication Result
+            Check-in Result
           </h3>
           <div className="space-y-3 min-h-[250px] flex flex-col justify-start">
-            {!hasSearched ? (
+            {mode === "phone" && searchMatches.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-slate-700">Select a member to check in.</p>
+                {searchMatches.map((member) => (
+                  <button key={member.id} type="button" className="block w-full text-left rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                    onClick={() => { setSearchMatches([]); setScanResults([evaluateAndMark(member)]); }}>
+                    {member.name} · {member.phone}
+                  </button>
+                ))}
+              </div>
+            ) : !hasSearched ? (
               <div className="flex-grow flex flex-col items-center justify-center text-slate-400 py-12 text-center">
-                <span className="text-3xl mb-2 animate-pulse">📡</span>
                 <p className="text-xs font-bold">
-                  Waiting for scanner terminal sensor signal input...
+                  Search for a member or use Face Scan.
                 </p>
               </div>
             ) : scanResults.length === 0 ? (
               <div className="flex-grow flex flex-col items-center justify-center text-rose-500 py-12 text-center bg-rose-50/40 border border-dashed border-rose-200 rounded-xl">
                 <span className="text-2xl mb-1">❌</span>
                 <p className="text-sm font-black">
-                  Access Denied: Record Missing!
+                  No matching member found.
                 </p>
               </div>
             ) : (
