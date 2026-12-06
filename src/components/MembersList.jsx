@@ -5,6 +5,8 @@ import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
 import MemberImportWizard from "./MemberImportWizard";
+import PaymentUpiQr from "./PaymentUpiQr";
+import PaymentReceiptDialog from "./PaymentReceiptDialog";
 import { localDateStr, addDays, isExpired, daysRemaining, memberStatus } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
@@ -62,6 +64,7 @@ const MembersList = ({ onViewProfile }) => {
   }, [menuOpenId]);
 
   const [duesMember, setDuesMember] = useState(null);
+  const [renewalReceipt, setRenewalReceipt] = useState(null);
   const [showImport, setShowImport] = useState(false);
 
   // Renewal modal state
@@ -108,6 +111,7 @@ const MembersList = ({ onViewProfile }) => {
       if (arg.success) {
         showToast("Membership renewed successfully!", "success");
         setRenewMember(null);
+        setRenewalReceipt(arg.receipt);
         refreshAll();
       } else {
         showToast(arg.error || "Failed to renew membership.", "error");
@@ -523,6 +527,7 @@ const MembersList = ({ onViewProfile }) => {
       </div>
 
       {showImport && owner && <MemberImportWizard onClose={() => setShowImport(false)} onImported={refreshAll} />}
+      {renewalReceipt && <PaymentReceiptDialog no={renewalReceipt} onClose={() => setRenewalReceipt(null)} />}
 
       {duesMember && (
         <CollectDuesModal
@@ -645,7 +650,7 @@ const MembersList = ({ onViewProfile }) => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Paid (₹)</label>
+                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount received (₹)</label>
                   <input
                     type="number"
                     value={renewForm.amountPaid}
@@ -666,6 +671,7 @@ const MembersList = ({ onViewProfile }) => {
                 </div>
               </div>
 
+              <PaymentUpiQr mode={renewForm.paymentMode} amount={renewForm.amountPaid} note="Membership renewal" />
               <div>
                 <label className="text-xs text-slate-500 block mb-1.5 font-bold">Notes <span className="text-slate-300">(optional)</span></label>
                 <input

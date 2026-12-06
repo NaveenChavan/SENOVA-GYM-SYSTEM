@@ -161,6 +161,7 @@ const INVOKE_CHANNELS = new Set([
   "choose-member-import",
   "preview-member-import",
   "commit-member-import",
+  "save-payment-receipt",
 ]);
 
 function assertAllowed(set, channel, method) {

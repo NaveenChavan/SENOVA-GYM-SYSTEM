@@ -40,6 +40,7 @@ const memberRecords = require("./backend/members.js");
 const { readMemberExport, memberExportHtml } = require("./backend/memberExport.js");
 const { eraseMember } = require("./backend/memberPrivacy.js");
 const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
+const { readReceipt, receiptHtml } = require("./backend/receipts.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo } = require("./backend/restore.js");
@@ -785,8 +786,8 @@ ipcMain.on("add-member", (event, rawData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
-    const id = ledger.registerMember(db, { ...memberData, descriptorJson }, localDateStr());
-    event.reply("add-member-response", { success: true, id });
+    const registered = ledger.registerMember(db, { ...memberData, descriptorJson }, localDateStr(), undefined, { details: true });
+    event.reply("add-member-response", { success: true, ...registered });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
@@ -831,10 +832,11 @@ ipcMain.on("renew-member", (event, payload) => {
   }
 
   try {
-    if (!ledger.renewMember(db, { ...payload, ...checked.value }, localDateStr())) {
+    const renewed = ledger.renewMember(db, { ...payload, ...checked.value }, localDateStr(), { details: true });
+    if (!renewed) {
       return event.reply("renew-member-response", { success: false, error: "Member not found." });
     }
-    event.reply("renew-member-response", { success: true });
+    event.reply("renew-member-response", { success: true, ...renewed });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
@@ -847,8 +849,8 @@ ipcMain.on("record-payment", (event, payload) => {
   const denied = guardWrite("payment.record");
   if (denied) return event.reply("record-payment-response", { success: false, error: denied.error });
   try {
-    const remaining = ledger.collectDues(db, payload || {}, localDateStr());
-    event.reply("record-payment-response", { success: true, remaining });
+    const collected = ledger.collectDues(db, payload || {}, localDateStr(), { details: true });
+    event.reply("record-payment-response", { success: true, ...collected });
     broadcastMembersList();
   } catch (err) {
     event.reply("record-payment-response", { success: false, error: err.message });
@@ -1680,6 +1682,35 @@ async function renderPdf(htmlContent) {
     if (!pdfWindow.isDestroyed()) pdfWindow.close();
   }
 }
+
+ipcMain.handle("save-payment-receipt", async (_event, no) => {
+  const denied = guardWrite("receipt.export");
+  if (denied) return { success: false, error: denied.error };
+  if (!Number.isSafeInteger(no) || no < 1) return { success: false, error: "Choose a valid receipt." };
+  try {
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: "Save payment receipt",
+      defaultPath: `receipt-${no}.pdf`,
+      filters: [{ name: "PDF files", extensions: ["pdf"] }],
+    });
+    if (canceled || !filePath) return { success: false, canceled: true };
+    const afterDialog = guardWrite("receipt.export");
+    if (afterDialog) return { success: false, error: afterDialog.error };
+    if (restoringDatabase) return { success: false, error: "Wait for the database restore to finish." };
+    const receipt = readReceipt(db, no);
+    if (!receipt) return { success: false, error: "Receipt not found." };
+    const content = await renderPdf(receiptHtml(receipt, readSettingsObject().gymName || "SENOVA Gym"));
+    const beforeWrite = guardWrite("receipt.export");
+    if (beforeWrite) return { success: false, error: beforeWrite.error };
+    if (restoringDatabase || receipt.memberName !== readReceipt(db, no)?.memberName) {
+      return { success: false, error: "The receipt changed. Open it again to save the current version." };
+    }
+    fs.writeFileSync(filePath, content);
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not save the receipt." };
+  }
+});
 
 ipcMain.handle("export-member-data", async (_event, payload) => {
   const denied = guardWrite("member.export");

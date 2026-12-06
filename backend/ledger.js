@@ -33,10 +33,14 @@ function ensureLedgerSchema(db) {
 }
 
 function insertPayment(db, { memberId, memberName, amount, mode, type, paidOn, plan }) {
-  db.prepare(
+  return db.prepare(
     `INSERT INTO payments (memberId, memberName, amount, mode, type, paidOn, createdAt, plan)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(memberId, memberName, amount, mode || null, type, paidOn, new Date().toISOString(), plan || null);
+  ).run(memberId, memberName, amount, mode || null, type, paidOn, new Date().toISOString(), plan || null).lastInsertRowid;
+}
+
+function issueReceipt(db, paymentId, today) {
+  return db.prepare("INSERT INTO receipts (paymentId, issuedOn) VALUES (?, ?)").run(paymentId, today).lastInsertRowid;
 }
 
 /** Registration money counts on the join date, but never on a future date. */
@@ -48,7 +52,7 @@ function registrationPaidOn(joinDate, today) {
 function recordRegistrationPayment(db, member, memberId, today) {
   const amount = parseAmount(member.amountPaid);
   if (!amount) return;
-  insertPayment(db, {
+  return insertPayment(db, {
     memberId,
     memberName: member.name,
     amount,
@@ -60,7 +64,7 @@ function recordRegistrationPayment(db, member, memberId, today) {
 }
 
 /** Register a validated member and post the opening payment atomically. */
-function registerMember(db, member, today, now) {
+function registerMember(db, member, today, now, { details = false, imported = false } = {}) {
   const { name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime,
     expiryDate, assignedTrainerId, photo, descriptorJson, remindersEnabled } = member;
   const { consentAt, consentVersion } = photoConsentRecord(member.consentGranted, Boolean(photo || descriptorJson), now);
@@ -73,8 +77,9 @@ function registerMember(db, member, today, now) {
         expiryDate, assignedTrainerId || "None", photo || null, descriptorJson, remindersEnabled === 0 ? 0 : 1,
         joinDate, joinDate, consentAt, consentVersion,
       );
-    recordRegistrationPayment(db, member, id, today);
-    return id;
+    const paymentId = recordRegistrationPayment(db, member, id, today);
+    const receipt = paymentId && !imported ? issueReceipt(db, paymentId, today) : null;
+    return details ? { id, receipt } : id;
   })();
 }
 
@@ -82,7 +87,7 @@ function registerMember(db, member, today, now) {
  * Renewal: overwrite the member's current-cycle fields (as before) and add a
  * payment row. Returns false when the member does not exist.
  */
-function renewMember(db, payload, today) {
+function renewMember(db, payload, today, { details = false } = {}) {
   const { id, plan, paymentMode, expiryDate, startDate, notes } = payload;
   const amountPaid = parseAmount(payload.amountPaid);
   const amountPending = parseAmount(payload.amountPending);
@@ -96,8 +101,9 @@ function renewMember(db, payload, today) {
     db.prepare(
       `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, cycleStart=?, notes=? WHERE id=?`,
     ).run(plan, paymentMode, amountPaid, carriedPending, expiryDate, cycleStart, cycleStart, notes || null, id);
+    let receipt = null;
     if (amountPaid > 0) {
-      insertPayment(db, {
+      const paymentId = insertPayment(db, {
         memberId: id,
         memberName: member.name,
         amount: amountPaid,
@@ -106,10 +112,11 @@ function renewMember(db, payload, today) {
         paidOn: today,
         plan,
       });
+      receipt = issueReceipt(db, paymentId, today);
     }
-    return true;
+    return details ? { receipt } : true;
   });
-  return run();
+  return run.immediate();
 }
 
 function roundMoney(amount) {
@@ -169,7 +176,7 @@ function correctPending(db, { memberId, pending, reason }, actorRole) {
  * never below zero. The full received amount is recorded even if it exceeds
  * the pending balance (the money was received).
  */
-function collectDues(db, { memberId, amount, mode }, today) {
+function collectDues(db, { memberId, amount, mode }, today, { details = false } = {}) {
   const paid = parseAmount(amount);
   if (!paid || paid <= 0) throw new Error("Enter an amount greater than zero.");
 
@@ -178,7 +185,7 @@ function collectDues(db, { memberId, amount, mode }, today) {
     if (!member) throw new Error("Member not found.");
     const remaining = Math.max(0, Math.round((Number(member.amountPending || 0) - paid) * 100) / 100);
     db.prepare(`UPDATE members SET amountPending = ? WHERE id = ?`).run(remaining, memberId);
-    insertPayment(db, {
+    const paymentId = insertPayment(db, {
       memberId,
       memberName: member.name,
       amount: paid,
@@ -187,9 +194,10 @@ function collectDues(db, { memberId, amount, mode }, today) {
       paidOn: today,
       plan: member.plan,
     });
-    return remaining;
+    const receipt = issueReceipt(db, paymentId, today);
+    return details ? { remaining, receipt } : remaining;
   });
-  return run();
+  return run.immediate();
 }
 
 /**

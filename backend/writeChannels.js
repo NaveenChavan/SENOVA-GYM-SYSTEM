@@ -48,6 +48,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "choose-member-import": "member.import",
   "preview-member-import": "member.import",
   "commit-member-import": "member.import",
+  "save-payment-receipt": "receipt.export",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([

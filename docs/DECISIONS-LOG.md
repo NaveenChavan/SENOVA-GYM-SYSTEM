@@ -35,3 +35,7 @@ Use ExcelJS 4.4.0 for CSV and XLSX. Read the first sheet and use its first row a
 ## 7 December 2026 · A4 import undo window
 
 Offer undo from the import result in the current desktop session. Compare the database with its state at import completion before staging the snapshot and again before replacing the database. If a later write is detected, refuse undo so restoring the snapshot cannot discard later work. Keep the original encrypted pre-import snapshot and the pre-restore database copy.
+
+## 7 December 2026 · A4 receipt numbering
+
+Start the sequence with payments confirmed after upgrading to schema 006. Post each receipt in the same transaction as its payment. Corrections and imported opening balances keep their ledger entries without generating new receipts. The sequence belongs to the local database and follows it through backup and restore.

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useUI } from "../context/UIContext";
+import PaymentUpiQr from "./PaymentUpiQr";
+import PaymentReceiptDialog from "./PaymentReceiptDialog";
 const windowElectron = window.electron || null;
 
 const PAYMENT_MODES = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
@@ -14,18 +16,22 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
   const { showToast } = useUI();
   const [amount, setAmount] = useState(String(member.amountPending || ""));
   const [mode, setMode] = useState("Cash");
+  const [receipt, setReceipt] = useState(null);
+  const [busy, setBusy] = useState(false);
   const pendingRef = useRef(false);
 
   useEffect(() => {
     if (!windowElectron) return;
     const handleResponse = (_e, arg) => {
       pendingRef.current = false;
+      setBusy(false);
       if (arg.success) {
         showToast(
           arg.remaining > 0 ? `Payment recorded. ₹${arg.remaining} still pending.` : "Payment recorded. Dues cleared.",
           "success",
         );
-        onDone();
+        if (arg.receipt) setReceipt(arg.receipt);
+        else onDone();
       } else {
         showToast(arg.error || "Could not record payment.", "error");
       }
@@ -40,12 +46,14 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
     if (!Number.isFinite(value) || value <= 0) return showToast("Enter an amount greater than zero.", "error");
     if (!windowElectron) return;
     pendingRef.current = true;
+    setBusy(true);
     windowElectron.ipcRenderer.send("record-payment", { memberId: member.id, amount: value, mode });
   };
 
+  if (receipt) return <PaymentReceiptDialog no={receipt} onClose={onDone} />;
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md mx-4 p-6 space-y-5">
+      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-auto mx-4 p-6 space-y-5">
         <div className="flex justify-between items-center">
           <div>
             <h3 className="text-lg font-black text-slate-900">Collect Dues</h3>
@@ -53,7 +61,7 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
               {member.name} • {member.phone}
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 text-lg font-bold">
+          <button onClick={onClose} disabled={busy} className="text-slate-400 hover:text-slate-600 text-lg font-bold">
             ✕
           </button>
         </div>
@@ -87,18 +95,21 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
           </div>
         </div>
 
+        <PaymentUpiQr mode={mode} amount={amount} note="Membership dues" />
         <div className="flex gap-3 pt-2">
           <button
             onClick={onClose}
+            disabled={busy}
             className="flex-1 px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
+            disabled={busy}
             className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
           >
-            Record Payment
+            Record payment received
           </button>
         </div>
       </div>

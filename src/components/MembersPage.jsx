@@ -3,6 +3,8 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import PhotoConsent from "./PhotoConsent";
+import PaymentUpiQr from "./PaymentUpiQr";
+import PaymentReceiptDialog from "./PaymentReceiptDialog";
 import { localDateStr, addDays } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { indianMobileDigits } from "../../shared/phone.js";
@@ -43,6 +45,7 @@ const MembersPage = () => {
   const trainersList = trainers;
 
   const [formData, setFormData] = useState(() => emptyForm(gymConfig.gymPlans));
+  const [receipt, setReceipt] = useState(null);
 
   // DEFECT 2 fix: the face descriptor is computed as soon as a photo is
   // captured (not lazily, the first time Face Scan mode is opened), so it can
@@ -111,6 +114,7 @@ const MembersPage = () => {
       pendingRequestIdRef.current = null;
 
       if (arg.success) {
+        setReceipt(arg.receipt);
         // The success toast is shown when the bill outcome arrives (see
         // handleBillResponse), so it never claims more than what happened.
 
@@ -249,6 +253,7 @@ const MembersPage = () => {
 
   return (
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
+      {receipt && <PaymentReceiptDialog no={receipt} onClose={() => setReceipt(null)} />}
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
           <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
@@ -413,7 +418,7 @@ const MembersPage = () => {
               </div>
               <div>
                 <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Amount Paid (INR)
+                  Amount received (INR)
                 </label>
                 <input
                   type="number"
@@ -436,6 +441,7 @@ const MembersPage = () => {
                 />
               </div>
             </div>
+            <PaymentUpiQr mode={formData.paymentMode} amount={formData.amountPaid} note="Membership registration" />
           </div>
         </div>
 

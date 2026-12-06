@@ -403,3 +403,37 @@ test("A2 adds empty credential storage to pre-A0 and A0 databases without changi
     assert.deepEqual(runMigrations(db, { migrations: list }).ran, []);
   }
 });
+
+test("A4 migration preserves payments and attendance across pre-A0 and A0 snapshots", (t) => {
+  for (const isA0 of [false, true]) {
+    const { db, dir, cleanup } = newDb();
+    t.after(cleanup);
+    if (isA0) runMigrations(db, { migrations: [baselineMigration] });
+    else createFd13560Schema(db);
+    db.exec(`INSERT INTO members (name, phone, amountPaid, joinDate) VALUES ('Fixture', '9876543210', 1050, '2025-01-12');
+      INSERT INTO attendance (memberId, memberName, phone, checkInTime, date)
+        VALUES (1, 'Fixture', '9876543210', '09:45', '2025-01-12');`);
+    if (isA0) migrateMembersToLedger(db, migrationDay);
+    const beforeVersion = currentVersion(db);
+    const snapshotPath = path.join(dir, "before-receipts.db");
+    assert.equal(runMigrations(db, { snapshot: () => snapshotDatabase(db, snapshotPath) }).version, 6);
+    const previous = new Database(snapshotPath, { readonly: true });
+    try {
+      assert.equal(currentVersion(previous), beforeVersion);
+      for (const table of ["members", "attendance"]) {
+        assert.equal(db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get(), previous.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get());
+      }
+      if (isA0) {
+        assert.deepEqual(db.prepare("SELECT * FROM payments ORDER BY id").all(), previous.prepare("SELECT * FROM payments ORDER BY id").all());
+        assert.equal(totalRevenue(db), totalRevenue(previous));
+      } else {
+        migrateMembersToLedger(db, migrationDay);
+        assert.equal(totalRevenue(db), previous.prepare("SELECT SUM(amountPaid) FROM members").pluck().get());
+      }
+    } finally {
+      previous.close();
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) FROM receipts").pluck().get(), 0);
+    assert.deepEqual(runMigrations(db, { snapshot: () => assert.fail("second migration must be a no-op") }).ran, []);
+  }
+});

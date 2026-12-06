@@ -99,7 +99,7 @@ function commitImport(db, rows, { snapshot, today }) {
     const phones = existingPhones(db);
     for (const member of rows) {
       if (phones.has(member.phone)) throw new Error("A phone number now already exists. Run the preview again.");
-      registerMember(db, { ...member, photo: null, descriptorJson: null, remindersEnabled: 0 }, today);
+      registerMember(db, { ...member, photo: null, descriptorJson: null, remindersEnabled: 0 }, today, undefined, { imported: true });
       phones.add(member.phone);
     }
     return rows.length;
