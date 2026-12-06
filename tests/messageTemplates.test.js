@@ -22,3 +22,20 @@ test("every supported template has English, Hindi, and Kannada versions", () => 
   assert.equal(renderMessageTemplate("welcome", "invalid", fixture), renderMessageTemplate("welcome", "en", fixture));
   assert.throws(() => renderMessageTemplate("unknown", "en", fixture), /unknown message template/i);
 });
+
+test("localized dues messages come from current member values without trusting renderer billing claims", (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { queueMemberMessage } = require("../backend/messageLog.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db, { name: "Saved Fixture", amountPending: 722, phone: "9000000001" });
+  const inserted = queueMemberMessage(db, { memberId: member.id, type: "reminder", language: "kn", connected: true,
+    name: "Wrong member", phone: "9000000099", amountPending: 4321 });
+  const message = db.prepare("SELECT phone, body FROM message_log WHERE id = ?").get(inserted.id);
+  assert.equal(message.phone, "919000000001");
+  assert.match(message.body, /Saved Fixture[\s\S]*722/);
+  assert.match(message.body, /[\u0c80-\u0cff]/);
+  assert.doesNotMatch(message.body, /Wrong member|4321/);
+});

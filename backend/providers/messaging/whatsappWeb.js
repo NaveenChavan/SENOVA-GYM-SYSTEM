@@ -11,6 +11,7 @@ function createWhatsAppWeb({ getClient, getStatus }) {
       } catch {
         recipient = undefined;
       }
+      if (getClient() !== client) return false;
       const current = beforeSend();
       if (!current) return false;
       if (current.phone !== message.phone) throw new Error("The queued recipient changed. Create a new message.");

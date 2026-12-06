@@ -57,6 +57,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A7 | T2, English, Hindi and Kannada message templates | `bb8d9af` | Lint clean. Tests 301 passed, 0 failed. Build 10.73 s. IPC guard check 68 handlers, 43 guarded. | A7-T3, template toggles, quiet hours and member opt-out. |
 
-| A7 | T3, quiet hours, message switches, and opt-out | `A7-T3: enforce current messaging preferences at delivery` | Lint clean. Tests 305 passed, 0 failed. Build 10.54 s. IPC guard check 68 handlers, 43 guarded. | A7-T4, messaging milestone review. |
+| A7 | T3, quiet hours, message switches, and opt-out | `ca8efba` | Lint clean. Tests 305 passed, 0 failed. Build 10.54 s. IPC guard check 68 handlers, 43 guarded. | A7-T4, messaging milestone review. |
+
+| A7 | T4, messaging milestone review | `m-A7` | Lint clean. Tests 308 passed, 0 failed. Build 11.61 s. IPC guard check 68 handlers, 43 guarded. [A7 report](reports/A7.md) | A8-T0, verified local backup v2 and health card before cloud uploads. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

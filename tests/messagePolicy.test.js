@@ -59,12 +59,33 @@ test("changes to a message switch during provider lookup prevent delivery", asyn
   const member = insertMember(db);
   queueMemberMessage(db, { memberId: member.id, type: "bill", connected: true });
   const enabled = { bill: true };
+  const client = {
+    async getNumberId() { enabled.bill = false; },
+    async sendMessage() { assert.fail("sent a disabled message type"); },
+  };
   const provider = createWhatsAppWeb({
-    getClient: () => ({
-      async getNumberId() { enabled.bill = false; },
-      async sendMessage() { assert.fail("sent a disabled message type"); },
-    }),
+    getClient: () => client,
     getStatus: () => "CONNECTED",
   });
   await assert.rejects(sendMemberMessage(db, nextQueued(db), provider, { getTemplateEnabled: () => enabled }), /disabled in settings/i);
+});
+
+test("a reminder which ages out during provider lookup cannot be delivered", async (t) => {
+  const { nextQueued, sendMemberMessage } = require("../backend/messageLog.js");
+  const { createWhatsAppWeb } = require("../backend/providers/messaging/index.js");
+  const { enqueueDueReminders } = require("../backend/reminderScheduler.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  insertMember(db, { expiryDate: "2026-11-07" });
+  assert.equal(enqueueDueReminders(db, { today: "2026-12-07", dailyCap: 1 }), 1);
+  let clock = new Date(2026, 11, 7, 20);
+  let delivered = false;
+  const client = {
+    async getNumberId() { clock = new Date(2026, 11, 8, 8); },
+    async sendMessage() { delivered = true; },
+  };
+  const provider = createWhatsAppWeb({ getClient: () => client, getStatus: () => "CONNECTED" });
+  await assert.rejects(sendMemberMessage(db, nextQueued(db), provider, { now: () => clock }), /reminder window/i);
+  assert.equal(delivered, false);
 });

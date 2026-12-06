@@ -27,3 +27,15 @@ test("the Cloud provider reports its configuration status without handing off a 
   assert.deepEqual(cloud.capabilities(), { qr: false, configured: false });
   await assert.rejects(cloud.send({}, () => assert.fail("prepared a cloud send")), { code: "NOT_CONFIGURED" });
 });
+
+test("a Web session switched during lookup cannot send through the old client", async () => {
+  const { createWhatsAppWeb } = require("../backend/providers/messaging/index.js");
+  let delivered = false;
+  let client = {
+    async getNumberId() { client = {}; return undefined; },
+    async sendMessage() { delivered = true; },
+  };
+  const web = createWhatsAppWeb({ getClient: () => client, getStatus: () => "CONNECTED" });
+  assert.equal(await web.send({ phone: "919000000010", body: "fixture" }), false);
+  assert.equal(delivered, false);
+});
