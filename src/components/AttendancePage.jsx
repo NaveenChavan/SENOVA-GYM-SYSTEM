@@ -4,6 +4,7 @@ import { useUI } from "../context/UIContext";
 import MemberAvatar from "./ui/MemberAvatar";
 import { localDateStr, memberStatus } from "../../shared/dates.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
+import { faceLandmarkMetrics, runLivenessCheck } from "../../shared/liveness.js";
 const windowElectron = window.electron || null;
 
 const AttendancePage = () => {
@@ -51,6 +52,7 @@ const AttendancePage = () => {
 
   const faceVideoRef = useRef(null);
   const faceStreamRef = useRef(null);
+  const faceScanRef = useRef(null);
   const matcherRef = useRef(null);
   const faceLibRef = useRef(null);
   const membersRef = useRef(membersList);
@@ -165,8 +167,7 @@ const AttendancePage = () => {
     if (accessGranted && windowElectron) {
       windowElectron.ipcRenderer.send("mark-attendance", {
         memberId: member.id,
-        memberName: member.name,
-        phone: member.phone,
+        ...(extra.matchDistance != null ? { source: "face" } : {}),
       });
     }
 
@@ -203,17 +204,22 @@ const AttendancePage = () => {
 
   // ─── Face-scan camera + matcher lifecycle ────────────────
   const stopFaceCamera = useCallback(() => {
+    faceScanRef.current = null;
     faceStreamRef.current?.getTracks().forEach((track) => track.stop());
     faceStreamRef.current = null;
     if (faceVideoRef.current) faceVideoRef.current.srcObject = null;
   }, []);
 
-  const startFaceCamera = useCallback(async () => {
+  const startFaceCamera = useCallback(async (signal) => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
+      if (signal?.aborted) {
+        stream.getTracks().forEach((track) => track.stop());
+        return false;
+      }
       faceStreamRef.current = stream;
       if (faceVideoRef.current) {
         faceVideoRef.current.srcObject = stream;
@@ -221,6 +227,7 @@ const AttendancePage = () => {
       }
       return true;
     } catch (error) {
+      if (signal?.aborted) return false;
       // Hardening 8: distinct prefix so a denied-camera failure is never
       // visually confused with [face-v2/models] (Defect 1's failure mode) or
       // [face-v2/matcher] in the UI or logs.
@@ -347,95 +354,62 @@ const AttendancePage = () => {
   }, [prepareFace]);
 
   const scanFace = async () => {
-    if (faceState !== "ready") return;
-
-    // Hardening 2: scan cooldown — ignore further scan attempts for a short
-    // window after a successful match so a lingering member doesn't spam
-    // repeat attendance attempts.
-    if (Date.now() < cooldownUntil) {
-      const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
-      setFaceMsg(`Please wait ${remaining}s before scanning again.`);
-      return;
-    }
-
+    if (faceState !== "ready" || faceScanRef.current || Date.now() < cooldownUntil) return;
     const video = faceVideoRef.current;
-    if (!video || !video.videoWidth) {
+    if (!video?.videoWidth) {
       setFaceMsg("Camera is not ready yet.");
       return;
     }
-
+    const scan = {};
+    faceScanRef.current = scan;
+    const active = () => faceScanRef.current === scan && faceVideoRef.current === video;
     setFaceState("scanning");
-    setFaceMsg("Scanning…");
+    setFaceMsg("Face the camera directly.");
+    setScanResults([]);
+    setHasSearched(false);
     setMultiFaceWarning(false);
 
-    let lib;
     try {
-      lib = await getFaceLib();
-    } catch (error) {
-      setFaceMsg(`Scan failed: ${error.message || "try again."}`);
-      setFaceState("ready");
-      return;
-    }
-
-    // Hardening 3: multi-face guard — detectAllFaces (not just
-    // detectSingleFace) so we can tell "two people in frame" apart from
-    // "detectSingleFace happened to pick one of several faces".
-    let boxes;
-    try {
-      boxes = await lib.detectAllFaceBoxes(video);
-    } catch (error) {
-      setFaceMsg(`Scan failed: ${error.message || "try again."}`);
-      setFaceState("ready");
-      return;
-    }
-    if (boxes.length > 1) {
-      setMultiFaceWarning(true);
-      setFaceMsg("Multiple faces detected — one person at a time.");
-      setFaceState("ready");
-      return;
-    }
-
-    let descriptor;
-    try {
-      descriptor = await lib.computeDescriptor(video);
-    } catch (error) {
-      setFaceMsg(`Scan failed: ${error.message || "try again."}`);
-      setFaceState("ready");
-      return;
-    }
-
-    if (!descriptor) {
-      setFaceMsg("No face detected. Move closer and face the camera directly.");
-      setFaceState("ready");
-      return;
-    }
-
-    const effectiveThreshold = matchThresholdRef.current ?? lib.MATCH_THRESHOLD;
-    const match = lib.matchDescriptor(matcherRef.current, descriptor);
-    if (!match || !match.matched) {
+      const lib = await getFaceLib();
+      if (!active()) return;
+      const result = await runLivenessCheck({
+        capture: async (withDescriptor) => {
+          const { count, face } = await lib.detectLivenessFrame(video, { withDescriptor });
+          return { count, metrics: face ? faceLandmarkMetrics(face.landmarks) : null, descriptor: face?.descriptor };
+        },
+        match: (descriptor) => lib.matchDescriptor(matcherRef.current, descriptor),
+        active,
+        onChallenge: setFaceMsg,
+      });
+      if (!active()) return;
       setHasSearched(true);
-      setScanResults([]);
-      setFaceMsg(
-        `No confident match${match ? ` (closest distance ${match.distance.toFixed(2)}, need < ${effectiveThreshold})` : ""}. Not a registered member, or lighting/angle too different.`,
-      );
-      setFaceState("ready");
-      return;
+      if (!result.match) {
+        setMultiFaceWarning(result.reason === "multiple");
+        const feedback = {
+          multiple: "One person at a time.",
+          "no-face": "Move closer and face the camera.",
+          "no-match": "Face match could not be confirmed.",
+          "face-forward": "Keep your eyes open and face the camera before starting.",
+        };
+        setFaceMsg(`${feedback[result.reason] || "The challenge was not completed."} Ask the front desk.`);
+        return;
+      }
+      const member = membersRef.current.find((entry) => String(entry.id) === result.match.label);
+      if (!member) {
+        setFaceMsg("Face match could not be confirmed. Ask the front desk.");
+        return;
+      }
+      setScanResults([evaluateAndMark(member, { matchDistance: result.match.distance })]);
+      setFaceMsg("Face challenge completed.");
+      setCooldownUntil(Date.now() + SCAN_COOLDOWN_MS);
+    } catch {
+      if (active()) setFaceMsg("Face scan could not finish. Ask the front desk.");
+    } finally {
+      if (active()) {
+        faceScanRef.current = null;
+        setFaceState("ready");
+      }
     }
-
-    const member = (membersRef.current || []).find((m) => String(m.id) === match.label);
-    if (!member) {
-      setFaceMsg("Matched a record that no longer exists. Re-sync faces.");
-      setFaceState("ready");
-      return;
-    }
-
-    setHasSearched(true);
-    setScanResults([evaluateAndMark(member, { matchDistance: match.distance })]);
-    setFaceMsg(`Matched ${member.name} (distance ${match.distance.toFixed(2)}).`);
-    setFaceState("ready");
-    // Start the cooldown only after a successful match+mark, not after every
-    // scan attempt, so failed/no-match scans can be retried immediately.
-    setCooldownUntil(Date.now() + SCAN_COOLDOWN_MS);
   };
 
   // Enter/leave face mode: start camera + prepare matcher; tear down on exit.
@@ -444,14 +418,14 @@ const AttendancePage = () => {
       stopFaceCamera();
       return undefined;
     }
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
-      const ok = await startFaceCamera();
-      if (!ok || cancelled) return;
+      const ok = await startFaceCamera(controller.signal);
+      if (!ok || controller.signal.aborted) return;
       await prepareFace();
     })();
     return () => {
-      cancelled = true;
+      controller.abort();
       stopFaceCamera();
     };
   }, [mode, startFaceCamera, prepareFace, stopFaceCamera]);
@@ -481,7 +455,7 @@ const AttendancePage = () => {
   // recolors red when more than one face is present, previewing the
   // multi-face guard (Hardening 3) before the member even presses Scan.
   useEffect(() => {
-    faceGuideActiveRef.current = mode === "face" && (faceState === "ready" || faceState === "scanning");
+    faceGuideActiveRef.current = mode === "face" && faceState === "ready";
     if (!faceGuideActiveRef.current) {
       const canvas = faceOverlayCanvasRef.current;
       if (canvas) {
@@ -680,9 +654,7 @@ const AttendancePage = () => {
                 {isResyncing ? "🔄 Resyncing…" : "🔄 Resync Faces"}
               </button>
               <p className="text-[10px] leading-snug text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-                ⚠ Face match is a convenience check, not proof of identity. There is no
-                liveness detection yet, so a printed photo or a phone screen can pass.
-                Keep a person at the gate for anything that matters.
+                Follow the movement prompt. Ask the front desk if the camera cannot confirm the check-in.
               </p>
             </div>
           )}

@@ -1110,13 +1110,18 @@ ipcMain.on("delete-trainer", (event, trainerId) => {
 ipcMain.on("mark-attendance", (event, payload) => {
   const denied = guardWrite("attendance.mark");
   if (denied) return event.reply("mark-attendance-response", { success: false, error: denied.error });
-  const { memberId } = payload || {};
+  const { memberId, source } = payload || {};
   const today = localDateStr();
 
   try {
-    const member = db.prepare("SELECT name, phone, status, expiryDate FROM members WHERE id = ?").get(memberId ?? null);
+    const member = db.prepare(`SELECT name, phone, status, expiryDate,
+      (photo IS NOT NULL AND photo != '' AND faceDescriptor IS NOT NULL AND faceDescriptor != '') AS hasFace
+      FROM members WHERE id = ?`).get(memberId ?? null);
     if (!member || memberStatus(member, today) !== "Active") {
       return event.reply("mark-attendance-response", { success: false, error: "This membership is not active." });
+    }
+    if (source === "face" && !member.hasFace) {
+      return event.reply("mark-attendance-response", { success: false, error: "Face check-in is unavailable for this member. Ask the front desk." });
     }
     const existing = db
       .prepare(`SELECT id FROM attendance WHERE memberId = ? AND date = ?`)

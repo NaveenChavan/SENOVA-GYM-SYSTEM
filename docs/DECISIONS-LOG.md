@@ -65,3 +65,7 @@ Keep new, contacted, closed, and converted states. Registration copies the enqui
 ## 7 December 2026 · A5 member progress
 
 Keep optional measurements on the local member profile. Record at least one numeric reading with its local date. Include progress records in member export and erasure. Save monthly PDFs only through the Owner export permission. The chart shows weight readings by measurement date, and the card includes the month's other measurements and notes.
+
+## 7 December 2026 · A6 face attendance challenge
+
+Require a two-blink or directional head-turn challenge after the initial face match, then match the same ID again. Abort when the camera loses the face, shows multiple people, or leaves the scan. Use the current saved face availability and membership status when recording attendance. Keep existing descriptors and the front-desk check-in option.

@@ -312,3 +312,23 @@ test("member PDFs cannot be saved after the selected record is erased during ren
     assert.match(result.error, /member not found/i, channel);
   }
 });
+
+test("face attendance refuses a revoked profile while manual check-in remains available", async (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { memberStatus } = require("../shared/dates.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db, { expiryDate: "2026-12-31" });
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "mark-attendance");
+  const handler = loadHandler(block.code, { db, guardWrite: () => null, memberStatus, localDateStr: () => "2026-12-07" });
+  let reply;
+  const event = { reply(_channel, payload) { reply = payload; } };
+  await handler(event, { memberId: member.id, source: "face" });
+  assert.equal(reply.success, false);
+  assert.match(reply.error, /front desk/i);
+  assert.equal(db.prepare("SELECT COUNT(*) FROM attendance").pluck().get(), 0);
+  await handler(event, { memberId: member.id });
+  assert.equal(reply.success, true);
+});

@@ -10,8 +10,8 @@
  *   - buildMatcher(labeled, t)   → faceapi.FaceMatcher for nearest-neighbour match
  *
  * Models are served locally by Vite from `public/models` (offline-first — no CDN).
- * Recognition is a convenience layer, NOT anti-spoofing security: a printed photo
- * or a phone screen can defeat it. There is no liveness detection yet.
+ * Attendance also checks a short landmark challenge. Face matching and the
+ * challenge provide a convenience check at the door.
  *
  * IMPORTANT — why @vladmandic/face-api is loaded from public/vendor, not a bare
  * "@vladmandic/face-api" import:
@@ -212,6 +212,16 @@ export async function detectAllFaceBoxes(input) {
   const faceapi = await loadModels();
   const detections = await faceapi.detectAllFaces(input, getDetectorOptions(faceapi));
   return (detections || []).map((d) => ({ box: d.box }));
+}
+
+export async function detectLivenessFrame(input, { withDescriptor = false } = {}) {
+  const faceapi = await loadModels();
+  const task = faceapi.detectAllFaces(input, getDetectorOptions(faceapi)).withFaceLandmarks();
+  const faces = await (withDescriptor ? task.withFaceDescriptors() : task);
+  return {
+    count: faces.length,
+    face: faces.length === 1 ? faces[0] : null,
+  };
 }
 
 /** Float32Array (128) -> plain number[] for JSON/DB storage. */

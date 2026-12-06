@@ -299,9 +299,8 @@ Notes and limitations:
   no restart required.
 - Recognition runs fully **offline and on-device** (models bundled locally,
   nothing sent to the internet).
-- **Face match is a convenience, not secure identity proof** — a printed photo
-  or a phone screen held up to the camera can fool it. It has no liveness
-  detection. Treat it as a fast check-in aid and keep a person at the gate.
+- Face check-in asks for two blinks or a head turn before recording attendance.
+  Use the front desk when the challenge or match fails.
 
 ### Reports and exports
 
@@ -398,8 +397,8 @@ repository.
   are bundled in `public/models` and no image or face data is sent anywhere. Each
   member's face embedding (a 128-number descriptor derived from their registered
   photo) is cached in the `members.faceDescriptor` column so it isn't recomputed
-  every scan. Face matching has **no liveness detection** and is not a substitute
-  for secure authentication (see the Attendance section).
+  every scan. Attendance checks a short movement challenge with local face
+  landmarks (see the Attendance section).
 
 ### Renderer security (context isolation)
 
