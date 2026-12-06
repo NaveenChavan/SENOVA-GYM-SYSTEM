@@ -4,7 +4,7 @@ const { appendAudit } = require("./audit.js");
 const { runMigrations } = require("./migrations/index.js");
 const { snapshotDatabase } = require("./snapshot.js");
 
-const LOCAL_LICENSE_KEYS = ["license", "trialStart", "lastSeen"];
+const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout"];
 
 async function quiesceRestoreWriters({ stopReminders, stopAutoBackup, pauseOutbound, stopWhatsApp }) {
   stopReminders();
@@ -17,6 +17,7 @@ async function quiesceRestoreWriters({ stopReminders, stopAutoBackup, pauseOutbo
 /** Finish a disposable, re-keyed candidate before committing it to the live path. */
 function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole }) {
   const priorState = liveDb.prepare("SELECT value FROM app_state WHERE key = ?").pluck();
+  const localUsers = liveDb.prepare("SELECT role, pinHash, salt, updatedAt FROM app_users").all();
   const candidate = new Database(restoredPath, { fileMustExist: true });
   const priorSchema = `${restoredPath}.pre-migration`;
   try {
@@ -26,11 +27,14 @@ function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole
     candidate.transaction(() => {
       const remove = candidate.prepare("DELETE FROM app_state WHERE key = ?");
       const put = candidate.prepare("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)");
-      for (const key of LOCAL_LICENSE_KEYS) {
+      for (const key of LOCAL_STATE_KEYS) {
         const value = priorState.get(key);
         if (value === undefined) remove.run(key);
         else put.run(key, value);
       }
+      candidate.prepare("DELETE FROM app_users").run();
+      const addUser = candidate.prepare("INSERT INTO app_users (role, pinHash, salt, updatedAt) VALUES (@role, @pinHash, @salt, @updatedAt)");
+      for (const user of localUsers) addUser.run(user);
       appendAudit(candidate, { action: "backup.restore", entityType: "backup", actorRole });
     })();
     const checkpoint = candidate.pragma("wal_checkpoint(TRUNCATE)")[0];

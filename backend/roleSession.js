@@ -1,0 +1,109 @@
+const { randomBytes, scryptSync, timingSafeEqual } = require("node:crypto");
+
+const DEFAULT_IDLE_MS = 10 * 60_000;
+const FIRST_LOCKOUT_MS = 30_000;
+const MAX_LOCKOUT_MS = 24 * 60 * 60_000;
+const HASH_BYTES = 32;
+const PIN_FORMAT = /^\d{6,8}$/;
+const LOCKOUT_KEY = "roleLockout";
+
+function validPin(pin) {
+  return typeof pin === "string" && PIN_FORMAT.test(pin);
+}
+
+function verifyPin(pin, record) {
+  if (!record || !validPin(pin)) return false;
+  const expected = Buffer.from(record.pinHash, "base64");
+  if (expected.length !== HASH_BYTES) return false;
+  return timingSafeEqual(scryptSync(pin, Buffer.from(record.salt, "base64"), HASH_BYTES), expected);
+}
+
+function createRoleSession({ getDb, now = () => Date.now(), idleMs = DEFAULT_IDLE_MS, onChange = () => {} }) {
+  let role = null;
+  let lastActivity = 0;
+  let idleTimer;
+
+  const user = (requestedRole) => getDb().prepare("SELECT pinHash, salt FROM app_users WHERE role = ?").get(requestedRole);
+
+  function storePin(requestedRole, pin) {
+    const salt = randomBytes(16);
+    const pinHash = scryptSync(pin, salt, HASH_BYTES).toString("base64");
+    getDb().prepare(`INSERT INTO app_users (role, pinHash, salt, updatedAt) VALUES (?, ?, ?, ?)
+      ON CONFLICT(role) DO UPDATE SET pinHash = excluded.pinHash, salt = excluded.salt, updatedAt = excluded.updatedAt`)
+      .run(requestedRole, pinHash, salt.toString("base64"), new Date(now()).toISOString());
+  }
+
+  function lock() {
+    clearTimeout(idleTimer);
+    if (!role) return;
+    role = null;
+    onChange(role);
+  }
+
+  function getRole() {
+    if (role && now() - lastActivity >= idleMs) lock();
+    return role;
+  }
+
+  function scheduleIdleCheck() {
+    const remaining = idleMs - (now() - lastActivity);
+    idleTimer = setTimeout(() => {
+      if (getRole()) scheduleIdleCheck();
+    }, Math.max(remaining, 1));
+    idleTimer?.unref?.();
+  }
+
+  function activate(newRole) {
+    clearTimeout(idleTimer);
+    role = newRole;
+    lastActivity = now();
+    scheduleIdleCheck();
+    onChange(role);
+  }
+
+  function readAttempts() {
+    const value = getDb().prepare("SELECT value FROM app_state WHERE key = ?").pluck().get(LOCKOUT_KEY);
+    return value ? JSON.parse(value) : { failures: 0, until: 0 };
+  }
+
+  function status() {
+    return { role: getRole(), needsSetup: !user("owner"), hasStaff: !!user("staff"),
+      retryAfterMs: Math.max(0, readAttempts().until - now()) };
+  }
+
+  function setupOwner(pin) {
+    if (user("owner")) return { success: false, error: "The Owner PIN is already set." };
+    if (!validPin(pin)) return { success: false, error: "Enter a PIN of 6 to 8 digits." };
+    storePin("owner", pin);
+    activate("owner");
+    return { success: true };
+  }
+
+  function unlock(requestedRole, pin) {
+    const { failures, until } = readAttempts();
+    const retryAfterMs = Math.max(0, until - now());
+    if (retryAfterMs > 0) return { success: false, error: "Too many attempts. Wait to try again.", retryAfterMs };
+    if (!["owner", "staff"].includes(requestedRole) || !verifyPin(pin, user(requestedRole))) {
+      const count = failures + 1;
+      const wait = count < 5 ? 0 : Math.min(MAX_LOCKOUT_MS, FIRST_LOCKOUT_MS * 2 ** (count - 5));
+      getDb().prepare("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)")
+        .run(LOCKOUT_KEY, JSON.stringify({ failures: count, until: now() + wait }));
+      return { success: false, error: wait ? "Too many attempts. Wait to try again." : "Incorrect PIN.", retryAfterMs: wait };
+    }
+    getDb().prepare("DELETE FROM app_state WHERE key = ?").run(LOCKOUT_KEY);
+    activate(requestedRole);
+    return { success: true };
+  }
+
+  function setStaffPin(pin) {
+    if (getRole() !== "owner") return { success: false, error: "Only the Owner can set the Staff PIN." };
+    if (!validPin(pin)) return { success: false, error: "Enter a PIN of 6 to 8 digits." };
+    if (verifyPin(pin, user("owner"))) return { success: false, error: "Choose a PIN different from the Owner PIN." };
+    storePin("staff", pin);
+    return { success: true };
+  }
+
+  return { status, getRole, lock, setupOwner, unlock, setStaffPin, touch() { if (getRole()) lastActivity = now(); } };
+}
+
+module.exports = { createRoleSession, DEFAULT_IDLE_MS };

@@ -36,6 +36,7 @@ test("restore prepares an older encrypted candidate without changing current sta
   recordRegistrationPayment(candidate.db, restoredMember, restoredMember.id, "2025-01-01");
   source.db.prepare("INSERT INTO app_state VALUES ('license', ?), ('trialStart', ?), ('lastSeen', ?)")
     .run("local-fixture-license", "2025-02-03", "2025-03-04");
+  source.db.prepare("INSERT INTO app_users VALUES ('owner', ?, ?, ?)").run("local-fixture-hash", "local-fixture-salt", "2025-03-04");
   candidate.db.prepare("INSERT INTO app_state VALUES ('license', ?), ('lastSeen', ?), ('other', ?)")
     .run("source-fixture-license", "2025-01-01", "keep");
   const restoredPath = path.join(candidate.dir, "gym.db");
@@ -47,6 +48,7 @@ test("restore prepares an older encrypted candidate without changing current sta
     const state = Object.fromEntries(reopened.prepare("SELECT * FROM app_state").all().map(({ key, value }) => [key, value]));
     assert.deepEqual(state, { license: "local-fixture-license", trialStart: "2025-02-03", lastSeen: "2025-03-04", other: "keep" });
     assert.equal(totalRevenue(reopened), 775);
+    assert.equal(reopened.prepare("SELECT pinHash FROM app_users WHERE role = 'owner'").pluck().get(), "local-fixture-hash");
     assert.equal(reopened.prepare("SELECT action FROM audit_log WHERE action = 'backup.restore'").pluck().get(), "backup.restore");
     assert.equal(source.db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 0);
   } finally {

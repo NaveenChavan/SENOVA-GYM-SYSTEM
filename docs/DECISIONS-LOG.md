@@ -19,3 +19,7 @@ Record the member ID, lifecycle, settings, and financial before-state. Omit dire
 ## 6 December 2026 · A1 restore staging
 
 Migrate and verify a disposable restore candidate before swapping it into the live path. Keep the original backup unchanged and preserve the local license, trial start, and clock guard. Write the restore audit into the candidate so a failed swap leaves the live audit unchanged.
+
+## 6 December 2026 · A2 PIN policy
+
+Require six to eight digits per PIN, with distinct Owner and Staff PINs. Keep the failed-attempt counter across restarts and restores. The lockout doubles after the fifth failed attempt up to 24 hours and resets on successful authentication. Restore keeps this installation's PIN hashes and salts rather than importing credentials from the backup.

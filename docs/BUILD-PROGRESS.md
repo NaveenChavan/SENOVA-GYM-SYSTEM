@@ -12,5 +12,6 @@ Working branch `integration/full-build`. All work is local.
 | A1 | T3, lifecycle audit and shared status | `077d364` | Lint clean. Tests 213 passed, 0 failed. Build 5.56 s. IPC guard check 46 handlers, 17 guarded. | A1-T4, restore lifecycle and license preservation. |
 | A1 | T4, quiesce restore writers and preserve license | `f024082` | Lint clean. Tests 217 passed, 0 failed. Build 5.70 s. IPC guard check 46 handlers, 17 guarded. | A1-T5, milestone review, regression tests, and report. |
 | A1 | T5, review and milestone gates | `m-A1` | Lint clean. Tests 220 passed, 0 failed. Build 5.82 s. IPC guard check 46 handlers, 17 guarded. [A1 report](reports/A1.md) | A2-T1, role storage and PIN session. |
+| A2 | T1, role storage, PIN session and restore preservation | `A2-T1: add main-process PIN sessions` | Lint clean. Tests 223 passed, 0 failed. Build 5.98 s. IPC guard check 46 handlers, 17 guarded. | A2-T2, enforce roles and wire the lock screen. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. Implement D-32 in A1-T0 before the ledger migrations. Implement D-31 in A3-T6 after Owner and Staff role enforcement.
