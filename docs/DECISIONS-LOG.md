@@ -31,3 +31,7 @@ The owner retained plain HTTP capture as an opt-in feature for private staff net
 ## 7 December 2026 · A4 spreadsheet import
 
 Use ExcelJS 4.4.0 for CSV and XLSX. Read the first sheet and use its first row as headers. Require mapped names, mobile numbers, plans and joining dates. Allow only plain mapped values, validate calendar dates and phone duplicates, and import only explicitly previewed eligible rows. Keep the preview in the main process. Recheck plans and phone conflicts before writing and leave automatic reminders off for the imported members.
+
+## 7 December 2026 · A4 import undo window
+
+Offer undo from the import result in the current desktop session. Compare the database with its state at import completion before staging the snapshot and again before replacing the database. If a later write is detected, refuse undo so restoring the snapshot cannot discard later work. Keep the original encrypted pre-import snapshot and the pre-restore database copy.

@@ -1,10 +1,34 @@
 const fs = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
 const Database = require("better-sqlite3-multiple-ciphers");
 const { appendAudit } = require("./audit.js");
 const { runMigrations } = require("./migrations/index.js");
 const { snapshotDatabase } = require("./snapshot.js");
 
 const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout"];
+
+function totalChanges(db) {
+  return db.prepare("SELECT total_changes()").pluck().get();
+}
+
+function createImportUndo(db, snapshotPath, dataVersion = db.pragma("data_version", { simple: true })) {
+  return { db, snapshotPath, dataVersion, totalChanges: totalChanges(db) };
+}
+
+function assertImportUndo(db, undo) {
+  if (db !== undo.db || totalChanges(db) !== undo.totalChanges
+      || db.pragma("data_version", { simple: true }) !== undo.dataVersion) {
+    throw new Error("The database changed since the import. Undo is no longer available.");
+  }
+}
+
+function stageImportUndo(db, undo, workDir) {
+  assertImportUndo(db, undo);
+  const restoredPath = path.join(workDir, `import-undo-${randomUUID()}.db`);
+  fs.copyFileSync(undo.snapshotPath, restoredPath, fs.constants.COPYFILE_EXCL);
+  return restoredPath;
+}
 
 async function quiesceRestoreWriters({ stopReminders, stopAutoBackup, pauseOutbound, stopWhatsApp }) {
   stopReminders();
@@ -45,4 +69,4 @@ function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole
   }
 }
 
-module.exports = { quiesceRestoreWriters, finalizeRestoreCandidate };
+module.exports = { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo };

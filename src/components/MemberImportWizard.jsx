@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useUI } from "../context/UIContext";
 
 const fields = [
   ["name", "Member name", true], ["phone", "Mobile number", true], ["plan", "Plan", true],
@@ -8,6 +9,7 @@ const fields = [
 const buttonClass = "rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold disabled:opacity-50";
 
 export default function MemberImportWizard({ onClose, onImported }) {
+  const { showConfirm } = useUI();
   const [file, setFile] = useState(null);
   const [mapping, setMapping] = useState({});
   const [preview, setPreview] = useState(null);
@@ -52,6 +54,13 @@ export default function MemberImportWizard({ onClose, onImported }) {
     });
   }
 
+  async function undoImport() {
+    const confirmed = await showConfirm("Undo this import and restart SENOVA? You can undo only while the database is unchanged since the import.");
+    if (confirmed) void perform("restore-backup", { undoImport: result.snapshotName }, () => {
+      setResult({ undone: true });
+    });
+  }
+
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="import-members-title"
@@ -61,10 +70,11 @@ export default function MemberImportWizard({ onClose, onImported }) {
           <button type="button" className={buttonClass} onClick={onClose} disabled={busy}>Close</button>
         </div>
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        {result ? (
+        {result?.undone ? <p role="status">Import undone. SENOVA is restarting.</p> : result ? (
           <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
             <p>{result.imported} members imported. Automatic reminders are off for these members.</p>
             <p className="mt-1 text-xs">Pre-import safety copy {result.snapshotName}</p>
+            <button type="button" className={`${buttonClass} mt-3`} onClick={undoImport} disabled={busy}>Undo last import</button>
           </div>
         ) : (
           <>

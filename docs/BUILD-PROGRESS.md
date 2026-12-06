@@ -24,4 +24,6 @@ Working branch `integration/full-build`. All work is local.
 | A3 | T7, privacy review and milestone gates | `m-A3` | Lint clean. Tests 246 passed, 0 failed. Build 5.70 s. IPC guard check 54 handlers, 33 guarded. [A3 report](reports/A3.md) | A4-T1, preview and commit spreadsheet imports. |
 | A4 | T1, spreadsheet mapping, preview, and transaction | `A4-T1: import validated spreadsheet members` | Lint clean. Tests 249 passed, 0 failed. Build 9.78 s. IPC guard check 57 handlers, 36 guarded. 1,000 XLSX rows previewed, snapshotted and committed in 1.734 s. | A4-T2, restore the pre-import snapshot for undo. |
 
+| A4 | T2, guarded restore of the latest pre-import snapshot | `A4-T2: undo the latest spreadsheet import safely` | Lint clean. Tests 251 passed, 0 failed. Build 7.74 s. IPC guard check 57 handlers, 36 guarded. | A4-T3, gap-free payment receipts and UPI QR. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

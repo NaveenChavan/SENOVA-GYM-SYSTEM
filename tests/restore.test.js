@@ -99,3 +99,52 @@ test("restore rejects a newer database before it can alter the active database o
     check.close();
   }
 });
+
+test("import undo preserves the safety copy and refuses later ledger writes", (t) => {
+  const { db, dir, cleanup } = makeTempDb({ key: fixtureKey });
+  t.after(cleanup);
+  runMigrations(db);
+  const { getLicenseState } = require("../backend/license.js");
+  const { snapshotDatabase } = require("../backend/snapshot.js");
+  const { createImportUndo, assertImportUndo, stageImportUndo } = restoreApi();
+  const today = "2025-05-01";
+  getLicenseState(db, today);
+  const snapshotPath = path.join(dir, "pre-import.db");
+  snapshotDatabase(db, snapshotPath);
+  const imported = insertMember(db, { amountPaid: 100 });
+  recordRegistrationPayment(db, imported, imported.id, today);
+  const undo = createImportUndo(db, snapshotPath);
+
+  getLicenseState(db, today);
+  const restoredPath = stageImportUndo(db, undo, dir);
+  restoreApi().finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey: fixtureKey });
+  assert.notDeepEqual(fs.readFileSync(restoredPath), fs.readFileSync(snapshotPath));
+  const original = new Database(snapshotPath, { readonly: true });
+  try {
+    original.key(fixtureKey);
+    assert.equal(original.prepare("SELECT COUNT(*) FROM members").pluck().get(), 0);
+    assert.equal(original.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 0);
+  } finally {
+    original.close();
+  }
+
+  const later = insertMember(db, { phone: "9876543211", amountPaid: 25 });
+  recordRegistrationPayment(db, later, later.id, today);
+  assert.throws(() => assertImportUndo(db, undo), /changed since the import/i);
+  assert.equal(totalRevenue(db), 125);
+});
+
+test("import undo detects writes from a separate database connection", (t) => {
+  const { db, dir, cleanup } = makeTempDb({ key: fixtureKey });
+  t.after(cleanup);
+  const { createImportUndo, assertImportUndo } = restoreApi();
+  const undo = createImportUndo(db, path.join(dir, "pre-import.db"));
+  const other = new Database(path.join(dir, "gym.db"));
+  try {
+    other.key(fixtureKey);
+    insertMember(other);
+  } finally {
+    other.close();
+  }
+  assert.throws(() => assertImportUndo(db, undo), /changed since the import/i);
+});

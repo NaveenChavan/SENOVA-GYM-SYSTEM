@@ -94,7 +94,9 @@ function getState(db, key) {
 }
 
 function setState(db, key, value) {
-  db.prepare(`INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)`).run(key, value);
+  db.prepare(`INSERT INTO app_state (key, value) VALUES (?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    WHERE app_state.value IS NOT excluded.value`).run(key, value);
 }
 
 /** First run anchors the trial; later runs never move it. */

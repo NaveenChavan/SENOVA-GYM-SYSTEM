@@ -42,7 +42,7 @@ const { eraseMember } = require("./backend/memberPrivacy.js");
 const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
-const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/restore.js");
+const { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
 const { createKeyCustody } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
@@ -110,6 +110,7 @@ let duplicatePhones = [];
 let restoringDatabase = false;
 let erasingMember = false;
 let memberImportSession = null;
+let latestImportUndo = null;
 const roleSession = createRoleSession({
   getDb: () => db,
   onChange(role) {
@@ -989,10 +990,12 @@ ipcMain.handle("commit-member-import", () => {
       return { success: false, error: "Plans changed. Run the preview again." };
     }
     let snapshotPath;
+    const dataVersion = db.pragma("data_version", { simple: true });
     const imported = commitImport(db, preview.rows, {
       today: localDateStr(), snapshot: () => { snapshotPath = snapshotBeforeMigration(db, getDbBackupDir(), "pre-import"); },
     });
     memberImportSession = null;
+    latestImportUndo = createImportUndo(db, snapshotPath, dataVersion);
     broadcastMembersList();
     broadcastTrainersAndMembers();
     return { success: true, imported, snapshotName: path.basename(snapshotPath) };
@@ -1542,16 +1545,23 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
   let paused = false;
   let swapped = false;
   try {
-    const picked = await dialog.showOpenDialog(mainWindow, {
-      title: "Choose a SENOVA backup file",
-      properties: ["openFile"],
-      filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
-    });
-    if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
-    const afterDialog = guardWrite("backup.restore");
-    if (afterDialog) return { success: false, error: afterDialog.error };
-
-    restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
+    const undo = payload?.undoImport ? latestImportUndo : null;
+    if (payload?.undoImport) {
+      if (!undo || payload.undoImport !== path.basename(undo.snapshotPath)) {
+        return { success: false, error: "This import is no longer available to undo." };
+      }
+      restoredPath = stageImportUndo(db, undo, app.getPath("userData"));
+    } else {
+      const picked = await dialog.showOpenDialog(mainWindow, {
+        title: "Choose a SENOVA backup file",
+        properties: ["openFile"],
+        filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
+      });
+      if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
+      const afterDialog = guardWrite("backup.restore");
+      if (afterDialog) return { success: false, error: afterDialog.error };
+      restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
+    }
     paused = true;
     await quiesceRestoreWriters({
       stopReminders: stopExpiryReminderScheduler,
@@ -1561,12 +1571,15 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     });
     const afterPause = guardWrite("backup.restore");
     if (afterPause) return { success: false, error: afterPause.error };
+    if (undo) assertImportUndo(db, undo);
     finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey, actorRole: roleSession.getRole() });
     snapshotBeforeMigration(db, getDbBackupDir(), "pre-restore");
     if (db.pragma("wal_checkpoint(TRUNCATE)")[0]?.busy) throw new Error("The database is busy. Try the restore again.");
+    if (undo) assertImportUndo(db, undo);
     db.close();
     const oldCopy = backup.swapInRestoredDatabase(dbPath, restoredPath);
     swapped = true;
+    latestImportUndo = null;
     logger.info("[Restore] Previous database kept as:", oldCopy);
     setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
     return { success: true, previousCopy: oldCopy };
