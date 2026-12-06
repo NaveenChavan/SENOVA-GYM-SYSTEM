@@ -7,6 +7,9 @@ const { normalizeIndianPhone } = require("../shared/phone.js");
 const { renderMessageTemplate } = require("../shared/messageTemplates.js");
 const { appendAudit } = require("./audit.js");
 const { readOwnerSummaryConfig } = require("./ownerSummaryConfig.js");
+const { isMessageTypeEnabled } = require("../shared/messagePolicy.js");
+const { addDays, daysBetween, isDateStr, localDateStr } = require("../shared/dates.js");
+const { OVERDUE_MAX_DAYS_AFTER_EXPIRY } = require("../shared/reminders.js");
 
 function ensureMessageLogSchema(db) {
   db.exec(`
@@ -51,16 +54,17 @@ function logFailedMessage(db, fields, reason, options) {
   return { id: result.id, status: "failed", error: reason };
 }
 
-function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected, language }) {
+function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected, language, templateEnabled }) {
   if (!Number.isSafeInteger(memberId) || memberId < 1 || !["bill", "reminder", "churn"].includes(type)) {
     throw new Error("Choose a valid member and message type.");
   }
+  const template = type === "reminder" ? "dues_reminder" : type;
+  if (!isMessageTypeEnabled(template, templateEnabled)) throw new Error("This message type is disabled in Settings.");
   return db.transaction(() => {
     const member = db.prepare("SELECT name, phone, plan, amountPaid, amountPending, expiryDate, remindersEnabled FROM members WHERE id = ?").get(memberId);
     if (!member) throw new Error("The member no longer exists.");
     if (member.remindersEnabled !== 1) throw new Error("The member opted out of messages.");
     if (type === "reminder" && !(member.amountPending > 0)) throw new Error("This member has no pending dues.");
-    const template = type === "reminder" ? "dues_reminder" : type;
     const fields = {
       memberId, memberName: member.name, phone: member.phone,
       type: template,
@@ -108,6 +112,18 @@ function recordRecipientBlock(db, item, reason, attempt, actorRole) {
   appendAudit(db, { action: "message.recipientBlocked", entityType: "message", entityId: item.id, reason, actorRole, after: { attempt } });
 }
 
+function messagePolicyError(db, item, getTemplateEnabled, now) {
+  if (!isMessageTypeEnabled(item.type, getTemplateEnabled())) return "This message type is disabled in Settings.";
+  if (!item.type.startsWith("reminder_")) return null;
+  const expiry = db.prepare("SELECT expiryDate FROM members WHERE id = ?").pluck().get(item.memberId);
+  const age = isDateStr(expiry) && addDays(expiry, 0) === expiry ? daysBetween(expiry, localDateStr(now())) : NaN;
+  const isOverdue = item.type.startsWith("reminder_overdue");
+  if (!Number.isFinite(age) || age > OVERDUE_MAX_DAYS_AFTER_EXPIRY || age < (isOverdue ? 1 : -2)) {
+    return "This message is outside the membership reminder window.";
+  }
+  return null;
+}
+
 function checkQueuedRecipient(db, id) {
   const result = db.transaction(() => {
     const current = db.prepare("SELECT * FROM message_log WHERE id = ? AND status = 'queued'").get(id);
@@ -120,17 +136,24 @@ function checkQueuedRecipient(db, id) {
   return result.current;
 }
 
-async function sendMemberMessage(db, item, provider, { canSend = () => true } = {}) {
+async function sendMemberMessage(db, item, provider, {
+  canSend = () => true, getTemplateEnabled = () => ({}), now = () => new Date(),
+} = {}) {
   if (!canSend(item)) return false;
   const checked = checkQueuedRecipient(db, item.id);
+  const error = messagePolicyError(db, checked, getTemplateEnabled, now);
+  if (error) throw new Error(error);
   return provider.send(checked, () => {
     const current = checkQueuedRecipient(db, item.id);
-    return canSend(current) ? current : null;
+    if (!canSend(current)) return null;
+    const currentError = messagePolicyError(db, current, getTemplateEnabled, now);
+    if (currentError) throw new Error(currentError);
+    return current;
   });
 }
 
 /** Retry only messages whose recipient snapshot still matches the member. */
-function retryMessage(db, id, { actorRole, onBlocked } = {}) {
+function retryMessage(db, id, { actorRole, onBlocked, getTemplateEnabled = () => ({}), now = () => new Date() } = {}) {
   if (!Number.isSafeInteger(id) || id < 1) return false;
   const result = db.transaction(() => {
     const item = db.prepare("SELECT * FROM message_log WHERE id = ? AND status = 'failed' AND body IS NOT NULL").get(id);
@@ -142,6 +165,11 @@ function retryMessage(db, id, { actorRole, onBlocked } = {}) {
     if (error) {
       recordRecipientBlock(db, item, error, "retry", actorRole);
       return { queued: false, error };
+    }
+    const policyError = messagePolicyError(db, item, getTemplateEnabled, now);
+    if (policyError) {
+      markFailed(db, id, policyError);
+      return { queued: false, error: policyError };
     }
     db.prepare("UPDATE message_log SET status = 'queued', error = NULL WHERE id = ?").run(id);
     return { queued: true };

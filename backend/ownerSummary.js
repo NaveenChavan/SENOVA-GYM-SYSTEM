@@ -5,6 +5,7 @@ const { enqueueMessage, queuedCount, sentTodayCount, startOfLocalDayISO } = requ
 const { readDailyClosing } = require("./duesReport.js");
 const { totalPending } = require("./ledger.js");
 const { renderMessageTemplate } = require("../shared/messageTemplates.js");
+const { isMessageTypeEnabled } = require("../shared/messagePolicy.js");
 
 function backupStatus(settings) {
   if (settings.autoBackupError) return "failed";
@@ -13,6 +14,7 @@ function backupStatus(settings) {
 }
 
 function enqueueOwnerSummary(db, { now, dailyCap, settings = {} }) {
+  if (!isMessageTypeEnabled("owner_summary", settings.whatsappTemplateEnabled)) return false;
   return db.transaction(() => {
     const config = readOwnerSummaryConfig(db);
     if (!config.enabled || now.getHours() * 60 + now.getMinutes() < clockMinutes(config.at)) return false;

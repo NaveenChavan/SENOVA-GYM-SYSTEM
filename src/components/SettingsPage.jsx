@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
+import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
 import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { phoneCaptureAllowed, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
 const windowElectron = window.electron || null;
+const templateLabels = {
+  bill: "Registration bill", dues_reminder: "Dues reminder", reminder_upcoming: "Expiry approaching",
+  reminder_due: "Expiry date reminder", reminder_overdue: "Overdue reminder", welcome: "Welcome message",
+  churn: "Member check-in", owner_summary: "Owner daily summary",
+};
 
 const SettingsPage = () => {
   // Consume from centralized store
@@ -30,6 +36,9 @@ const SettingsPage = () => {
     whatsappDailyCap: 150,
     whatsappProvider: "whatsapp-web",
     whatsappLanguage: "en",
+    whatsappQuietStart: "21:00",
+    whatsappQuietEnd: "08:00",
+    whatsappTemplateEnabled: {},
     ownerDailySummary: { enabled: false, phone: "", at: "18:00" },
   });
 
@@ -161,6 +170,9 @@ const SettingsPage = () => {
         whatsappDailyCap: Number(settings.whatsappDailyCap) > 0 ? Number(settings.whatsappDailyCap) : 150,
         whatsappProvider: settings.whatsappProvider === "whatsapp-cloud" ? "whatsapp-cloud" : "whatsapp-web",
         whatsappLanguage: ["hi", "kn"].includes(settings.whatsappLanguage) ? settings.whatsappLanguage : "en",
+        whatsappQuietStart: settings.whatsappQuietStart || "21:00",
+        whatsappQuietEnd: settings.whatsappQuietEnd || "08:00",
+        whatsappTemplateEnabled: settings.whatsappTemplateEnabled || {},
         ownerDailySummary: settings.ownerDailySummary || { enabled: false, phone: "", at: "18:00" },
       });
     }
@@ -417,6 +429,30 @@ const SettingsPage = () => {
             />
           </div>
         </div>
+
+        <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <h3 className="text-sm font-semibold">Automatic message quiet hours</h3>
+          <div className="flex flex-wrap gap-3">
+            <label className="text-sm">Start
+              <input type="time" value={gymConfig.whatsappQuietStart}
+                onChange={(event) => setGymConfig({ ...gymConfig, whatsappQuietStart: event.target.value })}
+                className="block rounded-lg border border-slate-200 p-2" />
+            </label>
+            <label className="text-sm">End
+              <input type="time" value={gymConfig.whatsappQuietEnd}
+                onChange={(event) => setGymConfig({ ...gymConfig, whatsappQuietEnd: event.target.value })}
+                className="block rounded-lg border border-slate-200 p-2" />
+            </label>
+          </div>
+          <fieldset className="grid grid-cols-2 gap-2 text-sm">
+            <legend className="mb-2 font-semibold">Message types</legend>
+            {MESSAGE_TEMPLATE_KEYS.map((key) => <label key={key} className="flex items-center gap-2">
+              <input type="checkbox" checked={gymConfig.whatsappTemplateEnabled[key] !== false} onChange={(event) =>
+                setGymConfig({ ...gymConfig, whatsappTemplateEnabled: { ...gymConfig.whatsappTemplateEnabled, [key]: event.target.checked } })} />
+              {templateLabels[key]}
+            </label>)}
+          </fieldset>
+        </section>
 
         <section className="space-y-3 rounded-xl border border-slate-200 p-4">
           <label className="flex items-center gap-2 text-sm font-semibold">

@@ -55,6 +55,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A7 | T1, selectable message providers | `64b59ae` | Lint clean. Tests 300 passed, 0 failed. Build 11.83 s. IPC guard check 68 handlers, 43 guarded. | A7-T2, multilingual template registry. |
 
-| A7 | T2, English, Hindi and Kannada message templates | `A7-T2: add multilingual messaging templates` | Lint clean. Tests 301 passed, 0 failed. Build 10.73 s. IPC guard check 68 handlers, 43 guarded. | A7-T3, template toggles, quiet hours and member opt-out. |
+| A7 | T2, English, Hindi and Kannada message templates | `bb8d9af` | Lint clean. Tests 301 passed, 0 failed. Build 10.73 s. IPC guard check 68 handlers, 43 guarded. | A7-T3, template toggles, quiet hours and member opt-out. |
+
+| A7 | T3, quiet hours, message switches, and opt-out | `A7-T3: enforce current messaging preferences at delivery` | Lint clean. Tests 305 passed, 0 failed. Build 10.54 s. IPC guard check 68 handlers, 43 guarded. | A7-T4, messaging milestone review. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

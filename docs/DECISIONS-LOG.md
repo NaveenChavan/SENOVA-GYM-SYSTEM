@@ -85,3 +85,7 @@ Default to WhatsApp Web. The Cloud API option reports that configuration is pend
 ## 7 December 2026 · A7 message language
 
 Use the Owner’s current language choice for new messages. Default to English and preserve the text of already queued messages. Hindi and Kannada are drafts. The app builds all variants from the same saved member or aggregate data.
+
+## 7 December 2026 · A7 delivery policy
+
+The Owner controls quiet-hour boundaries and message types. Quiet hours hold queued automatic reminders and summaries for a later send. A disabled type cannot be sent or retried until it is enabled. Expiry reminders beyond the 30-day window fail instead of sending. Registration records the member’s WhatsApp preference before billing. The queue rechecks opt-outs, template switches, the cap, and the license immediately before delivery.

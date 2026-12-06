@@ -7,6 +7,7 @@
 const { localDateStr } = require("../shared/dates.js");
 const { selectReminderStage, planReminderBatch } = require("../shared/reminders.js");
 const { renderMessageTemplate, templateForExpiryStage } = require("../shared/messageTemplates.js");
+const { isMessageTypeEnabled } = require("../shared/messagePolicy.js");
 const { enqueueMessage, queuedCount, sentTodayCount } = require("./messageLog.js");
 
 /** Map memberId -> { stage: localDate } for the CURRENT expiry date of each member. */
@@ -54,9 +55,10 @@ function markReminderSent(db, memberId, stage, expiryDate) {
  * Enqueues due reminders, oldest expiry first, never more than the remaining
  * daily capacity (cap - sent today - already queued). Returns the count.
  */
-function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone, language }) {
+function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone, language, templateEnabled }) {
   const slots = dailyCap - sentTodayCount(db) - queuedCount(db);
-  const batch = planReminderBatch(findDueReminders(db, today), slots);
+  const enabled = findDueReminders(db, today).filter(({ stage }) => isMessageTypeEnabled(templateForExpiryStage(stage), templateEnabled));
+  const batch = planReminderBatch(enabled, slots);
   const run = db.transaction(() => {
     for (const { member, stage } of batch) {
       enqueueMessage(db, {

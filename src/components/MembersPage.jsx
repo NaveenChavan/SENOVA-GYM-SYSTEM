@@ -24,6 +24,7 @@ const emptyForm = (plans) => ({
   joinDate: localDateStr(),
   photo: null,
   consentGranted: false,
+  remindersEnabled: 1,
 });
 
 // Valid through join date + the plan's days.
@@ -118,9 +119,9 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
 
         const currentConfig = gymConfigRef.current;
 
-        if (windowElectron) {
+        if (windowElectron && arg.sendBill) {
           windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: arg.id, type: "bill" });
-        }
+        } else showToastRef.current("Member saved.", "success");
 
         setFormData(emptyForm(currentConfig.gymPlans));
         setFaceDescriptor(null);
@@ -493,11 +494,16 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
               </p>
             )}
           </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input type="checkbox" checked={formData.remindersEnabled === 1}
+              onChange={(event) => setFormData((current) => ({ ...current, remindersEnabled: event.target.checked ? 1 : 0 }))} />
+            This member allows WhatsApp messages
+          </label>
           <button
             onClick={handleSave}
             className="w-full bg-blue-600 text-white font-bold text-sm py-4 rounded-xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 transition-all uppercase pt-3.5"
           >
-            SAVE RECORD & DISPATCH WHATSAPP BILL
+            Save member
           </button>
         </div>
       </div>

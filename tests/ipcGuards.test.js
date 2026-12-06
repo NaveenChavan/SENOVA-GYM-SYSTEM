@@ -273,15 +273,18 @@ test("conversion IPC registers the saved enquiry identity and posts its payment 
   const handler = loadHandler(block.code, {
     db, convertEnquiry, guardWrite: () => null, validateMemberInput: require("../backend/validation.js").validateMemberInput,
     ledger: require("../backend/ledger.js"), phoneRules: require("../backend/phoneRules.js"), localDateStr: () => "2026-12-07",
+    isMessageTypeEnabled: require("../shared/messagePolicy.js").isMessageTypeEnabled, readSettingsObject: () => ({}),
     broadcastMembersList() {}, broadcastTrainersAndMembers() {},
   });
   let reply;
   await handler({ reply(_channel, payload) { reply = payload; } }, {
-    enquiryId, name: "Renderer Enquiry", phone: "9000000002", plan: "Monthly", amountPaid: 123,
+    enquiryId, name: "Renderer Enquiry", phone: "9000000002", plan: "Monthly", amountPaid: 123, remindersEnabled: 0,
     joinDate: "2026-12-07", expiryDate: "2027-01-07",
   });
   assert.equal(reply.success, true);
   assert.equal(reply.receipt, 1);
+  assert.equal(reply.sendBill, false);
+  assert.equal(db.prepare("SELECT remindersEnabled FROM members").pluck().get(), 0);
   assert.deepEqual(db.prepare("SELECT name, phone FROM members").get(), { name: "Saved Enquiry", phone: "9000000001" });
   assert.deepEqual(db.prepare("SELECT memberName, amount FROM payments").get(), { memberName: "Saved Enquiry", amount: 123 });
   assert.equal(db.prepare("SELECT convertedMemberId FROM enquiries").pluck().get(), reply.id);

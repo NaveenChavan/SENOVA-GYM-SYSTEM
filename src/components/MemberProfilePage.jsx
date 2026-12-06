@@ -505,7 +505,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                       checked={editForm.remindersEnabled !== 0}
                       onChange={(e) => setEditForm({ ...editForm, remindersEnabled: e.target.checked ? 1 : 0 })}
                     />
-                    Send automatic WhatsApp expiry reminders to this member
+                    This member allows WhatsApp messages
                   </label>
                 </div>
 

@@ -65,6 +65,7 @@ const { readOwnerSummaryConfig, saveOwnerSummaryConfig } = require("./backend/ow
 const { isQuietHours } = require("./shared/quietHours.js");
 const { createWhatsAppWeb, selectMessagingProvider, PROVIDER_IDS, unavailableMessage } = require("./backend/providers/messaging/index.js");
 const { MESSAGE_LANGUAGES } = require("./shared/messageTemplates.js");
+const { isMessageTypeEnabled, validateMessagePreferences } = require("./shared/messagePolicy.js");
 
 let whatsappClient,
   mainWindow,
@@ -786,7 +787,10 @@ ipcMain.on("add-member", (event, rawData) => {
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = checked.value;
-  const { faceDescriptor, joinTime, consentGranted, enquiryId } = rawData;
+  const { faceDescriptor, joinTime, consentGranted, enquiryId, remindersEnabled = 1 } = rawData;
+  if (![0, 1].includes(remindersEnabled)) {
+    return event.reply("add-member-response", { success: false, error: "Choose whether the member allows WhatsApp messages." });
+  }
 
   try {
     // faceDescriptor arrives pre-computed by the renderer at photo-save time
@@ -798,16 +802,17 @@ ipcMain.on("add-member", (event, rawData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
+    const sendBill = remindersEnabled === 1 && isMessageTypeEnabled("bill", readSettingsObject().whatsappTemplateEnabled);
     const register = (details) => {
       const owner = phoneRules.findPhoneOwner(db, details.phone);
       if (owner) {
         throw new Error(owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.`);
       }
-      return ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson },
+      return ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson, remindersEnabled },
         localDateStr(), undefined, { details: true });
     };
     const registered = enquiryId == null ? register(memberData) : convertEnquiry(db, enquiryId, register);
-    event.reply("add-member-response", { success: true, ...registered });
+    event.reply("add-member-response", { success: true, ...registered, sendBill });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
@@ -844,6 +849,9 @@ ipcMain.on("update-member", (event, rawPayload) => {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
   }
   const { id, joinTime, photoChanged, faceDescriptor, remindersEnabled, consentGranted } = rawPayload;
+  if (remindersEnabled != null && ![0, 1].includes(remindersEnabled)) {
+    return event.reply("update-member-response", { success: false, error: "Choose whether the member allows WhatsApp messages." });
+  }
   const { phone } = checked.value;
 
   try {
@@ -1238,6 +1246,9 @@ ipcMain.on("save-settings", (event, settingsData) => {
     const hasProviderChange = Object.hasOwn(settingsData, "whatsappProvider");
     if (hasProviderChange && !PROVIDER_IDS.includes(settingsData.whatsappProvider)) throw new Error("Choose a valid messaging provider.");
     const previousProvider = hasProviderChange ? activeMessagingProvider() : null;
+    if (["whatsappQuietStart", "whatsappQuietEnd", "whatsappTemplateEnabled"].some((key) => Object.hasOwn(settingsData, key))) {
+      validateMessagePreferences(settingsData, readSettingsObject());
+    }
     if (Object.hasOwn(settingsData, "whatsappLanguage") && !MESSAGE_LANGUAGES.includes(settingsData.whatsappLanguage)) {
       throw new Error("Choose a valid message language.");
     }
@@ -1438,8 +1449,10 @@ function readSettingsObject() {
 async function sendQueuedMessage(item) {
   const provider = activeMessagingProvider();
   return messageLog.sendMemberMessage(db, item, provider, {
-    canSend: ({ type }) => !restoringDatabase && !erasingMember
+    getTemplateEnabled: () => readSettingsObject().whatsappTemplateEnabled,
+    canSend: ({ type }) => !restoringDatabase && !erasingMember && !isReadOnly()
       && activeMessagingProvider() === provider
+      && messageLog.sentTodayCount(db) < resolveDailyCap(readSettingsObject().whatsappDailyCap)
       && (!(type === "owner_summary" || type.startsWith("reminder_")) || !areQuietHours()),
   });
 }
@@ -1469,8 +1482,8 @@ ipcMain.on("send-whatsapp-bill", (event, payload) => {
   try {
     // A bill is time-sensitive: when WhatsApp is down, record the failure now
     // (Retry is in the WhatsApp tab) instead of sending it days later.
-    const { gymName, gymPhone, whatsappLanguage: language } = readSettingsObject();
-    const result = messageLog.queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected(), language });
+    const { gymName, gymPhone, whatsappLanguage: language, whatsappTemplateEnabled: templateEnabled } = readSettingsObject();
+    const result = messageLog.queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected(), language, templateEnabled });
     event.reply("send-whatsapp-bill-response", {
       success: result.status === "queued",
       queued: result.status === "queued",
@@ -1506,7 +1519,10 @@ ipcMain.on("retry-whatsapp-message", (event, id) => {
   if (denied) return event.reply("retry-whatsapp-message-response", { success: false, error: denied.error });
   try {
     let reason;
-    const ok = messageLog.retryMessage(db, id, { actorRole: roleSession.getRole(), onBlocked: (error) => { reason = error; } });
+    const ok = messageLog.retryMessage(db, id, {
+      actorRole: roleSession.getRole(), onBlocked: (error) => { reason = error; },
+      getTemplateEnabled: () => readSettingsObject().whatsappTemplateEnabled,
+    });
     event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : reason || "Only failed messages can be retried." });
     notifyMessageLogChanged();
     outboundQueue.kick();
@@ -1536,6 +1552,7 @@ function checkExpiryReminders() {
       gymName: settings.gymName || "Your Gym",
       gymPhone: settings.gymPhone || "",
       language: settings.whatsappLanguage,
+      templateEnabled: settings.whatsappTemplateEnabled,
     });
     if (added > 0) {
       notifyMessageLogChanged();
