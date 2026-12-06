@@ -14,6 +14,19 @@ function analyze(source, guarded = GUARDED_FIXTURE, unguarded = []) {
   return analyzeIpcSource(source, { guarded, unguarded });
 }
 
+function readMainSource() {
+  return fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
+}
+
+function loadHandler(code, context) {
+  const closureEnd = code.indexOf("\n});");
+  assert.ok(closureEnd > 0);
+  let handler;
+  const register = (_channel, callback) => { handler = callback; };
+  vm.runInNewContext(code.slice(0, closureEnd + 4), { ...context, ipcMain: { handle: register, on: register } });
+  return handler;
+}
+
 test("write guard refuses a write in read-only mode and allows it otherwise", () => {
   const blocked = createWriteGuard({ isReadOnly: () => true });
   const denied = blocked("member.add");
@@ -46,7 +59,7 @@ test("read-only permits recovery by Owner and door operations by Staff, while a 
 });
 
 test("real main-process IPC handlers reject Staff for every Owner-only channel", async () => {
-  const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
+  const source = readMainSource();
   const handlers = new Map(splitHandlers(source).map(({ channel, code }) => [channel, code]));
   const guardWrite = createWriteGuard({ getRole: () => "staff", isReadOnly: () => false });
   const ownerChannels = ["delete-member", "correct-collected", "correct-pending", "restore-backup", "create-backup",
@@ -54,16 +67,52 @@ test("real main-process IPC handlers reject Staff for every Owner-only channel",
   for (const channel of ownerChannels) {
     const sourceBlock = handlers.get(channel);
     assert.ok(sourceBlock, channel);
-    const closureEnd = sourceBlock.indexOf("\n});");
-    assert.ok(closureEnd > 0, channel);
-    let handler;
+    const handler = loadHandler(sourceBlock, { guardWrite });
     let reply;
-    const register = (_channel, callback) => { handler = callback; };
-    vm.runInNewContext(sourceBlock.slice(0, closureEnd + 4), { guardWrite, ipcMain: { handle: register, on: register } });
     const response = await handler({ reply(_responseChannel, payload) { reply = payload; } }, {});
     assert.equal((response || reply)?.success, false, channel);
     assert.match((response || reply)?.error, /owner/i, channel);
   }
+});
+
+test("locked member photo and face-data IPC handlers return before reading the database", async () => {
+  const handlers = new Map(splitHandlers(readMainSource()).map(({ channel, code }) => [channel, code]));
+  for (const channel of ["get-member-photo", "get-face-data"]) {
+    const handler = loadHandler(handlers.get(channel), { roleSession: { getRole: () => null }, LOCKED_MESSAGE: "Unlock the app" });
+    const result = await handler({}, 1);
+    assert.equal(result.success, false);
+    assert.match(result.error, /unlock/i);
+    assert.equal(result.photo, undefined);
+    assert.equal(result.data, undefined);
+  }
+});
+
+test("backup rechecks Owner authorization after the file picker changes the active session", async () => {
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "create-backup");
+  let role = "owner";
+  const handler = loadHandler(block.code, {
+    guardWrite: createWriteGuard({ getRole: () => role, isReadOnly: () => false }),
+    backup: { checkPassphrase() {}, createBackupFile() { assert.fail("backup called with the wrong role"); } },
+    async chooseFolder() { role = "staff"; return "/synthetic"; },
+  });
+  const result = await handler({}, { passphrase: "synthetic" });
+  assert.equal(result.success, false);
+  assert.match(result.error, /owner/i);
+});
+
+test("preload role event callbacks receive payloads without Electron event capabilities", () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "preload.js"), "utf8");
+  let api;
+  const callbacks = [];
+  vm.runInNewContext(source, { require: () => ({
+    contextBridge: { exposeInMainWorld: (_name, exposed) => { api = exposed.ipcRenderer; } },
+    ipcRenderer: { on: (_channel, fn) => callbacks.push(fn), once: (_channel, fn) => callbacks.push(fn) },
+  }) });
+  const listener = (event, role) => { assert.deepEqual(Object.keys(event), []); assert.equal(role, "owner"); };
+  api.on("role-change", listener);
+  api.once("role-change", listener);
+  assert.equal(callbacks.length, 2);
+  for (const callback of callbacks) callback({ sender: { sensitive: true } }, "owner");
 });
 
 test("guard classification: every guarded action is named and read-only exceptions still check roles", () => {

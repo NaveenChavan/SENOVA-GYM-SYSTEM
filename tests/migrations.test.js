@@ -384,3 +384,22 @@ test("A1 backfills A0 lifecycle, audits an unknown freeze date once, and protect
   assert.deepEqual(runMigrations(db, { migrations: a1Migrations, snapshot: () => assert.fail("second run must not take a snapshot") }).ran, []);
   assert.equal(db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 1);
 });
+
+test("A2 adds empty credential storage to pre-A0 and A0 databases without changing existing records", (t) => {
+  for (const initialize of [createFd13560Schema, (db) => runMigrations(db, { migrations: [baselineMigration] })]) {
+    const { db, cleanup } = newDb();
+    t.after(cleanup);
+    initialize(db);
+    db.exec("INSERT INTO members (name, phone, amountPaid) VALUES ('Fixture', '9876543210', 50)");
+    const before = db.prepare("SELECT id, name, amountPaid FROM members").all();
+    const previous = currentVersion(db);
+    const list = DEFAULT_MIGRATIONS.filter(({ version }) => version <= 5);
+    let snapshots = 0;
+    const upgraded = runMigrations(db, { migrations: list, snapshot() { snapshots += 1; assert.equal(currentVersion(db), previous); } });
+    assert.equal(upgraded.version, 5);
+    assert.equal(snapshots, 1);
+    assert.deepEqual(db.prepare("SELECT id, name, amountPaid FROM members").all(), before);
+    assert.equal(db.prepare("SELECT COUNT(*) FROM app_users").pluck().get(), 0);
+    assert.deepEqual(runMigrations(db, { migrations: list }).ran, []);
+  }
+});
