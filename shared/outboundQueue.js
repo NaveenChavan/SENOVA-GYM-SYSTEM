@@ -28,13 +28,23 @@ export function createOutboundQueue({
   now = () => Date.now(),
   onChange = () => {},
 }) {
-  let running = false;
+  let worker = null;
+  let paused = false;
+  let wakePace = null;
   let kickedWhileRunning = false;
   let nextAllowedAt = 0;
   let capTimer = null;
 
   const pickGap = () => minGapMs + Math.floor(random() * (maxGapMs - minGapMs + 1));
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const sleep = (ms) => new Promise((resolve) => {
+    function finish() {
+      clearTimeout(timer);
+      wakePace = null;
+      resolve();
+    }
+    const timer = setTimeout(finish, ms);
+    wakePace = finish;
+  });
 
   function scheduleCapRecheck() {
     if (capTimer) return;
@@ -56,7 +66,7 @@ export function createOutboundQueue({
   }
 
   async function loop() {
-    while (isConnected()) {
+    while (!paused && isConnected()) {
       if (store.sentToday() >= getDailyCap()) return scheduleCapRecheck();
       if (!store.nextQueued()) return;
 
@@ -74,15 +84,15 @@ export function createOutboundQueue({
   }
 
   function kick() {
-    if (running) {
+    if (paused) return;
+    if (worker) {
       kickedWhileRunning = true; // new work or a reconnect arrived as the loop was ending
       return;
     }
-    running = true;
-    loop()
+    worker = Promise.resolve().then(loop)
       .catch((err) => console.error("[queue] worker error:", err?.message || err))
       .finally(() => {
-        running = false;
+        worker = null;
         if (kickedWhileRunning) {
           kickedWhileRunning = false;
           kick();
@@ -90,5 +100,19 @@ export function createOutboundQueue({
       });
   }
 
-  return { kick };
+  async function pause() {
+    paused = true;
+    kickedWhileRunning = false;
+    clearTimeout(capTimer);
+    capTimer = null;
+    wakePace?.();
+    await worker;
+  }
+
+  function resume() {
+    paused = false;
+    kick();
+  }
+
+  return { kick, pause, resume };
 }

@@ -1,0 +1,76 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const Database = require("better-sqlite3-multiple-ciphers");
+const { makeTempDb, insertMember } = require("./helpers.js");
+const { baselineMigration, runMigrations } = require("../backend/migrations/index.js");
+const { recordRegistrationPayment, totalRevenue } = require("../backend/ledger.js");
+
+const fixtureKey = Buffer.alloc(32, 19);
+const restoreApi = () => require("../backend/restore.js");
+
+test("background writers stop before closing the database even when an interval is due", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const calls = [];
+  const reminders = setInterval(() => calls.push("reminder fired"), 20);
+  const backup = setInterval(() => calls.push("backup fired"), 20);
+  await restoreApi().quiesceRestoreWriters({
+    stopReminders() { calls.push("stop reminders"); clearInterval(reminders); },
+    stopAutoBackup() { calls.push("stop auto-backup"); clearInterval(backup); },
+    async pauseOutbound() { calls.push("pause queue"); await Promise.resolve(); t.mock.timers.tick(100); calls.push("queue drained"); },
+    async stopWhatsApp() { calls.push("stop WhatsApp"); },
+  });
+  calls.push("close database");
+  assert.deepEqual(calls, ["stop reminders", "stop auto-backup", "pause queue", "stop WhatsApp", "queue drained", "close database"]);
+});
+
+test("restore prepares an older encrypted candidate without changing current state and replaces its license with local state", (t) => {
+  const source = makeTempDb({ key: fixtureKey });
+  const candidate = makeTempDb({ key: fixtureKey });
+  t.after(source.cleanup);
+  t.after(candidate.cleanup);
+  runMigrations(source.db);
+  runMigrations(candidate.db, { migrations: [baselineMigration] });
+  const restoredMember = insertMember(candidate.db, { amountPaid: 775 });
+  recordRegistrationPayment(candidate.db, restoredMember, restoredMember.id, "2025-01-01");
+  source.db.prepare("INSERT INTO app_state VALUES ('license', ?), ('trialStart', ?), ('lastSeen', ?)")
+    .run("local-fixture-license", "2025-02-03", "2025-03-04");
+  candidate.db.prepare("INSERT INTO app_state VALUES ('license', ?), ('lastSeen', ?), ('other', ?)")
+    .run("source-fixture-license", "2025-01-01", "keep");
+  const restoredPath = path.join(candidate.dir, "gym.db");
+  candidate.db.close();
+  restoreApi().finalizeRestoreCandidate({ liveDb: source.db, restoredPath, databaseKey: fixtureKey });
+  const reopened = new Database(restoredPath, { readonly: true });
+  reopened.key(fixtureKey);
+  try {
+    const state = Object.fromEntries(reopened.prepare("SELECT * FROM app_state").all().map(({ key, value }) => [key, value]));
+    assert.deepEqual(state, { license: "local-fixture-license", trialStart: "2025-02-03", lastSeen: "2025-03-04", other: "keep" });
+    assert.equal(totalRevenue(reopened), 775);
+    assert.equal(reopened.prepare("SELECT action FROM audit_log WHERE action = 'backup.restore'").pluck().get(), "backup.restore");
+    assert.equal(source.db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 0);
+  } finally {
+    reopened.close();
+  }
+});
+
+test("a failed swap preserves the live database and refuses to overwrite previous safety copies", (t) => {
+  const { db, dir, cleanup } = makeTempDb({ key: fixtureKey });
+  t.after(cleanup);
+  const { swapInRestoredDatabase } = require("../backend/backup.js");
+  const livePath = path.join(dir, "gym.db");
+  insertMember(db, { name: "Fixture" });
+  db.close();
+  const backupPath = `${livePath}.bak-synthetic`;
+  fs.writeFileSync(backupPath, "prior copy");
+  assert.throws(() => swapInRestoredDatabase(livePath, path.join(dir, "missing.db"), "synthetic"), /exists/i);
+  assert.equal(fs.readFileSync(backupPath, "utf8"), "prior copy");
+  assert.throws(() => swapInRestoredDatabase(livePath, path.join(dir, "missing.db"), "new"));
+  const reopened = new Database(livePath, { readonly: true });
+  try {
+    reopened.key(fixtureKey);
+    assert.equal(reopened.prepare("SELECT name FROM members").pluck().get(), "Fixture");
+  } finally {
+    reopened.close();
+  }
+});

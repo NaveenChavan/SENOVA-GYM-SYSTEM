@@ -37,6 +37,7 @@ const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
 const memberRecords = require("./backend/members.js");
 const backup = require("./backend/backup.js");
+const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
 const { createKeyCustody } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
@@ -99,6 +100,7 @@ if (!gotSingleInstanceLock) {
 let db;
 let databaseKey;
 let duplicatePhones = [];
+let restoringDatabase = false;
 
 async function initializeDatabase() {
   const opened = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
@@ -289,6 +291,7 @@ function waitForConnectivity() {
  * Core WhatsApp initializer with watchdog timer and full event registration.
  */
 function initWhatsApp(retryCount = 0) {
+  if (restoringDatabase) return;
   // Clear any previous watchdog
   if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
 
@@ -353,6 +356,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("ready", () => {
+    if (restoringDatabase) return;
     logger.info("[WhatsApp] ✓ Connected and ready.");
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = null;
@@ -429,7 +433,9 @@ function initWhatsApp(retryCount = 0) {
   }, WA_WATCHDOG_MS);
 
   // ─── Launch initialize (catch handles immediate throw errors) ──
-  whatsappClient.initialize().catch((err) => {
+  const initializingClient = whatsappClient;
+  initializingClient.initialize().catch((err) => {
+    if (whatsappClient !== initializingClient || restoringDatabase) return;
     logger.error(`[WhatsApp] Initialize threw (attempt ${attemptLabel}):`, err?.message || err);
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     whatsappClient = null;
@@ -594,8 +600,7 @@ app.whenReady().then(async () => {
   }
 
   warnAboutLegacyData({ currentHadGymDb });
-  runAutoBackupIfDue();
-  setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
+  startAutoBackupScheduler();
 
   mainWindow.webContents.on("did-finish-load", async () => {
     logger.info("[Startup] BrowserWindow fully loaded.");
@@ -1232,12 +1237,29 @@ function startExpiryReminderScheduler() {
   expiryReminderTimer = setInterval(checkExpiryReminders, EXPIRY_REMINDER_INTERVAL_MS);
 }
 
+function stopExpiryReminderScheduler() {
+  clearInterval(expiryReminderTimer);
+  expiryReminderTimer = null;
+}
+
 // ========================================================
 // BACKUP & RESTORE (see backend/backup.js for why a plain copy is not enough)
 // ========================================================
 const AUTO_BACKUP_PREFIX = "senova-auto";
 const AUTO_BACKUP_KEEP = 7;
 const AUTO_BACKUP_CHECK_MS = 3 * 60 * 60 * 1000;
+let autoBackupTimer = null;
+
+function startAutoBackupScheduler() {
+  if (autoBackupTimer) return;
+  runAutoBackupIfDue();
+  autoBackupTimer = setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
+}
+
+function stopAutoBackupScheduler() {
+  clearInterval(autoBackupTimer);
+  autoBackupTimer = null;
+}
 
 function setSetting(key, value) {
   db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`).run(key, JSON.stringify(value));
@@ -1303,11 +1325,27 @@ ipcMain.handle("create-backup", async (_event, payload) => {
   }
 });
 
-// Restore is deliberately NOT guarded: an expired license must never stop a gym
-// from recovering its own data. FOLLOW-UP (A8): once cloud license/session rows
-// live in the database, restore must preserve or re-apply those rows.
+async function stopWhatsAppForRestore() {
+  clearTimeout(waWatchdog);
+  waWatchdog = null;
+  const client = whatsappClient;
+  whatsappClient = null;
+  whatsappStatus = "DISCONNECTED";
+  latestQrToken = null;
+  if (client) {
+    client.removeAllListeners();
+    await client.destroy();
+  }
+}
+
+// An expired license must still allow recovery. A2 adds the Owner role gate.
 ipcMain.handle("restore-backup", async (_event, payload) => {
+  if (restoringDatabase) return { success: false, error: "A restore is already in progress." };
+  restoringDatabase = true;
+  const dbPath = path.join(app.getPath("userData"), "gym.db");
   let restoredPath;
+  let paused = false;
+  let swapped = false;
   try {
     const picked = await dialog.showOpenDialog(mainWindow, {
       title: "Choose a SENOVA backup file",
@@ -1316,19 +1354,46 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     });
     if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
 
-    // Validate and re-key first: the live database is not touched until this succeeds.
     restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
-
-    const dbPath = path.join(app.getPath("userData"), "gym.db");
-    db.pragma("wal_checkpoint(TRUNCATE)");
+    paused = true;
+    await quiesceRestoreWriters({
+      stopReminders: stopExpiryReminderScheduler,
+      stopAutoBackup: stopAutoBackupScheduler,
+      pauseOutbound: outboundQueue.pause,
+      stopWhatsApp: stopWhatsAppForRestore,
+    });
+    finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey });
+    snapshotBeforeMigration(db, getDbBackupDir(), "pre-restore");
+    if (db.pragma("wal_checkpoint(TRUNCATE)")[0]?.busy) throw new Error("The database is busy. Try the restore again.");
     db.close();
     const oldCopy = backup.swapInRestoredDatabase(dbPath, restoredPath);
+    swapped = true;
     logger.info("[Restore] Previous database kept as:", oldCopy);
     setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
     return { success: true, previousCopy: oldCopy };
   } catch (err) {
-    if (restoredPath) fs.rmSync(restoredPath, { force: true });
+    if (!db.open) {
+      try {
+        const reopened = openEncryptedDatabase(dbPath, { backupDir: getDbBackupDir() });
+        ({ db, key: databaseKey } = reopened);
+      } catch (reopenError) {
+        showDatabaseStartupError(reopenError);
+        app.exit(1);
+      }
+    }
     return { success: false, error: err?.message || "Restore failed." };
+  } finally {
+    if (restoredPath && !swapped) {
+      try { fs.rmSync(restoredPath, { force: true }); } catch (err) { logger.warn("[Restore] Could not remove the staged database:", err.message); }
+    }
+    if (!swapped) {
+      restoringDatabase = false;
+      if (paused && db.open) {
+        outboundQueue.resume();
+        startAutoBackupScheduler();
+        initWhatsApp();
+      }
+    }
   }
 });
 

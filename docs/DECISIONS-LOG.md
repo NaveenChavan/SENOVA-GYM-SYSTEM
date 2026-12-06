@@ -15,3 +15,7 @@ Create the audit table at version 002, backfill lifecycle fields at version 003,
 ## 6 December 2026 · A1 deletion audit
 
 Record the member ID, lifecycle, settings, and financial before-state. Omit directly identifying fields, notes, photos, and descriptors from the append-only audit so it does not retain redundant personal information after member erasure.
+
+## 6 December 2026 · A1 restore staging
+
+Migrate and verify a disposable restore candidate before swapping it into the live path. Keep the original backup unchanged and preserve the local license, trial start, and clock guard. Write the restore audit into the candidate so a failed swap leaves the live audit unchanged.

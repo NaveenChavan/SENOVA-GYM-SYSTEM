@@ -85,25 +85,30 @@ function prepareRestore(srcFile, passphrase, machineKey, workDir) {
 }
 
 /**
- * Puts `restoredPath` in place of dbPath. The old database (and its WAL/SHM
- * sidecars, which would corrupt the new file if left behind) is renamed with
- * a .bak-<stamp> suffix, never deleted. Returns the path of the old copy.
+ * Puts `restoredPath` in place of dbPath after the caller checkpoints and closes
+ * the live database. Keep a copy and retire any sidecars before one atomic rename.
  */
 function swapInRestoredDatabase(dbPath, restoredPath, stamp = timestampForFilename()) {
   const backupPath = `${dbPath}.bak-${stamp}`;
+  const suffixes = ["-wal", "-shm"];
+  if (["", ...suffixes].some((suffix) => fs.existsSync(backupPath + suffix))) {
+    throw new Error("A previous restore safety copy already exists. Retry in a moment.");
+  }
   const moved = [];
   const move = (from, to) => {
     fs.renameSync(from, to);
     moved.push([from, to]);
   };
+  fs.copyFileSync(dbPath, backupPath, fs.constants.COPYFILE_EXCL);
   try {
-    for (const suffix of ["", "-wal", "-shm"]) {
+    for (const suffix of suffixes) {
       if (fs.existsSync(dbPath + suffix)) move(dbPath + suffix, `${backupPath}${suffix}`);
     }
     fs.renameSync(restoredPath, dbPath);
   } catch (err) {
     // Put everything back so a failed swap never leaves the owner without a database.
     for (const [from, to] of moved.reverse()) fs.renameSync(to, from);
+    fs.rmSync(backupPath, { force: true });
     throw err;
   }
   return backupPath;

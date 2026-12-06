@@ -1,0 +1,44 @@
+const fs = require("node:fs");
+const Database = require("better-sqlite3-multiple-ciphers");
+const { appendAudit } = require("./audit.js");
+const { runMigrations } = require("./migrations/index.js");
+const { snapshotDatabase } = require("./snapshot.js");
+
+const LOCAL_LICENSE_KEYS = ["license", "trialStart", "lastSeen"];
+
+async function quiesceRestoreWriters({ stopReminders, stopAutoBackup, pauseOutbound, stopWhatsApp }) {
+  stopReminders();
+  stopAutoBackup();
+  const results = await Promise.allSettled([pauseOutbound(), stopWhatsApp()]);
+  const failure = results.find(({ status }) => status === "rejected");
+  if (failure) throw failure.reason;
+}
+
+/** Finish a disposable, re-keyed candidate before committing it to the live path. */
+function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole }) {
+  const priorState = liveDb.prepare("SELECT value FROM app_state WHERE key = ?").pluck();
+  const candidate = new Database(restoredPath, { fileMustExist: true });
+  const priorSchema = `${restoredPath}.pre-migration`;
+  try {
+    candidate.key(databaseKey);
+    if (candidate.pragma("integrity_check", { simple: true }) !== "ok") throw new Error("The selected backup failed its database integrity check.");
+    runMigrations(candidate, { snapshot: () => snapshotDatabase(candidate, priorSchema) });
+    candidate.transaction(() => {
+      const remove = candidate.prepare("DELETE FROM app_state WHERE key = ?");
+      const put = candidate.prepare("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)");
+      for (const key of LOCAL_LICENSE_KEYS) {
+        const value = priorState.get(key);
+        if (value === undefined) remove.run(key);
+        else put.run(key, value);
+      }
+      appendAudit(candidate, { action: "backup.restore", entityType: "backup", actorRole });
+    })();
+    const checkpoint = candidate.pragma("wal_checkpoint(TRUNCATE)")[0];
+    if (checkpoint?.busy) throw new Error("The restored database could not be checkpointed.");
+  } finally {
+    candidate.close();
+    fs.rmSync(priorSchema, { force: true });
+  }
+}
+
+module.exports = { quiesceRestoreWriters, finalizeRestoreCandidate };

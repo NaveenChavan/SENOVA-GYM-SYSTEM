@@ -132,3 +132,16 @@ test("kick while running does not start a second worker (one at a time)", async 
   await flush();
   assert.equal(state.sent.length, 1);
 });
+
+test("pausing for restore cancels a pacing wait and blocks later kicks until resumed", async () => {
+  const { state, queue } = setup({ count: 3 });
+  queue.kick();
+  await flush();
+  await queue.pause();
+  queue.kick();
+  await advance(MAX_GAP_MS * 2);
+  assert.equal(state.sent.length, 1);
+  queue.resume();
+  await flush();
+  assert.equal(state.sent.length, 2);
+});
