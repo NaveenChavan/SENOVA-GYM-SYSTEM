@@ -80,3 +80,20 @@ test("a summary already being looked up remains queued when quiet hours begin", 
   assert.equal(messageLog.nextQueued(db).id, item.id);
   assert.deepEqual(messageLog.recentMessages(db, 10, { includeOwner: false }), []);
 });
+
+test("Staff cannot retry an Owner summary and no delivery occurs after the Owner disables it", async (t) => {
+  const { enqueueOwnerSummary } = require("../backend/ownerSummary.js");
+  const { saveOwnerSummaryConfig } = require("../backend/ownerSummaryConfig.js");
+  const db = setup(t);
+  saveOwnerSummaryConfig(db, storedConfig);
+  enqueueOwnerSummary(db, { now: date(7, 18), dailyCap: 2 });
+  const item = messageLog.nextQueued(db);
+  messageLog.markFailed(db, item.id, "Fixture failure");
+  assert.equal(messageLog.retryMessage(db, item.id, { actorRole: "staff" }), false);
+  assert.equal(messageLog.nextQueued(db), undefined);
+  assert.equal(messageLog.retryMessage(db, item.id, { actorRole: "owner" }), true);
+  saveOwnerSummaryConfig(db, { ...storedConfig, enabled: false });
+  await assert.rejects(messageLog.sendMemberMessage(db, item, {
+    getNumberId() { assert.fail("resolved a disabled recipient"); },
+  }), /summaries are off/i);
+});

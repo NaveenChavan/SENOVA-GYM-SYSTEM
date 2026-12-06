@@ -1828,10 +1828,15 @@ ipcMain.handle("export-member-data", async (_event, payload) => {
     if (canceled || !filePath) return { success: false, canceled: true };
     const afterDialog = guardWrite("member.export");
     if (afterDialog) return { success: false, error: afterDialog.error };
+    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
     const data = readMemberExport(db, memberId);
     const content = format === "json" ? JSON.stringify(data, null, 2) : await renderPdf(memberExportHtml(data));
     const beforeWrite = guardWrite("member.export");
     if (beforeWrite) return { success: false, error: beforeWrite.error };
+    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+    if (!db.prepare("SELECT id FROM members WHERE id = ?").get(memberId)) {
+      return { success: false, error: "Member not found." };
+    }
     writeDocumentExport(filePath, content, app.getPath("userData"));
     return { success: true };
   } catch (err) {

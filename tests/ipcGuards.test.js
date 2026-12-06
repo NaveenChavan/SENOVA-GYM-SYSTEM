@@ -259,3 +259,56 @@ test("billing IPC takes recipient and amounts only from the saved member", async
   assert.match(queued.body, /470/);
   assert.doesNotMatch(queued.body, /1500|Other Gym/);
 });
+
+test("conversion IPC registers the saved enquiry identity and posts its payment atomically", async (t) => {
+  const { makeTempDb } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { saveEnquiry, convertEnquiry } = require("../backend/enquiries.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const enquiryId = saveEnquiry(db, { name: "Saved Enquiry", phone: "9000000001" });
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "add-member");
+  const handler = loadHandler(block.code, {
+    db, convertEnquiry, guardWrite: () => null, validateMemberInput: require("../backend/validation.js").validateMemberInput,
+    ledger: require("../backend/ledger.js"), phoneRules: require("../backend/phoneRules.js"), localDateStr: () => "2026-12-07",
+    broadcastMembersList() {}, broadcastTrainersAndMembers() {},
+  });
+  let reply;
+  await handler({ reply(_channel, payload) { reply = payload; } }, {
+    enquiryId, name: "Renderer Enquiry", phone: "9000000002", plan: "Monthly", amountPaid: 123,
+    joinDate: "2026-12-07", expiryDate: "2027-01-07",
+  });
+  assert.equal(reply.success, true);
+  assert.equal(reply.receipt, 1);
+  assert.deepEqual(db.prepare("SELECT name, phone FROM members").get(), { name: "Saved Enquiry", phone: "9000000001" });
+  assert.deepEqual(db.prepare("SELECT memberName, amount FROM payments").get(), { memberName: "Saved Enquiry", amount: 123 });
+  assert.equal(db.prepare("SELECT convertedMemberId FROM enquiries").pluck().get(), reply.id);
+});
+
+test("member PDFs cannot be saved after the selected record is erased during rendering", async (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { eraseMember } = require("../backend/memberPrivacy.js");
+  const { recordMeasurement, readMemberProgress, progressCardHtml } = require("../backend/memberProgress.js");
+  const { readMemberExport, memberExportHtml } = require("../backend/memberExport.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const handlers = new Map(splitHandlers(readMainSource()).map(({ channel, code }) => [channel, code]));
+  for (const channel of ["export-member-data", "save-progress-card"]) {
+    const member = insertMember(db);
+    recordMeasurement(db, { memberId: member.id, takenOn: "2026-12-07", weightKg: 80 }, "2026-12-07");
+    const handler = loadHandler(handlers.get(channel), {
+      db, guardWrite: () => null, restoringDatabase: false, erasingMember: false, mainWindow: {},
+      readMemberProgress, progressCardHtml, readMemberExport, memberExportHtml,
+      dialog: { showSaveDialog: async () => ({ filePath: "fixture.pdf" }) },
+      app: { getPath: () => "fixture" },
+      async renderPdf() { eraseMember(db, member.id, "owner"); return Buffer.from("fixture"); },
+      writeDocumentExport() { assert.fail("wrote a member PDF after erasure"); },
+    });
+    const result = await handler({}, { memberId: member.id, format: "pdf", month: "2026-12" });
+    assert.equal(result.success, false, channel);
+    assert.match(result.error, /member not found/i, channel);
+  }
+});

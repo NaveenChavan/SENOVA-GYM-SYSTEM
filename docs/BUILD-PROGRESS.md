@@ -41,6 +41,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A5 | T3, enquiries and transactional conversion | `c5e82e5` | Lint clean. Tests 280 passed, 0 failed. Build 9.91 s. IPC guard check 61 handlers, 38 guarded. | A5-T4, progress measurements and monthly card. |
 
-| A5 | T4, progress measurements and monthly PDF | `A5-T4: record member progress and export monthly cards` | Lint clean. Tests 282 passed, 0 failed. Build 11.53 s. IPC guard check 64 handlers, 40 guarded. | A5-T5, retention milestone review. |
+| A5 | T4, progress measurements and monthly PDF | `ebf5d7e` | Lint clean. Tests 282 passed, 0 failed. Build 11.53 s. IPC guard check 64 handlers, 40 guarded. | A5-T5, retention milestone review. |
+
+| A5 | T5, retention milestone review | `m-A5` | Lint clean. Tests 285 passed, 0 failed. Build 10.26 s. IPC guard check 64 handlers, 40 guarded. [A5 report](reports/A5.md) | A6-T1, liveness challenge and attendance gating. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
