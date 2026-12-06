@@ -3,6 +3,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
+import { normalizeUpiVpa } from "../../shared/upi.js";
 const windowElectron = window.electron || null;
 
 const SettingsPage = () => {
@@ -20,6 +21,7 @@ const SettingsPage = () => {
     gymName: "",
     gymPhone: "",
     trainerName: "",
+    upiVpa: "",
     gymPlans: DEFAULT_PLANS,
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
@@ -144,6 +146,7 @@ const SettingsPage = () => {
     if (settings && settings.gymName) {
       setGymConfig({
         ...settings,
+        upiVpa: settings.upiVpa || "",
         gymPlans: normalizePlans(settings.gymPlans),
         personalPlans: settings.personalPlans || ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
         faceMatchThreshold: Number.isFinite(Number(settings.faceMatchThreshold)) && Number(settings.faceMatchThreshold) > 0
@@ -173,8 +176,10 @@ const SettingsPage = () => {
       showToast(planError, "error");
       return;
     }
+    const upiVpa = normalizeUpiVpa(gymConfig.upiVpa);
+    if (upiVpa === null) return showToast("Enter a UPI address such as gym@bank, or leave it blank.", "error");
     if (windowElectron) {
-      windowElectron.ipcRenderer.send("save-settings", { ...gymConfig, gymPlans: plans });
+      windowElectron.ipcRenderer.send("save-settings", { ...gymConfig, gymPlans: plans, upiVpa });
       windowElectron.ipcRenderer.once(
         "save-settings-response",
         (_event, arg) => {
@@ -260,6 +265,12 @@ const SettingsPage = () => {
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="text-xs text-slate-500 font-bold">
+            Gym UPI address
+            <input type="text" placeholder="gym@bank" maxLength={128} value={gymConfig.upiVpa}
+              onChange={(event) => setGymConfig({ ...gymConfig, upiVpa: event.target.value })}
+              className="mt-1.5 w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+          </label>
           <div>
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">
               Gym Master Branding Name

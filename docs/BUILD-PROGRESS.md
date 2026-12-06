@@ -18,6 +18,7 @@ Working branch `integration/full-build`. All work is local.
 | A3 | T1, normalized search and validation | `ca2acd3` | Lint clean. Tests 231 passed, 0 failed. Build 5.75 s. IPC guard check 52 handlers, 31 guarded. | A3-T2, collect photo and face-data consent. |
 | A3 | T2, capture consent and privacy drafts | `d02c771` | Lint clean. Tests 233 passed, 0 failed. Build 5.80 s. IPC guard check 52 handlers, 31 guarded. | A3-T3, member data export. |
 | A3 | T3, Owner-only JSON and PDF member export | `69da816` | Lint clean. Tests 235 passed, 0 failed. Build 5.88 s. IPC guard check 53 handlers, 32 guarded. | A3-T4, audited member erasure. |
-| A3 | T4, transactional erasure | `A3-T4: erase member data and anonymize history` | Lint clean. Tests 237 passed, 0 failed. Build 5.57 s. IPC guard check 54 handlers, 33 guarded. | A3-T5, validate and save the gym UPI address. |
+| A3 | T4, transactional erasure | `b886d0a` | Lint clean. Tests 237 passed, 0 failed. Build 5.57 s. IPC guard check 54 handlers, 33 guarded. | A3-T5, validate and save the gym UPI address. |
+| A3 | T5, UPI address setting | `A3-T5: validate the gym UPI address` | Lint clean. Tests 238 passed, 0 failed. Build 5.50 s. IPC guard check 54 handlers, 33 guarded. | A3-T6, apply D-31 phone capture hardening. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. Implement D-32 in A1-T0 before the ledger migrations. Implement D-31 in A3-T6 after Owner and Staff role enforcement.

@@ -44,6 +44,7 @@ const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/r
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
 const { createKeyCustody } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
+const { normalizeUpiVpa } = require("./shared/upi.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
@@ -1055,13 +1056,17 @@ ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
   if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
+    const hasUpiAddress = Object.hasOwn(settingsData, "upiVpa");
+    const upiVpa = hasUpiAddress ? normalizeUpiVpa(settingsData.upiVpa) : null;
+    if (hasUpiAddress && upiVpa === null) throw new Error("Enter a UPI address such as gym@bank, or leave it blank.");
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
-    for (const key of Object.keys(settingsData)) {
-      // Internal flags are owned by the main process; the renderer re-sends
-      // every setting it loaded, so silently skip these instead of failing.
-      if (PROTECTED_SETTING_KEYS.has(key) || key.startsWith(LEGACY_WARNING_KEY_PREFIX)) continue;
-      stmt.run(key, JSON.stringify(settingsData[key]));
-    }
+    db.transaction(() => {
+      for (const key of Object.keys(settingsData)) {
+        // The renderer may resubmit settings that belong to the main process.
+        if (PROTECTED_SETTING_KEYS.has(key) || key.startsWith(LEGACY_WARNING_KEY_PREFIX)) continue;
+        stmt.run(key, JSON.stringify(key === "upiVpa" ? upiVpa : settingsData[key]));
+      }
+    })();
     event.reply("save-settings-response", { success: true });
   } catch (err) {
     event.reply("save-settings-response", { success: false, error: err.message });
