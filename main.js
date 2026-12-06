@@ -42,6 +42,7 @@ const { eraseMember } = require("./backend/memberPrivacy.js");
 const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
 const { readReceipt, receiptHtml } = require("./backend/receipts.js");
 const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
+const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo } = require("./backend/restore.js");
@@ -1696,7 +1697,7 @@ ipcMain.handle("save-payment-receipt", async (_event, no) => {
     if (restoringDatabase || receipt.memberName !== readReceipt(db, no)?.memberName) {
       return { success: false, error: "The receipt changed. Open it again to save the current version." };
     }
-    fs.writeFileSync(filePath, content);
+    writeDocumentExport(filePath, content, app.getPath("userData"));
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message || "Could not save the receipt." };
@@ -1723,7 +1724,7 @@ ipcMain.handle("export-member-data", async (_event, payload) => {
     const content = format === "json" ? JSON.stringify(data, null, 2) : await renderPdf(memberExportHtml(data));
     const beforeWrite = guardWrite("member.export");
     if (beforeWrite) return { success: false, error: beforeWrite.error };
-    fs.writeFileSync(filePath, content);
+    writeDocumentExport(filePath, content, app.getPath("userData"));
     return { success: true };
   } catch (err) {
     return { success: false, error: err.message || "Could not export member data." };
@@ -1772,7 +1773,7 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
     const pdfBuffer = await renderPdf(htmlContent);
     const beforeWrite = guardWrite("report.exportPdf");
     if (beforeWrite) return event.reply("export-report-pdf-response", { success: false, error: beforeWrite.error });
-    fs.writeFileSync(result.filePath, pdfBuffer);
+    writeDocumentExport(result.filePath, pdfBuffer, app.getPath("userData"));
     event.reply("export-report-pdf-response", { success: true, filePath: result.filePath });
   } catch (err) {
     event.reply("export-report-pdf-response", { success: false, error: err.message });
@@ -1931,7 +1932,7 @@ ipcMain.on("export-report-csv", async (event, payload) => {
     };
     const csvLines = [headers.map(escapeCsv).join(",")];
     rows.forEach((row) => { csvLines.push(row.map(escapeCsv).join(",")); });
-    fs.writeFileSync(result.filePath, "\uFEFF" + csvLines.join("\n"), "utf8");
+    writeDocumentExport(result.filePath, "\uFEFF" + csvLines.join("\n"), app.getPath("userData"));
     event.reply("export-report-csv-response", { success: true, filePath: result.filePath });
   } catch (err) {
     event.reply("export-report-csv-response", { success: false, error: err.message });

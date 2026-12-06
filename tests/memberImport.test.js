@@ -69,3 +69,15 @@ test("1,000 XLSX rows preview, snapshot, and commit within ten seconds", async (
   assert.ok(elapsed < 10_000);
   assert.equal(db.prepare("SELECT COUNT(*) FROM members WHERE remindersEnabled = 0").pluck().get(), 1000);
 });
+
+test("a failed pre-import snapshot leaves member records and the ledger untouched", (t) => {
+  const { db } = fixture(t);
+  const preview = previewImport(db, [{ number: 2, cells: ["Fixture", "9000000011", "Monthly", "2025-01-01", "100"] }], columns, plans);
+  assert.equal(preview.valid.length, 1);
+  assert.throws(() => commitImport(db, preview.valid, {
+    today: "2025-01-01", snapshot() { throw new Error("Fixture disk unavailable"); },
+  }), /fixture disk unavailable/i);
+  for (const table of ["members", "payments", "receipts"]) {
+    assert.equal(db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get(), 0);
+  }
+});

@@ -206,3 +206,30 @@ test("send checks the member again after async recipient resolution", async (t) 
   };
   await assert.rejects(messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client), /opted out/i);
 });
+
+test("D-33 migration preserves prior queue history but requires a fresh verified bill before delivery", async (t) => {
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  const { DEFAULT_MIGRATIONS } = require("../backend/migrations/index.js");
+  runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6) });
+  const member = insertMember(db, { phone: "9000000010" });
+  db.prepare("INSERT INTO message_log (memberId, phone, body, type, status, createdAt) VALUES (?, ?, ?, 'bill', 'queued', ?)").run(
+    member.id, "919000000010", "Old fixture text", "2026-12-07T08:00:00.000Z",
+  );
+  let snapshots = 0;
+  assert.equal(runMigrations(db, { snapshot() { snapshots += 1; } }).version, 7);
+  assert.equal(snapshots, 1);
+  const old = messageLog.nextQueued(db);
+  assert.equal(old.recipientVerified, 0);
+  assert.equal(old.body, "Old fixture text");
+  const calls = [];
+  const client = { async getNumberId() { return undefined; }, async sendMessage(id, body) { calls.push([id, body]); } };
+  await assert.rejects(messageLog.sendMemberMessage(db, old, client), /before recipient checks/i);
+  assert.deepEqual(calls, []);
+  messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", issuedOn: "07/12/2026", connected: true });
+  await messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "919000000010@c.us");
+  assert.match(calls[0][1], /MEMBERSHIP INVOICE/);
+  assert.deepEqual(runMigrations(db).ran, []);
+});

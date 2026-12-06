@@ -94,3 +94,20 @@ test("simultaneous dues payments from separate SQLite connections receive consec
   assert.equal(totalRevenue(db), 100);
   assert.equal(db.prepare("SELECT amountPending FROM members WHERE id = ?").pluck().get(member.id), 50);
 });
+
+test("a failed renewal receipt preserves the previous cycle and outstanding dues", (t) => {
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db, { amountPending: 300 });
+  const query = db.prepare("SELECT plan, expiryDate, cycleStart, amountPaid, amountPending FROM members WHERE id = ?");
+  const before = query.get(member.id);
+  db.exec("CREATE TRIGGER fixture_receipt_error AFTER INSERT ON receipts BEGIN SELECT RAISE(ABORT, 'fixture receipt error'); END");
+  const renewal = { ...form, id: member.id, startDate: today, plan: "Annual", amountPaid: 120 };
+  assert.throws(() => renewMember(db, renewal, today), /fixture receipt error/);
+  assert.deepEqual(query.get(member.id), before);
+  assert.equal(totalRevenue(db), 0);
+  db.exec("DROP TRIGGER fixture_receipt_error");
+  assert.equal(renewMember(db, renewal, today, { details: true }).receipt, 1);
+  assert.equal(query.get(member.id).amountPending, 600);
+});
