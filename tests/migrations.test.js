@@ -4,6 +4,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const Database = require("better-sqlite3-multiple-ciphers");
+const { migrateMembersToLedger, totalRevenue } = require("../backend/ledger.js");
+const { snapshotDatabase } = require("../backend/snapshot.js");
 
 const { applyAllSchemas } = require("../backend/initSchema.js");
 const {
@@ -21,6 +23,7 @@ function newDb() {
   db.pragma("journal_mode = WAL");
   return {
     db,
+    dir,
     cleanup() {
       try { db.close(); } catch { /* already closed */ }
       fs.rmSync(dir, { recursive: true, force: true });
@@ -95,7 +98,7 @@ test("fresh database: baseline runs in one step and sets user_version", () => {
   try {
     assert.equal(currentVersion(db), 0);
     const snapshots = [];
-    const result = runMigrations(db, { snapshot: () => snapshots.push(1) });
+    const result = runMigrations(db, { migrations: [baselineMigration], snapshot: () => snapshots.push(1) });
 
     assert.deepEqual(result.ran, [{ version: 1, name: "baseline" }]);
     assert.equal(result.version, 1);
@@ -140,7 +143,7 @@ test("legacy database built by ensureAllSchemas keeps its rows and is stamped to
     assert.equal(currentVersion(db), 0);
 
     const snapshots = [];
-    const result = runMigrations(db, { snapshot: () => snapshots.push(1) });
+    const result = runMigrations(db, { migrations: [baselineMigration], snapshot: () => snapshots.push(1) });
 
     assert.equal(snapshots.length, 1, "existing DB must be snapshotted once");
     assert.deepEqual(result.ran, [{ version: 1, name: "baseline" }]);
@@ -149,7 +152,7 @@ test("legacy database built by ensureAllSchemas keeps its rows and is stamped to
     assert.equal(db.prepare(`SELECT COUNT(*) AS c FROM payments`).get().c, 1);
 
     // A later start must not snapshot or migrate again.
-    const again = runMigrations(db, { snapshot: () => snapshots.push(1) });
+    const again = runMigrations(db, { migrations: [baselineMigration], snapshot: () => snapshots.push(1) });
     assert.deepEqual(again.ran, []);
     assert.equal(snapshots.length, 1);
   } finally {
@@ -161,7 +164,7 @@ test("schema parity: migration-built and legacy-built databases have identical t
   const migrated = newDb();
   const legacy = newDb();
   try {
-    runMigrations(migrated.db);
+    runMigrations(migrated.db, { migrations: [baselineMigration] });
     applyAllSchemas(legacy.db);
 
     assert.deepEqual(tableNames(migrated.db), tableNames(legacy.db));
@@ -195,8 +198,8 @@ test("fd13560-era database (missing tables AND columns) migrates to the fresh sc
     assert.ok(!old.db.pragma(`table_info(members)`).some((c) => c.name === "remindersEnabled"));
 
     const snapshots = [];
-    const result = runMigrations(old.db, { snapshot: () => snapshots.push(1) });
-    runMigrations(fresh.db);
+    const result = runMigrations(old.db, { migrations: [baselineMigration], snapshot: () => snapshots.push(1) });
+    runMigrations(fresh.db, { migrations: [baselineMigration] });
 
     assert.equal(snapshots.length, 1, "existing DB must be snapshotted exactly once");
     assert.deepEqual(result.ran, [{ version: 1, name: "baseline" }]);
@@ -301,8 +304,81 @@ test("baseline is idempotent when applied to a legacy database directly", () => 
     db.exec(`ALTER TABLE members ADD COLUMN extra_col TEXT`);
     baselineMigration.up(db);
     assert.ok(db.pragma(`table_info(members)`).some((c) => c.name === "extra_col"), "must not drop existing columns");
-    assert.equal(pendingMigrations(db).length, 1, "still unversioned until the runner stamps it");
+    assert.equal(pendingMigrations(db, [baselineMigration]).length, 1, "still unversioned until the runner stamps it");
   } finally {
     cleanup();
   }
+});
+
+const migrationTime = new Date(2025, 4, 20, 12);
+const migrationDay = "2025-05-20";
+
+test("A1 fresh schema installs lifecycle columns and an empty append-only audit", (t) => {
+  const { db, cleanup } = newDb();
+  t.after(cleanup);
+  const result = runMigrations(db, { now: migrationTime });
+  assert.equal(result.version, 4);
+  for (const column of ["memberSince", "cycleStart", "frozenOn", "consentAt", "consentVersion"]) {
+    assert.ok(db.pragma("table_info(members)").some(({ name }) => name === column));
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 0);
+  assert.equal(totalRevenue(db), 0);
+});
+
+test("A1 upgrades fd13560 members and attendance and the first ledger entry preserves historical revenue", (t) => {
+  const { db, dir, cleanup } = newDb();
+  t.after(cleanup);
+  createFd13560Schema(db);
+  db.exec(`INSERT INTO members (name, phone, amountPaid, amountPending, joinDate) VALUES ('Fixture', '9876543210', 1200, 200, '2025-01-12');
+    INSERT INTO attendance (memberId, memberName, phone, checkInTime, date) VALUES (1, 'Fixture', '9876543210', '09:45', '2025-01-12');`);
+  const historicalRevenue = db.prepare("SELECT SUM(amountPaid) FROM members").pluck().get();
+  const snapshotPath = path.join(dir, "before-a1.db");
+  const result = runMigrations(db, { now: migrationTime, snapshot: () => snapshotDatabase(db, snapshotPath) });
+  assert.equal(result.version, 4);
+  const before = new Database(snapshotPath, { readonly: true });
+  try {
+    assert.equal(currentVersion(before), 0);
+    assert.equal(db.prepare("SELECT COUNT(*) FROM attendance").pluck().get(), before.prepare("SELECT COUNT(*) FROM attendance").pluck().get());
+    assert.equal(db.prepare("SELECT COUNT(*) FROM members").pluck().get(), before.prepare("SELECT COUNT(*) FROM members").pluck().get());
+  } finally {
+    before.close();
+  }
+  assert.equal(migrateMembersToLedger(db, migrationDay).inserted, 1);
+  assert.equal(totalRevenue(db), historicalRevenue);
+  assert.deepEqual(db.prepare("SELECT memberSince, cycleStart FROM members").get(), { memberSince: "2025-01-12", cycleStart: "2025-01-12" });
+  assert.deepEqual(runMigrations(db).ran, []);
+});
+
+test("A1 backfills A0 lifecycle, audits an unknown freeze date once, and protects money and audit history", (t) => {
+  const { db, dir, cleanup } = newDb();
+  t.after(cleanup);
+  runMigrations(db, { migrations: [baselineMigration] });
+  db.exec(`INSERT INTO members (name, phone, amountPaid, amountPending, joinDate, status) VALUES
+    ('A', '9876543210', 200, 50, '2025-03-01', 'Frozen'), ('B', '9876543211', 0, 0, NULL, 'Active');
+    INSERT INTO attendance (memberId, memberName, phone, checkInTime, date) VALUES (1, 'A', '9876543210', '09:45', '2025-01-12');
+    INSERT INTO payments (memberId, memberName, amount, type, paidOn, createdAt) VALUES
+    (1, 'A', 800, 'registration', '2025-01-01', '2025-01-01T00:00:00.000Z'),
+    (1, 'A', 200, 'renewal', '2025-03-01', '2025-03-01T00:00:00.000Z');`);
+  const oldRevenue = totalRevenue(db);
+  const counts = ["members", "payments", "attendance"].map((table) => db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get());
+  const flag = path.join(dir, "a0-before.db");
+  const result = runMigrations(db, { now: migrationTime, snapshot: () => snapshotDatabase(db, flag) });
+  assert.ok(fs.existsSync(flag));
+  assert.equal(result.version, 4);
+  assert.equal(totalRevenue(db), oldRevenue);
+  assert.deepEqual(["members", "payments", "attendance"].map((table) => db.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get()), counts);
+  assert.deepEqual(db.prepare("SELECT memberSince, cycleStart, frozenOn FROM members ORDER BY id").all(), [
+    { memberSince: "2025-01-01", cycleStart: "2025-03-01", frozenOn: migrationDay },
+    { memberSince: null, cycleStart: null, frozenOn: null },
+  ]);
+  assert.deepEqual(db.prepare("SELECT action, actorRole, beforeJson, afterJson FROM audit_log").get(), {
+    action: "freeze.backfill", actorRole: "unassigned", beforeJson: '{"frozenOn":null}', afterJson: `{"frozenOn":"${migrationDay}"}`,
+  });
+  for (const table of ["payments", "audit_log"]) {
+    assert.throws(() => db.exec(`UPDATE ${table} SET id = id`), /append-only/);
+    assert.throws(() => db.exec(`DELETE FROM ${table}`), /append-only/);
+    assert.throws(() => db.exec(`INSERT OR REPLACE INTO ${table} SELECT * FROM ${table}`), /append-only/);
+  }
+  assert.deepEqual(runMigrations(db, { snapshot: () => assert.fail("second run must not take a snapshot") }).ran, []);
+  assert.equal(db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 1);
 });

@@ -147,31 +147,33 @@ tests/  scripts/  docs/ARCHITECTURE.md (this file)  .github/workflows/
 ## 6. Local data model (new/changed items only; existing tables stay)
 
 ```sql
--- 002 audit_log (append-only, D-03)
+-- 002 audit_log (protected by 004, D-03)
 CREATE TABLE audit_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   at TEXT NOT NULL,                -- ISO UTC
-  actorRole TEXT NOT NULL,         -- 'owner' | 'staff' | 'system'
+  actorRole TEXT NOT NULL,         -- 'unassigned' in A1; real roles from A2
   action TEXT NOT NULL,            -- 'payment.adjust' | 'member.delete' | 'backup.restore' | ...
   entityType TEXT, entityId TEXT,
   beforeJson TEXT, afterJson TEXT, reason TEXT
 );
-CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT,'audit_log is append-only'); END;
-CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT,'audit_log is append-only'); END;
 
--- 003 payments become tamper-proof; type gains 'adjustment'
-CREATE TRIGGER pay_no_update BEFORE UPDATE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
-CREATE TRIGGER pay_no_delete BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
--- NOTE: member "erase" (D-28) anonymises memberName via a dedicated migration-safe path that
--- drops/recreates the trigger inside a transaction; never via UPDATE from app code.
-
--- 004 member lifecycle
+-- 003 member lifecycle and audited freeze backfill
 ALTER TABLE members ADD COLUMN memberSince TEXT;      -- original join date, never overwritten
 ALTER TABLE members ADD COLUMN cycleStart TEXT;       -- start of current paid cycle
 ALTER TABLE members ADD COLUMN frozenOn TEXT;         -- date freeze began (NULL when active)
 ALTER TABLE members ADD COLUMN consentAt TEXT;
 ALTER TABLE members ADD COLUMN consentVersion TEXT;
 -- backfill: memberSince = MIN(payments.paidOn, joinDate); cycleStart = joinDate (current behaviour)
+-- Earlier renewals overwrote joinDate, so memberSince is best-effort. Missing dates stay null.
+-- Frozen members with an unknown freeze date use the migration date, with a freeze.backfill audit row.
+
+-- 004 protect audit_log and payments after the backfills. Protect row IDs against OR REPLACE too.
+CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABORT,'audit_log is append-only'); END;
+CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT,'audit_log is append-only'); END;
+CREATE TRIGGER pay_no_update BEFORE UPDATE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
+CREATE TRIGGER pay_no_delete BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
+-- NOTE: member "erase" (D-28) anonymises memberName via a dedicated migration-safe path that
+-- drops/recreates the trigger inside a transaction; never via UPDATE from app code.
 
 -- 005 users / roles (D-07)
 CREATE TABLE app_users (role TEXT PRIMARY KEY, pinHash TEXT NOT NULL, salt TEXT NOT NULL, updatedAt TEXT NOT NULL);

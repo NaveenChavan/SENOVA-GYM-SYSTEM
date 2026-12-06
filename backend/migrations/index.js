@@ -15,8 +15,11 @@
  * Never edit a migration that has shipped; add the next numbered file.
  */
 const baseline = require("./001_baseline.js");
+const auditLog = require("./002_audit_log.js");
+const memberLifecycle = require("./003_member_lifecycle.js");
+const appendOnlyHistory = require("./004_append_only_history.js");
 
-const DEFAULT_MIGRATIONS = [baseline];
+const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory];
 
 /** Result of SQLite's `PRAGMA user_version` (0 for an unversioned/legacy DB). */
 function currentVersion(db) {
@@ -68,7 +71,7 @@ function pendingMigrations(db, list = DEFAULT_MIGRATIONS) {
  * `snapshot` (optional) is called once before the first migration, only when
  * something is actually pending. If it throws, nothing is migrated.
  */
-function runMigrations(db, { migrations = DEFAULT_MIGRATIONS, snapshot } = {}) {
+function runMigrations(db, { migrations = DEFAULT_MIGRATIONS, snapshot, now = new Date() } = {}) {
   const ordered = validateMigrations(migrations);
   const current = currentVersion(db);
   if (current > ordered.length) {
@@ -85,7 +88,7 @@ function runMigrations(db, { migrations = DEFAULT_MIGRATIONS, snapshot } = {}) {
 
   for (const migration of pending) {
     db.transaction(() => {
-      migration.up(db);
+      migration.up(db, { now });
       db.pragma(`user_version = ${migration.version}`);
     })();
   }
