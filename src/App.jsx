@@ -42,7 +42,12 @@ function App() {
 
   // Until the gym details are saved (first run), show the setup wizard instead of the dashboard
   if (!isInitialized) {
-    return <UIProvider><OnboardingWizard onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} /></UIProvider>;
+    return (
+      <UIProvider>
+        <DataWarningsBanner />
+        <OnboardingWizard onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} />
+      </UIProvider>
+    );
   }
 
   return (

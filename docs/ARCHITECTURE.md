@@ -55,7 +55,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 │    ├─ providers/ MessagingProvider: whatsapp-web (v1) | whatsapp-cloud     │
 │    ├─ cloud/     ONLY place that talks to the internet:                    │
 │    │             auth(Google) · license · backup · updater · telemetry     │
-│    └─ SQLCipher DB (gym.db, key in OS credential store)                    │
+│    └─ SQLCipher DB (gym.db, OS credential store, D-32 fallback)            │
 └─────────────────────────────────────┬──────────────────────────────────────┘
                                       │ HTTPS, JSON, /v1  (optional, opt-in features)
 ┌─────────────────────────────────────▼──────────────────────────────────────┐
@@ -108,6 +108,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 | **D-28** | Privacy: registration records consent (`consentAt`, `consentVersion`) for photo/face data; owner can export a member's data and erase it (photo + descriptor + row; ledger rows are kept with the name anonymised on erase). | India's DPDP Act obligations (owner to confirm wording with a lawyer). | Collecting face data without notice/consent. |
 | **D-29** | Performance budget: smooth with 2,000 members, 200k attendance rows, 100k payments. Indexes: `attendance(date)`, `attendance(memberId,date)`, `payments(paidOn)`, `payments(memberId)`, `members(expiryDate)`, unique `members(phone)`. Lists never ship photos. | Gyms grow. | Full-table scans in hot paths. |
 | **D-30** | Quiet hours: no automatic WhatsApp between 21:00 and 08:00 (configurable). Max 3 overdue reminders per cycle, none after 30 days overdue. Pacing 20–45 s. | Ban risk and member annoyance. | Bursty sending. |
+| **D-32** | Database key custody is decided after Electron is ready. New packaged databases require OS-backed `safeStorage`. Development builds and compatible existing databases may use the legacy fallback with a persistent warning and `app_state.keyMode = 'fallback'`. When protected storage becomes available, upgrade a fallback database to a random key using a snapshot, verify that it reopens, and restore the snapshot on failure. | Protect stored data while preserving access to existing installations. A reproducible fallback key does not provide reliable at-rest protection. | Creating a new packaged database without OS-backed key storage, leaving the key unverified after an upgrade, or claiming that fallback mode protects stored data. |
 
 ---
 

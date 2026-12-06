@@ -37,7 +37,7 @@ const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
 const backup = require("./backend/backup.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
-const { getOrCreateKey } = require("./crypto.js");
+const { createKeyCustody } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
@@ -79,9 +79,8 @@ if (!gotSingleInstanceLock) {
   });
 }
 
-// DATABASE INITIALIZATION — gym.db is now a whole-file SQLCipher-encrypted
-// database (see db.js): every byte on disk, not just individual columns, is
-// unreadable without the key. openEncryptedDatabase() transparently migrates
+// DATABASE INITIALIZATION — gym.db uses whole-file SQLCipher. Effective
+// protection depends on the OS credential store (D-32). The opener migrates
 // an existing plaintext gym.db from before this change, in place, on first
 // open. better-sqlite3-multiple-ciphers is fully synchronous — every query
 // below returns/throws directly, there is no (err, rows) => {} callback.
@@ -97,13 +96,16 @@ if (!gotSingleInstanceLock) {
 // the renderer has loaded, i.e. always after app.whenReady() has resolved,
 // so the closures below are safe despite `db` being assigned later.
 let db;
+let databaseKey;
 let duplicatePhones = [];
 
 async function initializeDatabase() {
-  db = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
+  const opened = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
     backupDir: path.join(app.getPath("userData"), "backups"),
+    keyCustody: createKeyCustody({ app, safeStorage, warn: (message) => logger.warn("[db]", message) }),
   });
-  logger.info("Connected to the encrypted local SQLite database.");
+  ({ db, key: databaseKey } = opened);
+  logger.info("Connected to the local SQLite database.");
 
   // Rule: an existing database is snapshotted BEFORE any schema change or data
   // migration. The snapshot uses VACUUM INTO, not db.backup(): see
@@ -127,6 +129,10 @@ async function initializeDatabase() {
     );
   }
 
+  db.prepare(`INSERT INTO app_state (key, value) VALUES ('keyMode', ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE app_state.value IS NOT excluded.value`)
+    .run(opened.mode === "os" ? "os" : "fallback");
+
   license.ensureTrialStart(db, localDateStr());
   const migration = ledger.migrateMembersToLedger(db, localDateStr());
   if (migration.ran) logger.info(`[db] Payment ledger migrated: ${migration.inserted} row(s).`);
@@ -142,8 +148,12 @@ function getDbBackupDir() {
 
 /** Plain-language startup failure: data is untouched, tell the owner where backups are. */
 function showDatabaseStartupError(err) {
-  const backupDir = getDbBackupDir();
   logger.error("[db] Startup failed:", err);
+  if (err?.code === "KEY_STORAGE_UNAVAILABLE") {
+    dialog.showErrorBox("SENOVA Gym could not start", err.message);
+    return;
+  }
+  const backupDir = getDbBackupDir();
   dialog.showErrorBox(
     "SENOVA Gym could not open its database",
     `Your data has not been deleted.\n\nReason: ${err?.message || err}\n\n` +
@@ -679,10 +689,11 @@ ipcMain.handle("get-face-data", (_event, options) => {
   }
 });
 
-// Data problems the owner should fix (currently: duplicate phone numbers).
+// Data problems the owner should fix.
 ipcMain.handle("get-data-warnings", () => {
   try {
-    return { success: true, data: { duplicatePhones: phoneRules.findDuplicates(db) } };
+    const keyMode = db.prepare("SELECT value FROM app_state WHERE key = 'keyMode'").pluck().get();
+    return { success: true, data: { duplicatePhones: phoneRules.findDuplicates(db), weakerDatabaseProtection: keyMode === "fallback" } };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -1304,7 +1315,7 @@ function runAutoBackupIfDue({ force = false } = {}) {
     if (!passphrase) throw new Error("The backup passphrase could not be read. Turn automatic backup off and on again.");
 
     const file = path.join(settings.autoBackupFolder, backup.backupFileName(AUTO_BACKUP_PREFIX));
-    backup.createBackupFile(db, file, passphrase, getBackupWorkDir(), getOrCreateKey());
+    backup.createBackupFile(db, file, passphrase, getBackupWorkDir(), databaseKey);
     backup.pruneBackups(settings.autoBackupFolder, AUTO_BACKUP_PREFIX, AUTO_BACKUP_KEEP);
     setSetting("autoBackupLast", today);
     setSetting("autoBackupError", "");
@@ -1328,7 +1339,7 @@ ipcMain.handle("create-backup", async (_event, payload) => {
     const folder = await chooseFolder("Choose a folder for the backup file");
     if (!folder) return { success: false, canceled: true };
     const file = path.join(folder, backup.backupFileName());
-    backup.createBackupFile(db, file, payload.passphrase, getBackupWorkDir(), getOrCreateKey());
+    backup.createBackupFile(db, file, payload.passphrase, getBackupWorkDir(), databaseKey);
     return { success: true, filePath: file };
   } catch (err) {
     return { success: false, error: err?.message || "Backup failed." };
@@ -1349,7 +1360,7 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
 
     // Validate and re-key first: the live database is not touched until this succeeds.
-    restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), getOrCreateKey(), app.getPath("userData"));
+    restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
 
     const dbPath = path.join(app.getPath("userData"), "gym.db");
     db.pragma("wal_checkpoint(TRUNCATE)");

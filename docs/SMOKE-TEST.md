@@ -3,7 +3,7 @@
 Use a fresh Windows 10/11 VM with no Node, no dev tools. Tick each line and write down what you saw. Second VM (or second Windows user) is needed for step 9.
 
 1. [ ] Copy the installer over. Note any SmartScreen / Smart App Control prompt (see `docs/PACKAGING.md`).
-2. [ ] Install. App starts; no error dialog.
+2. [ ] Install and start from a normal Windows user account with working OS credential storage. On a disposable profile without credential storage, verify that packaged startup shows the key-storage message and leaves both `gym.db` and `enc.key` absent.
 3. [ ] Onboarding: enter gym details, choose "Start 30-Day Free Trial". Dashboard opens. Settings > License shows about 30 days left.
 4. [ ] Add a member with a camera photo (USB webcam, and once through the mobile QR). Bill toast says "queued" or "not sent: WhatsApp disconnected" (not a false success).
 5. [ ] Attendance > Face Scan: models load, the member is recognised, attendance is marked. Phone-number check-in works too. A member whose expiry is today is still allowed in.

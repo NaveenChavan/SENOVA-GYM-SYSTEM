@@ -75,7 +75,7 @@ integration for sending welcome bills and payment reminders.
 | UI | React 19 + Vite 8 |
 | Styling | Tailwind CSS |
 | State | Zustand (`src/store/gymStore.js`) |
-| Database | SQLite, encrypted at rest (`better-sqlite3-multiple-ciphers` / SQLCipher) |
+| Database | SQLite with SQLCipher. At-rest protection depends on the OS credential store. |
 | QR generation | `qrcode.react` (`QRCodeSVG`) |
 | Face recognition | `@vladmandic/face-api` (TensorFlow.js), vendored in `public/vendor/`, models in `public/models` |
 | Messaging | `whatsapp-web.js` |
@@ -175,15 +175,12 @@ The SQLite database lives in Electron's per-user data directory
 C:\Users\<you>\AppData\Roaming\<app-name>\gym.db
 ```
 
-`gym.db` is encrypted at rest using SQLCipher (via
-`better-sqlite3-multiple-ciphers`) — the entire file, not just individual
-columns, is unreadable without the app's encryption key. The key itself is a
-random 32-byte value generated once per install and protected using
-Electron's `safeStorage` (OS credential store — DPAPI on Windows, Keychain
-on macOS, libsecret/kwallet on Linux); the protected key is stored alongside
-the database as `enc.key`. An existing plaintext `gym.db` from before this
-encryption was added is migrated in place automatically, once, the first
-time the app opens it. See [Security and data notes](#security-and-data-notes).
+`gym.db` uses whole-file SQLCipher. At-rest protection depends on a random key
+protected by the OS credential store through Electron `safeStorage`. The
+protected key is stored alongside the database as `enc.key`. Development and
+compatible older databases may run with a reproducible fallback key, which
+provides no reliable at-rest protection. The app shows a warning in fallback
+mode. See [Security and data notes](#security-and-data-notes).
 
 Tables: `members`, `trainers`, `attendance`, `settings`, `reminder_log`, `payments`, `message_log`, `app_state` (and `auth_session`, no longer used).
 
@@ -337,8 +334,8 @@ disconnected") instead of silently dropped.
 
 ### Backup and restore
 
-`gym.db` is encrypted with a key tied to this PC's Windows account, so copying
-the file to another PC does not work. Use **Settings > Backup & Restore**:
+To move databases between PCs or Windows accounts, use **Settings > Backup & Restore**.
+The database normally uses a key protected by the original OS credential store.
 
 - **Create Backup Now** saves a file protected by a passphrase you choose.
   **Keep the passphrase: there is no reset.**
@@ -382,16 +379,13 @@ repository.
 
 ## Security and data notes
 
-- **The local database is encrypted at rest.** `gym.db` is a whole-file
-  SQLCipher-encrypted database (via `better-sqlite3-multiple-ciphers`) — not
-  just individual sensitive columns. Without the encryption key, the file is
-  not a valid SQLite database at all: no table names, no schema, no data are
-  visible in a generic SQLite viewer or text editor. The key is a random
-  32-byte value, generated once per install, and protected by Electron's
-  `safeStorage` (the OS's own credential store), stored as `enc.key`
-  alongside `gym.db`. Copying `gym.db` alone to another machine yields an
-  unreadable file without also having that machine's OS credential store
-  unlock the same `enc.key`.
+- **At-rest protection depends on the OS credential store.** New packaged
+  installations require protected key storage. The app can open compatible
+  existing fallback databases and development databases with a persistent
+  warning. The fallback key is reproducible without OS credentials and offers
+  no reliable protection for stored data. When OS key storage becomes
+  available, the app attempts a snapshot-backed upgrade and verifies the new
+  key before continuing.
 - The mobile capture server is only running while the camera window is open,
   and every capture session uses a random session ID plus a random single-use
   token embedded in the QR. Uploads with a missing, wrong, or expired token are

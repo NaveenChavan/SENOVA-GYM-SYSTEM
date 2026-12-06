@@ -8,8 +8,8 @@
  * module instead encrypts the entire file: without the key, the file is not
  * a valid SQLite database at all (no schema, no table names, nothing).
  *
- * KEY: sourced from crypto.js's getOrCreateKey(), which is itself backed by
- * Electron's safeStorage (OS credential store) — see crypto.js's module doc.
+ * KEY: crypto.js uses the OS credential store where available. D-32 permits
+ * the legacy fallback in development and for compatible existing databases.
  *
  * MIGRATION: gym.db from before this change is plaintext. On first load
  * after this update, this module detects that (a database opened without a
@@ -28,37 +28,147 @@
  */
 const Database = require("better-sqlite3-multiple-ciphers");
 const fs = require("fs");
-const { getOrCreateKey } = require("./crypto.js");
-const { snapshotBeforeMigration } = require("./backend/snapshot.js");
+const path = require("node:path");
+const { createKeyCustody, KeyStorageUnavailableError } = require("./crypto.js");
+const { snapshotBeforeMigration, snapshotDatabase } = require("./backend/snapshot.js");
 
 /**
  * Opens (and if necessary, one-time-encrypts) the database file at dbPath.
- * Returns a ready-to-use better-sqlite3 Database instance with the cipher
- * key already applied.
+ * Returns the verified handle and its active key for the existing backup flow.
  */
-function openEncryptedDatabase(dbPath, { backupDir } = {}) {
-  const keyBuffer = getOrCreateKey();
-  const fileExisted = fs.existsSync(dbPath);
+function openEncryptedDatabase(dbPath, { backupDir, keyCustody = createKeyCustody() } = {}) {
+  const hasDb = fs.existsSync(dbPath);
+  const decision = keyCustody.decide(hasDb);
+  if (decision.mode === "blocked") throw new KeyStorageUnavailableError();
 
-  if (fileExisted && isPlaintextDatabase(dbPath)) {
+  const plaintext = hasDb && isPlaintextDatabase(dbPath);
+  let key;
+  if (decision.mode === "os") {
+    if (hasDb && !plaintext) {
+      key = probeKey(dbPath, keyCustody.readOsKey);
+      if (!key) {
+        key = probeKey(dbPath, keyCustody.readStagedKey);
+        if (key) keyCustody.commitStagedKey();
+      }
+      if (!key) {
+        const fallback = probeKey(dbPath, keyCustody.fallbackKey);
+        if (!fallback) throw new Error("Could not unlock the local database key. Use the original OS account or contact support.");
+        return upgradeFallbackDatabase(dbPath, fallback, keyCustody);
+      }
+    } else {
+      key = keyCustody.readOsKey();
+      if (!key) {
+        const staged = keyCustody.stageOsKey();
+        key = keyCustody.readStagedKey();
+        if (!key?.equals(staged)) throw new Error("Could not verify the protected database key.");
+        keyCustody.commitStagedKey();
+      }
+    }
+  } else {
+    key = keyCustody.fallbackKey();
+    if (hasDb && !plaintext && !probeKey(dbPath, () => key)) {
+      key = keyCustody.canReadLegacyKey && probeKey(dbPath, keyCustody.readOsKey);
+      if (!key) throw new Error("Could not unlock the local database key. Sign in to the original OS account and contact support if the app still cannot open.");
+    }
+    keyCustody.warnFallback();
+  }
+
+  if (plaintext) {
     console.log("[db] Existing plaintext gym.db detected — encrypting in place (one-time)...");
-    if (backupDir) backupPlaintextDatabase(dbPath, keyBuffer, backupDir);
-    encryptExistingDatabase(dbPath, keyBuffer);
+    if (backupDir) backupPlaintextDatabase(dbPath, key, backupDir);
+    encryptExistingDatabase(dbPath, key);
     console.log("[db] Encryption complete.");
   }
 
-  const db = new Database(dbPath);
-  db.key(keyBuffer);
+  return { db: openVerified(dbPath, key), key, ...decision };
+}
 
-  // Prove the key actually works (and that this is a real cipher DB, not a
-  // silently-unencrypted fallback) by touching the schema — an invalid key
-  // against an encrypted file throws here, not later on first real query.
-  db.pragma("schema_version");
+function openVerified(dbPath, key, { readonly = false, configure = true } = {}) {
+  const db = new Database(dbPath, { readonly });
+  try {
+    db.key(key);
+    db.pragma("schema_version");
+    if (!readonly && configure) {
+      db.pragma("journal_mode = WAL");
+      db.pragma("foreign_keys = ON");
+    }
+    return db;
+  } catch (err) {
+    db.close();
+    throw err;
+  }
+}
 
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
+function probeKey(dbPath, readKey) {
+  try {
+    const key = readKey();
+    if (!key) return null;
+    openVerified(dbPath, key, { readonly: true }).close();
+    return key;
+  } catch {
+    return null;
+  }
+}
 
-  return db;
+/** Rekey a copy first. A fallback snapshot and the staged OS key protect the swap. */
+function upgradeFallbackDatabase(dbPath, fallback, custody) {
+  let workDir;
+  let snapshot;
+  let reopened;
+  let protectedKey;
+  let published = false;
+  let keepRecoveryFiles = false;
+  try {
+    workDir = fs.mkdtempSync(path.join(path.dirname(dbPath), ".key-upgrade-"));
+    const source = openVerified(dbPath, fallback, { configure: false });
+    try {
+      snapshot = snapshotDatabase(source, path.join(workDir, "snapshot.db"));
+      if (source.pragma("journal_mode = DELETE", { simple: true }) !== "delete") {
+        throw new Error("Could not close the database journal for the key upgrade.");
+      }
+    } finally {
+      source.close();
+    }
+
+    const copyPath = path.join(workDir, "rekeyed.db");
+    fs.copyFileSync(snapshot, copyPath);
+    const newKey = custody.stageOsKey();
+    const copy = openVerified(copyPath, fallback, { configure: false });
+    try {
+      copy.rekey(newKey);
+    } finally {
+      copy.close();
+    }
+    openVerified(copyPath, newKey, { readonly: true }).close();
+
+    // Same filesystem and the old WAL has been checkpointed. After a process
+    // interruption the next launch can still open the new file with .pending.
+    fs.renameSync(copyPath, dbPath);
+    published = true;
+    protectedKey = custody.readStagedKey();
+    if (!protectedKey || !protectedKey.equals(newKey)) throw new Error("Could not verify the protected database key.");
+    reopened = openVerified(dbPath, protectedKey);
+    custody.commitStagedKey();
+  } catch {
+    reopened?.close();
+    if (published) {
+      try {
+        fs.renameSync(snapshot, dbPath);
+      } catch (rollbackError) {
+        keepRecoveryFiles = true;
+        throw new Error(`Could not restore the pre-upgrade snapshot in ${workDir}. Contact support before replacing any files.`, { cause: rollbackError });
+      }
+    }
+    try { custody.discardStagedKey(); } catch { /* A later start will recheck the staged key. */ }
+    custody.warnUpgradeFailure();
+    custody.warnFallback();
+    return { db: openVerified(dbPath, fallback), key: fallback, mode: "fallback-existing", reason: "upgrade-failed" };
+  } finally {
+    if (workDir && !keepRecoveryFiles) {
+      try { fs.rmSync(workDir, { recursive: true, force: true }); } catch { /* Leave files for support if cleanup fails. */ }
+    }
+  }
+  return { db: reopened, key: protectedKey, mode: "os", reason: "upgrade-needed" };
 }
 
 /**

@@ -545,9 +545,9 @@ const SettingsPage = () => {
           <span>💾</span> Backup & Restore
         </h4>
         <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
-          Your data is encrypted with a key that only works on this PC. A backup is re-encrypted
-          with a passphrase you choose, so it can be restored on another PC. Keep the passphrase
-          safe: without it the backup cannot be opened.
+          Protection for the local database depends on your operating system’s credential store.
+          The fallback key offers no reliable protection for stored data. A backup uses a passphrase
+          you choose and can be restored on another PC. Keep the passphrase safe.
         </p>
         <div className="flex flex-wrap gap-3">
           <button

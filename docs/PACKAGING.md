@@ -17,6 +17,7 @@ Output: `release/SENOVA Gym Setup 1.0.0-beta.1.exe` (NSIS, x64, per-user, lets t
 - The app version comes from `package.json` (`1.0.0-beta.1`).
 - What is packaged: `main.js`, `preload.js`, `db.js`, `crypto.js`, `backend/`, `shared/`, `src/services/cameraServer.js` and `dist/` (which already contains `models/` and `vendor/` copied from `public/`). The native `better_sqlite3.node` is unpacked from the asar (`asarUnpack`).
 - Uninstall keeps the customer's data (`deleteAppDataOnUninstall: false`). A0-T7 pins the data folder to `%APPDATA%\senova-gym` on Windows and `~/.config/senova-gym` on Linux. Hari must verify the real folder on the first installed build (UNVERIFIED until then).
+- At-rest database protection depends on the OS credential store. A new packaged installation cannot create a database without protected key storage. A compatible existing fallback database can still open with a persistent warning. Its reproducible key does not provide reliable at-rest protection.
 - No app icon is configured yet (there is no `.ico` in the repo). Add `build/icon.ico` (256x256) to get one.
 
 ## Code signing
