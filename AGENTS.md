@@ -25,6 +25,7 @@ Source of truth: `docs/ARCHITECTURE.md`. At the start of every task read section
 ## Mandatory decisions (summary; full text in ARCHITECTURE.md section 3)
 - Member data lives only in the local SQLCipher DB. The cloud never holds member rows, photos or face data.
 - Money: `payments` and `audit_log` are append-only (SQLite triggers). Corrections are `adjustment` rows with a reason. `amountPaid/amountPending` change only through `backend/ledger.js`.
+- D-33: Message IPC accepts IDs and an allow-listed message purpose. Main reads the destination and message details from the database and validates the queued recipient before send and retry. Financial mutations validate newly entered amounts and derive existing balances and ledger details from database rows.
 - Dates: `YYYY-MM-DD` local strings via `shared/dates.js`. FORBIDDEN: `new Date("YYYY-MM-DD")`, `toISOString().split("T")[0]`.
 - Phones: `normalizeIndianPhone()` everywhere.
 - IPC: channel allow-list in `preload.js`; thin handlers; every write handler calls `guardWrite()`.

@@ -49,11 +49,11 @@ test("upgrading an older ledger leaves its financial history unchanged", (t) => 
   const member = insertMember(db);
   recordRegistrationPayment(db, member, member.id, today);
   let snapshotted = false;
-  assert.deepEqual(runMigrations(db, { snapshot() { snapshotted = true; } }).ran.map(({ version }) => version), [6]);
+  assert.deepEqual(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6), snapshot() { snapshotted = true; } }).ran.map(({ version }) => version), [6]);
   assert.equal(snapshotted, true);
   assert.equal(totalRevenue(db), member.amountPaid);
   assert.equal(db.prepare("SELECT COUNT(*) FROM receipts").pluck().get(), 0);
-  assert.deepEqual(runMigrations(db).ran, []);
+  assert.deepEqual(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6) }).ran, []);
 });
 
 test("receipt PDF markup escapes the gym and ledger text and shows exact paise", () => {

@@ -235,3 +235,27 @@ test("analyzer: the real main.js has every channel classified and every guard fi
   assert.equal(handlers.length, 58, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });
+
+test("billing IPC takes recipient and amounts only from the saved member", async (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const messageLog = require("../backend/messageLog.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db, { amountPending: 470, phone: "9000000011" });
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "send-whatsapp-bill");
+  const handler = loadHandler(block.code, {
+    db, messageLog, guardWrite: () => null, isWhatsAppConnected: () => true,
+    readSettingsObject: () => ({ gymName: "Saved Gym" }), notifyMessageLogChanged() {}, outboundQueue: { kick() {} },
+  });
+  let reply;
+  await handler({ reply(_channel, payload) { reply = payload; } }, {
+    memberId: member.id, type: "reminder", phone: "9000000099", amountPending: 1500, gymName: "Other Gym",
+  });
+  assert.equal(reply.success, true);
+  const queued = messageLog.nextQueued(db);
+  assert.equal(queued.phone, "919000000011");
+  assert.match(queued.body, /470/);
+  assert.doesNotMatch(queued.body, /1500|Other Gym/);
+});

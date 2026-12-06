@@ -7,6 +7,7 @@
  */
 export function parseAmount(value) {
   if (value === undefined || value === null || value === "") return 0;
+  if (typeof value !== "number" && typeof value !== "string") return null;
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return null;
   const cents = Math.round(n * 100);

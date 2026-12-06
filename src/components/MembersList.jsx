@@ -21,8 +21,6 @@ const MembersList = ({ onViewProfile }) => {
   const owner = useGymStore((state) => state.role === "owner");
   const { showToast, showConfirm } = useUI();
 
-  const gymName = settings.gymName || "Your Gym";
-
   const [searchTerm, setSearchTerm] = useState("");
   const [showOnlyPending, setShowOnlyPending] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState(null);
@@ -166,18 +164,7 @@ const MembersList = ({ onViewProfile }) => {
 
   const sendDuesReminder = (member) => {
     if (!windowElectron) return;
-    windowElectron.ipcRenderer.send("send-whatsapp-bill", {
-      type: "reminder",
-      memberId: member.id,
-      phone: member.phone,
-      name: member.name,
-      plan: member.plan,
-      amountPaid: member.amountPaid,
-      amountPending: member.amountPending || "0",
-      expiryDate: member.expiryDate,
-      gymName: gymName,
-      gymPhone: settings.gymPhone || "",
-    });
+    windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: member.id, type: "reminder" });
   };
 
   const triggerDelete = async (id) => {

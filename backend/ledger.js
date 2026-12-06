@@ -132,6 +132,7 @@ function correctionReason(reason) {
 }
 
 function correctionMember(db, id) {
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Choose a valid member.");
   const member = db.prepare("SELECT name, plan, amountPaid, amountPending FROM members WHERE id = ?").get(id);
   if (!member) throw new Error("Member not found.");
   return member;
@@ -177,6 +178,7 @@ function correctPending(db, { memberId, pending, reason }, actorRole) {
  * the pending balance (the money was received).
  */
 function collectDues(db, { memberId, amount, mode }, today, { details = false } = {}) {
+  if (!Number.isSafeInteger(memberId) || memberId < 1) throw new Error("Choose a valid member.");
   const paid = parseAmount(amount);
   if (!paid || paid <= 0) throw new Error("Enter an amount greater than zero.");
 

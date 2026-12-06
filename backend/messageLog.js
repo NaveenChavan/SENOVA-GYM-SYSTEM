@@ -4,6 +4,8 @@
  * messages survive a restart and Retry can resend them.
  */
 const { normalizeIndianPhone } = require("../shared/phone.js");
+const { buildBillMessage } = require("../shared/reminders.js");
+const { appendAudit } = require("./audit.js");
 
 function ensureMessageLogSchema(db) {
   db.exec(`
@@ -27,24 +29,44 @@ function ensureMessageLogSchema(db) {
  * Adds a message. An invalid phone number is logged as 'failed' straight away
  * (nothing is ever sent to a guessed number). Returns { id, status, error }.
  */
-function enqueueMessage(db, { memberId, memberName, phone, type, body }) {
+function enqueueMessage(db, { memberId, memberName, phone, type, body }, { recipientVerified = false } = {}) {
   const normalized = normalizeIndianPhone(phone);
   const status = normalized ? "queued" : "failed";
   const error = normalized ? null : "Invalid phone number";
   const info = db
     .prepare(
-      `INSERT INTO message_log (memberId, memberName, phone, type, status, error, createdAt, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO message_log (memberId, memberName, phone, type, status, error, createdAt, body, recipientVerified)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(memberId ?? null, memberName || null, normalized || String(phone ?? ""), type, status, error, new Date().toISOString(), body);
+    .run(memberId ?? null, memberName || null, normalized, type, status, error, new Date().toISOString(), body, Number(recipientVerified));
   return { id: info.lastInsertRowid, status, error };
 }
 
 /** Same as enqueueMessage but records a failure reason without queueing (e.g. WhatsApp disconnected). */
-function logFailedMessage(db, fields, reason) {
-  const result = enqueueMessage(db, fields);
+function logFailedMessage(db, fields, reason, options) {
+  const result = enqueueMessage(db, fields, options);
   if (result.status === "failed") return result;
   markFailed(db, result.id, reason);
   return { id: result.id, status: "failed", error: reason };
+}
+
+function queueMemberBill(db, { memberId, type, gymName, gymPhone, issuedOn, connected }) {
+  if (!Number.isSafeInteger(memberId) || memberId < 1 || !["bill", "reminder"].includes(type)) {
+    throw new Error("Choose a valid member and message type.");
+  }
+  return db.transaction(() => {
+    const member = db.prepare("SELECT name, phone, plan, amountPaid, amountPending, expiryDate, remindersEnabled FROM members WHERE id = ?").get(memberId);
+    if (!member) throw new Error("The member no longer exists.");
+    if (member.remindersEnabled !== 1) throw new Error("The member opted out of messages.");
+    if (type === "reminder" && !(member.amountPending > 0)) throw new Error("This member has no pending dues.");
+    const fields = {
+      memberId, memberName: member.name, phone: member.phone,
+      type: type === "reminder" ? "dues_reminder" : "bill",
+      body: buildBillMessage({ ...member, type, gymName, gymPhone }, issuedOn),
+    };
+    const verified = { recipientVerified: true };
+    return connected ? enqueueMessage(db, fields, verified) : logFailedMessage(db, fields, "WhatsApp disconnected", verified);
+  }).immediate();
 }
 
 // Bills and manual dues messages go before automatic reminders; FIFO within each group.
@@ -63,12 +85,66 @@ function markFailed(db, id, error) {
   db.prepare(`UPDATE message_log SET status = 'failed', error = ? WHERE id = ?`).run(String(error).slice(0, 300), id);
 }
 
-/** Failed -> queued. Returns false when the row is missing or not failed. */
-function retryMessage(db, id) {
-  const info = db
-    .prepare(`UPDATE message_log SET status = 'queued', error = NULL WHERE id = ? AND status = 'failed' AND body IS NOT NULL`)
-    .run(id);
-  return info.changes > 0;
+function recipientError(db, item) {
+  if (item.recipientVerified !== 1) return "This message was created before recipient checks. Create a new message.";
+  const member = db.prepare("SELECT phone, remindersEnabled FROM members WHERE id = ?").get(item.memberId);
+  if (!member) return "The member no longer exists.";
+  if (member.remindersEnabled !== 1) return "The member opted out of messages.";
+  if (!item.phone || normalizeIndianPhone(member.phone) !== item.phone) return "The member’s phone changed or is no longer valid.";
+  return null;
+}
+
+function recordRecipientBlock(db, item, reason, attempt, actorRole) {
+  markFailed(db, item.id, reason);
+  appendAudit(db, { action: "message.recipientBlocked", entityType: "message", entityId: item.id, reason, actorRole, after: { attempt } });
+}
+
+function checkQueuedRecipient(db, id) {
+  const result = db.transaction(() => {
+    const current = db.prepare("SELECT * FROM message_log WHERE id = ? AND status = 'queued'").get(id);
+    if (!current) return { error: "This message is no longer queued." };
+    const error = recipientError(db, current);
+    if (error) recordRecipientBlock(db, current, error, "send");
+    return { error, current };
+  }).immediate();
+  if (result.error) throw new Error(result.error);
+  return result.current;
+}
+
+async function sendMemberMessage(db, item, client) {
+  const { phone } = checkQueuedRecipient(db, item.id);
+  let wid;
+  try {
+    wid = await client.getNumberId(phone);
+  } catch {
+    wid = undefined; // retain the ordinary chat ID fallback after lookup errors
+  }
+  const current = checkQueuedRecipient(db, item.id);
+  if (current.phone !== phone) throw new Error("The queued recipient changed. Create a new message.");
+  if (wid === null) throw new Error("Number is not on WhatsApp");
+  try {
+    await client.sendMessage(wid?._serialized || `${phone}@c.us`, current.body);
+  } catch {
+    throw new Error("WhatsApp could not send the message.");
+  }
+}
+
+/** Retry only messages whose recipient snapshot still matches the member. */
+function retryMessage(db, id, { actorRole, onBlocked } = {}) {
+  if (!Number.isSafeInteger(id) || id < 1) return false;
+  const result = db.transaction(() => {
+    const item = db.prepare("SELECT * FROM message_log WHERE id = ? AND status = 'failed' AND body IS NOT NULL").get(id);
+    if (!item) return { queued: false };
+    const error = recipientError(db, item);
+    if (error) {
+      recordRecipientBlock(db, item, error, "retry", actorRole);
+      return { queued: false, error };
+    }
+    db.prepare("UPDATE message_log SET status = 'queued', error = NULL WHERE id = ?").run(id);
+    return { queued: true };
+  }).immediate();
+  if (result.error) onBlocked?.(result.error);
+  return result.queued;
 }
 
 function startOfLocalDayISO(now = new Date()) {
@@ -107,6 +183,8 @@ module.exports = {
   ensureMessageLogSchema,
   enqueueMessage,
   logFailedMessage,
+  queueMemberBill,
+  sendMemberMessage,
   nextQueued,
   markSent,
   markFailed,

@@ -416,7 +416,7 @@ test("A4 migration preserves payments and attendance across pre-A0 and A0 snapsh
     if (isA0) migrateMembersToLedger(db, migrationDay);
     const beforeVersion = currentVersion(db);
     const snapshotPath = path.join(dir, "before-receipts.db");
-    assert.equal(runMigrations(db, { snapshot: () => snapshotDatabase(db, snapshotPath) }).version, 6);
+    assert.equal(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6), snapshot: () => snapshotDatabase(db, snapshotPath) }).version, 6);
     const previous = new Database(snapshotPath, { readonly: true });
     try {
       assert.equal(currentVersion(previous), beforeVersion);
@@ -434,6 +434,6 @@ test("A4 migration preserves payments and attendance across pre-A0 and A0 snapsh
       previous.close();
     }
     assert.equal(db.prepare("SELECT COUNT(*) FROM receipts").pluck().get(), 0);
-    assert.deepEqual(runMigrations(db, { snapshot: () => assert.fail("second migration must be a no-op") }).ran, []);
+    assert.deepEqual(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6), snapshot: () => assert.fail("second migration must be a no-op") }).ran, []);
   }
 });

@@ -50,7 +50,7 @@ const { escapeHtml } = require("./shared/html.js");
 const { normalizeUpiVpa } = require("./shared/upi.js");
 const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("./shared/photoConsent.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
-const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
+const { resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
 const { enqueueDueReminders } = require("./backend/reminderScheduler.js");
 
@@ -766,8 +766,9 @@ ipcMain.on("add-member", (event, rawData) => {
   if (denied) return event.reply("add-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
-  const memberData = { ...rawData, ...checked.value };
-  const { phone, faceDescriptor } = memberData;
+  const memberData = checked.value;
+  const { phone } = memberData;
+  const { faceDescriptor, joinTime, consentGranted } = rawData;
 
   try {
     // Prevent duplicate mobile numbers before database insert. The whole
@@ -786,7 +787,7 @@ ipcMain.on("add-member", (event, rawData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
-    const registered = ledger.registerMember(db, { ...memberData, descriptorJson }, localDateStr(), undefined, { details: true });
+    const registered = ledger.registerMember(db, { ...memberData, joinTime, consentGranted, descriptorJson }, localDateStr(), undefined, { details: true });
     event.reply("add-member-response", { success: true, ...registered });
     broadcastMembersList();
     broadcastTrainersAndMembers();
@@ -827,12 +828,12 @@ ipcMain.on("renew-member", (event, payload) => {
   const denied = guardWrite("member.renew");
   if (denied) return event.reply("renew-member-response", { success: false, error: denied.error });
   const checked = validateRenewalInput(payload);
-  if (checked.error || !Number.isInteger(Number(payload.id))) {
+  if (checked.error || !Number.isSafeInteger(payload?.id) || payload.id < 1) {
     return event.reply("renew-member-response", { success: false, error: checked.error || "Missing required renewal fields." });
   }
 
   try {
-    const renewed = ledger.renewMember(db, { ...payload, ...checked.value }, localDateStr(), { details: true });
+    const renewed = ledger.renewMember(db, { id: payload.id, ...checked.value }, localDateStr(), { details: true });
     if (!renewed) {
       return event.reply("renew-member-response", { success: false, error: "Member not found." });
     }
@@ -849,7 +850,11 @@ ipcMain.on("record-payment", (event, payload) => {
   const denied = guardWrite("payment.record");
   if (denied) return event.reply("record-payment-response", { success: false, error: denied.error });
   try {
-    const collected = ledger.collectDues(db, payload || {}, localDateStr(), { details: true });
+    const { memberId, amount, mode } = payload || {};
+    if (typeof mode !== "string" || !["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"].includes(mode)) {
+      throw new Error("Choose a payment method.");
+    }
+    const collected = ledger.collectDues(db, { memberId, amount, mode }, localDateStr(), { details: true });
     event.reply("record-payment-response", { success: true, ...collected });
     broadcastMembersList();
   } catch (err) {
@@ -1312,14 +1317,7 @@ function readSettingsObject() {
 async function sendQueuedMessage(item) {
   const client = whatsappClient;
   if (!client) throw new Error("WhatsApp disconnected");
-  let wid;
-  try {
-    wid = await client.getNumberId(item.phone); // null when the number is not on WhatsApp
-  } catch {
-    wid = undefined; // lookup itself failed: fall back to the plain chat id
-  }
-  if (wid === null) throw new Error("Number is not on WhatsApp");
-  await client.sendMessage(wid?._serialized || `${item.phone}@c.us`, item.body);
+  await messageLog.sendMemberMessage(db, item, client);
 }
 
 const outboundQueue = createOutboundQueue({
@@ -1333,33 +1331,24 @@ const outboundQueue = createOutboundQueue({
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
   const denied = guardWrite("whatsapp.sendBill");
   if (denied) return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: denied.error });
-  const data = payload || {};
+  const { memberId, type = "bill" } = payload || {};
   const issued = new Date();
   const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
-  const fields = {
-    memberId: data.memberId,
-    memberName: data.name,
-    phone: data.phone,
-    type: data.type === "reminder" ? "dues_reminder" : "bill",
-    body: buildBillMessage(data, issuedOn),
-  };
-
   try {
     // A bill is time-sensitive: when WhatsApp is down, record the failure now
     // (Retry is in the WhatsApp tab) instead of sending it days later.
-    const result = isWhatsAppConnected()
-      ? messageLog.enqueueMessage(db, fields)
-      : messageLog.logFailedMessage(db, fields, "WhatsApp disconnected");
+    const { gymName, gymPhone } = readSettingsObject();
+    const result = messageLog.queueMemberBill(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected() });
     event.reply("send-whatsapp-bill-response", {
       success: result.status === "queued",
       queued: result.status === "queued",
       error: result.error,
-      type: fields.type,
+      type: type === "reminder" ? "dues_reminder" : "bill",
     });
     notifyMessageLogChanged();
     outboundQueue.kick();
   } catch (err) {
-    event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: err.message, type: fields.type });
+    event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: err.message });
   }
 });
 
@@ -1384,8 +1373,9 @@ ipcMain.on("retry-whatsapp-message", (event, id) => {
   const denied = guardWrite("whatsapp.retry");
   if (denied) return event.reply("retry-whatsapp-message-response", { success: false, error: denied.error });
   try {
-    const ok = messageLog.retryMessage(db, id);
-    event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : "Only failed messages can be retried." });
+    let reason;
+    const ok = messageLog.retryMessage(db, id, { actorRole: roleSession.getRole(), onBlocked: (error) => { reason = error; } });
+    event.reply("retry-whatsapp-message-response", { success: ok, error: ok ? undefined : reason || "Only failed messages can be retried." });
     notifyMessageLogChanged();
     outboundQueue.kick();
   } catch (err) {

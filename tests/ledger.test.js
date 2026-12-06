@@ -264,3 +264,15 @@ test("pendingSchemaChange is false for a brand-new database", () => {
   db.close();
   fs2.rmSync(dir, { recursive: true, force: true });
 });
+
+test("dues collection uses the saved balance and rejects non-monetary input", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = insertMember(db, { name: "Saved member", amountPending: 400 });
+  for (const amount of [true, [50]]) {
+    assert.throws(() => ledger.collectDues(db, { memberId: member.id, amount }, "2025-01-10"), /amount/i);
+  }
+  const result = ledger.collectDues(db, { memberId: member.id, amount: 70, amountPending: 5, memberName: "Other name" }, "2025-01-10");
+  assert.equal(result, 330);
+  assert.equal(db.prepare("SELECT memberName FROM payments").pluck().get(), "Saved member");
+});

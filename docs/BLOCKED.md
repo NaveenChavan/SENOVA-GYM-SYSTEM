@@ -1,4 +1,14 @@
-# Resolved build stops
+# Build stops
+
+## RESOLVED · WhatsApp bills can use an unverified recipient (D-33)
+
+On 7 December 2026, while preparing A4-T4, source review found that the [manual billing IPC handler](../main.js) takes both the recipient and the billing details from the renderer. It does not check that the phone belongs to the supplied member ID before queuing a message. The [registration form](../src/components/MembersPage.jsx) builds its automatic bill from the current, still-editable form when the save reply arrives. Those fields can differ from the member record that was saved. A wrong recipient could receive a member's name, plan, expiry date, and paid or pending amounts.
+
+This recipient mismatch is distinct from the accepted WhatsApp account-ban risk. Source review established the missing check. No message was queued or sent to verify the finding, and any prior exposure is unknown.
+
+On 7 December 2026, the owner authorized D-33. Main now builds manual billing messages from saved member and gym settings. Dispatch and retry reject missing members, changes to the saved number, opt-outs, and messages created before recipient verification. A rejection records an audit reason without the number or bill text. Earlier unsent messages can be recreated from the current member record.
+
+The A4-T3 receipt work was committed as `1fdefb8`. The next checkpoint is tracked in [Build progress](BUILD-PROGRESS.md).
 
 ## RESOLVED · Database key fallback (D-32)
 

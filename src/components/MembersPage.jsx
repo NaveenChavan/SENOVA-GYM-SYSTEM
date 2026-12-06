@@ -39,7 +39,6 @@ const MembersPage = () => {
 
   const gymConfig = useMemo(() => ({
     gymName: settings.gymName || "Your Gym",
-    gymPhone: settings.gymPhone || "",
     gymPlans: normalizePlans(settings.gymPlans),
   }), [settings]);
   const trainersList = trainers;
@@ -56,7 +55,6 @@ const MembersPage = () => {
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
 
   // Refs prevent the useEffect from rebinding and crashing the IPC thread
-  const formDataRef = useRef(formData);
   const gymConfigRef = useRef(gymConfig);
   const showToastRef = useRef(showToast);
 
@@ -75,9 +73,6 @@ const MembersPage = () => {
   const pendingRequestIdRef = useRef(null);
   const requestIdCounterRef = useRef(0);
 
-  useEffect(() => {
-    formDataRef.current = formData;
-  }, [formData]);
   useEffect(() => {
     gymConfigRef.current = gymConfig;
   }, [gymConfig]);
@@ -118,23 +113,10 @@ const MembersPage = () => {
         // The success toast is shown when the bill outcome arrives (see
         // handleBillResponse), so it never claims more than what happened.
 
-        const currentData = formDataRef.current;
         const currentConfig = gymConfigRef.current;
 
-        const expiryDateStr = expiryFor(currentConfig.gymPlans, currentData.plan, currentData.joinDate);
-
         if (windowElectron) {
-          windowElectron.ipcRenderer.send("send-whatsapp-bill", {
-            memberId: arg.id,
-            gymName: currentConfig.gymName,
-            gymPhone: currentConfig.gymPhone,
-            name: currentData.name,
-            phone: currentData.phone,
-            plan: currentData.plan,
-            amountPaid: currentData.amountPaid || "0",
-            amountPending: currentData.amountPending || "0",
-            expiryDate: expiryDateStr,
-          });
+          windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: arg.id, type: "bill" });
         }
 
         setFormData(emptyForm(currentConfig.gymPlans));

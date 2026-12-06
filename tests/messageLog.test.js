@@ -1,14 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const messageLog = require("../backend/messageLog.js");
-const ledger = require("../backend/ledger.js");
+const { runMigrations } = require("../backend/migrations/index.js");
 const { enqueueDueReminders, findDueReminders } = require("../backend/reminderScheduler.js");
 const { makeTempDb, insertMember } = require("./helpers.js");
 
 function setup() {
   const t = makeTempDb();
-  ledger.ensureLedgerSchema(t.db);
-  messageLog.ensureMessageLogSchema(t.db);
+  runMigrations(t.db);
   return t;
 }
 
@@ -53,7 +52,8 @@ test("bills go before automatic reminders; FIFO inside each group", () => {
 test("sent / failed / retry lifecycle and today's sent count", () => {
   const { db, cleanup } = setup();
   const a = messageLog.enqueueMessage(db, { ...base, phone: "9876543210" });
-  const b = messageLog.enqueueMessage(db, { ...base, phone: "9876543211" });
+  const member = insertMember(db, { phone: "9876543211" });
+  const b = messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
   messageLog.markSent(db, a.id);
   messageLog.markFailed(db, b.id, "Number is not on WhatsApp");
   assert.equal(messageLog.sentTodayCount(db), 1);
@@ -147,4 +147,62 @@ test("scheduler: legacy 'overdue' reminder_log rows count as overdue_1", () => {
   assert.deepEqual(findDueReminders(db, today), [], "overdue_1 already counted as sent");
   assert.equal(findDueReminders(db, "2025-02-05").length, 1, "overdue_2 due 3 days later");
   cleanup();
+});
+
+test("manual bill snapshots the saved member and billing details", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = insertMember(db, { name: "Saved member", phone: "9000000010", amountPaid: 321, amountPending: 42 });
+  const result = messageLog.queueMemberBill(db, {
+    memberId: member.id, type: "bill", gymName: "Fixture Gym", issuedOn: "07/12/2026", connected: true,
+    name: "Renderer name", phone: "9000000099", amountPaid: "1234",
+  });
+  assert.equal(result.status, "queued");
+  const item = messageLog.nextQueued(db);
+  assert.equal(item.phone, "919000000010");
+  assert.equal(item.recipientVerified, 1);
+  assert.match(item.body, /Saved member/);
+  assert.match(item.body, /321/);
+  assert.doesNotMatch(item.body, /Renderer name|1234/);
+});
+
+test("send and retry block changed, opted-out, missing, and pre-D-33 recipients with an audit", async (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  for (const [sql, reason] of [
+    ["UPDATE members SET phone = '9000000099' WHERE id = ?", /phone changed/i],
+    ["UPDATE members SET remindersEnabled = 0 WHERE id = ?", /opted out/i],
+    ["DELETE FROM members WHERE id = ?", /no longer exists/i],
+    ["UPDATE message_log SET recipientVerified = 0 WHERE memberId = ?", /before recipient checks/i],
+  ]) {
+    const member = insertMember(db, { phone: "9000000010" });
+    const result = messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
+    const item = messageLog.nextQueued(db);
+    db.prepare(sql).run(member.id);
+    const client = { getNumberId() { assert.fail("looked up a blocked recipient"); } };
+    await assert.rejects(messageLog.sendMemberMessage(db, item, client), reason);
+    assert.equal(messageLog.retryMessage(db, result.id), false);
+    const row = db.prepare("SELECT status, error FROM message_log WHERE id = ?").get(result.id);
+    assert.equal(row.status, "failed");
+    assert.match(row.error, reason);
+    db.prepare("DELETE FROM members WHERE id = ?").run(member.id);
+  }
+  const events = db.prepare("SELECT reason FROM audit_log WHERE action = 'message.recipientBlocked'").all();
+  assert.equal(events.length, 8);
+  assert.ok(events.every(({ reason }) => !reason.includes("900000")));
+});
+
+test("send checks the member again after async recipient resolution", async (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = insertMember(db, { phone: "9000000010" });
+  messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
+  const client = {
+    async getNumberId() {
+      db.prepare("UPDATE members SET remindersEnabled = 0 WHERE id = ?").run(member.id);
+      return { _serialized: "fixture" };
+    },
+    sendMessage() { assert.fail("sent after opt-out"); },
+  };
+  await assert.rejects(messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client), /opted out/i);
 });

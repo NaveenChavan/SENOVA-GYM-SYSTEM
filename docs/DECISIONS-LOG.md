@@ -39,3 +39,9 @@ Offer undo from the import result in the current desktop session. Compare the da
 ## 7 December 2026 · A4 receipt numbering
 
 Start the sequence with payments confirmed after upgrading to schema 006. Post each receipt in the same transaction as its payment. Corrections and imported opening balances keep their ledger entries without generating new receipts. The sequence belongs to the local database and follows it through backup and restore.
+
+## 7 December 2026 · D-33 recipient and financial authority
+
+Manual bill and reminder IPC accepts the member ID and approved purpose. Main reads the recipient, billing data, and gym settings. The queue retains the normalized destination as a snapshot and verifies the saved member immediately before sending, after provider lookup, and on retry. Older messages retain their history but require a fresh bill or reminder before delivery because their source cannot be established. Use the existing reminders preference as the member's message opt-out. Record blocks in the local audit without the recipient number or message body.
+
+Reviewed every entry in `backend/writeChannels.js`. Bill and retry are the message actions. Relink and session actions only control availability. The automatic reminder producer reads members inside main-process code and uses the same delivery boundary. Registration, renewal, collection, adjustments, and import are the financial mutations. They validate newly entered amounts, select current balances in the ledger transaction, and write the ledger in main. Profile edits discard balance fields. Erasure anonymizes ledger names, and restore uses a validated backup through the separate Owner recovery flow. Receipt export reads an existing ledger payment by receipt ID. The remaining channels do not submit a message recipient or change monetary balances.

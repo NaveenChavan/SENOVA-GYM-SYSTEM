@@ -110,6 +110,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 | **D-30** | Quiet hours: no automatic WhatsApp between 21:00 and 08:00 (configurable). Max 3 overdue reminders per cycle, none after 30 days overdue. Pacing 20–45 s. | Ban risk and member annoyance. | Bursty sending. |
 | **D-31** | Phone photo capture uses local, unencrypted HTTP. `Allow phone photo capture` defaults off and only the Owner can change it. Each session binds to the first phone IP that opens the capture page, uses a random four-digit pairing code and single-use token, and ends on the fifth wrong code or after three minutes. Keep the image signature check, upload cap, and CSP. Use a private staff network or phone hotspot. | Keep phone capture available with the owner's accepted transport risk and explicit consent. | Starting the server while disabled, accepting uploads from a different IP, or claiming the transfer is encrypted. |
 | **D-32** | Database key custody is decided after Electron is ready. New packaged databases require OS-backed `safeStorage`. Development builds and compatible existing databases may use the legacy fallback with a persistent warning and `app_state.keyMode = 'fallback'`. When protected storage becomes available, upgrade a fallback database to a random key using a snapshot, verify that it reopens, and restore the snapshot on failure. | Protect stored data while preserving access to existing installations. A reproducible fallback key does not provide reliable at-rest protection. | Creating a new packaged database without OS-backed key storage, leaving the key unverified after an upgrade, or claiming that fallback mode protects stored data. |
+| **D-33** | Main resolves message recipients and billing details from saved rows. Message IPC accepts IDs and a permitted message purpose. Save the recipient snapshot in `message_log` and verify it against the current record at send and retry. Block and audit missing, opted-out, changed, and unverified legacy recipients. Financial handlers validate new inputs and derive existing balances and ledger details from the database. | Prevent bills from reaching the wrong person and preserve the authority of the ledger. | Sending to renderer-supplied destinations, retrying an unverified snapshot, or accepting renderer claims about existing balances. |
 
 ---
 
@@ -182,18 +183,21 @@ CREATE TABLE app_users (role TEXT PRIMARY KEY, pinHash TEXT NOT NULL, salt TEXT 
 -- 006 receipts (D-27)
 CREATE TABLE receipts (no INTEGER PRIMARY KEY AUTOINCREMENT, paymentId INTEGER UNIQUE NOT NULL, issuedOn TEXT NOT NULL);
 
--- 007 leads (A5)
+-- 007 message recipient snapshot provenance (D-33)
+ALTER TABLE message_log ADD COLUMN recipientVerified INTEGER NOT NULL DEFAULT 0;
+
+-- 008 leads (A5)
 CREATE TABLE enquiries (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, phone TEXT, source TEXT,
   status TEXT NOT NULL DEFAULT 'new', nextFollowUp TEXT, notes TEXT, createdAt TEXT NOT NULL, convertedMemberId INTEGER);
 
--- 008 progress (A5)
+-- 009 progress (A5)
 CREATE TABLE measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, memberId INTEGER NOT NULL, takenOn TEXT NOT NULL,
   weightKg REAL, bodyFatPct REAL, chestCm REAL, waistCm REAL, hipsCm REAL, notes TEXT);
 
--- 009 account (cloud identity cache; secrets are NOT here — D-08)
+-- 010 account (cloud identity cache; secrets are NOT here — D-08)
 CREATE TABLE cloud_account (id INTEGER PRIMARY KEY CHECK (id=1), accountId TEXT, email TEXT, lastLeaseJson TEXT, lastRefreshAt TEXT);
 
--- 010 indexes (D-29)
+-- 011 indexes (D-29)
 CREATE INDEX idx_att_date ON attendance(date);
 CREATE INDEX idx_att_member_date ON attendance(memberId, date);
 CREATE INDEX idx_members_expiry ON members(expiryDate);

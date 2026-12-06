@@ -64,7 +64,7 @@ function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone }) {
         phone: member.phone,
         type: `reminder_${stage}`,
         body: buildReminderMessage(stage, member, gymName, gymPhone),
-      });
+      }, { recipientVerified: true });
       markReminderSent(db, member.id, stage, member.expiryDate);
     }
   });
