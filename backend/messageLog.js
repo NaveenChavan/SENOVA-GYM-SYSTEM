@@ -4,7 +4,7 @@
  * messages survive a restart and Retry can resend them.
  */
 const { normalizeIndianPhone } = require("../shared/phone.js");
-const { buildBillMessage } = require("../shared/reminders.js");
+const { buildBillMessage, buildChurnMessage } = require("../shared/reminders.js");
 const { appendAudit } = require("./audit.js");
 
 function ensureMessageLogSchema(db) {
@@ -50,8 +50,8 @@ function logFailedMessage(db, fields, reason, options) {
   return { id: result.id, status: "failed", error: reason };
 }
 
-function queueMemberBill(db, { memberId, type, gymName, gymPhone, issuedOn, connected }) {
-  if (!Number.isSafeInteger(memberId) || memberId < 1 || !["bill", "reminder"].includes(type)) {
+function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected }) {
+  if (!Number.isSafeInteger(memberId) || memberId < 1 || !["bill", "reminder", "churn"].includes(type)) {
     throw new Error("Choose a valid member and message type.");
   }
   return db.transaction(() => {
@@ -61,8 +61,8 @@ function queueMemberBill(db, { memberId, type, gymName, gymPhone, issuedOn, conn
     if (type === "reminder" && !(member.amountPending > 0)) throw new Error("This member has no pending dues.");
     const fields = {
       memberId, memberName: member.name, phone: member.phone,
-      type: type === "reminder" ? "dues_reminder" : "bill",
-      body: buildBillMessage({ ...member, type, gymName, gymPhone }, issuedOn),
+      type: type === "reminder" ? "dues_reminder" : type,
+      body: type === "churn" ? buildChurnMessage(member.name, gymName) : buildBillMessage({ ...member, type, gymName, gymPhone }, issuedOn),
     };
     const verified = { recipientVerified: true };
     return connected ? enqueueMessage(db, fields, verified) : logFailedMessage(db, fields, "WhatsApp disconnected", verified);
@@ -183,7 +183,7 @@ module.exports = {
   ensureMessageLogSchema,
   enqueueMessage,
   logFailedMessage,
-  queueMemberBill,
+  queueMemberMessage,
   sendMemberMessage,
   nextQueued,
   markSent,

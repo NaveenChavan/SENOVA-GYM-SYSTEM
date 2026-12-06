@@ -42,6 +42,7 @@ const { eraseMember } = require("./backend/memberPrivacy.js");
 const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
 const { readReceipt, receiptHtml } = require("./backend/receipts.js");
 const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
+const { readChurnRadar } = require("./backend/churnRadar.js");
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
@@ -1340,12 +1341,12 @@ ipcMain.on("send-whatsapp-bill", (event, payload) => {
     // A bill is time-sensitive: when WhatsApp is down, record the failure now
     // (Retry is in the WhatsApp tab) instead of sending it days later.
     const { gymName, gymPhone } = readSettingsObject();
-    const result = messageLog.queueMemberBill(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected() });
+    const result = messageLog.queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected() });
     event.reply("send-whatsapp-bill-response", {
       success: result.status === "queued",
       queued: result.status === "queued",
       error: result.error,
-      type: type === "reminder" ? "dues_reminder" : "bill",
+      type: type === "reminder" ? "dues_reminder" : type,
     });
     notifyMessageLogChanged();
     outboundQueue.kick();
@@ -1777,6 +1778,15 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
     event.reply("export-report-pdf-response", { success: true, filePath: result.filePath });
   } catch (err) {
     event.reply("export-report-pdf-response", { success: false, error: err.message });
+  }
+});
+
+ipcMain.handle("get-churn-radar", () => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+  try {
+    return { success: true, data: readChurnRadar(db, localDateStr()) };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 });
 

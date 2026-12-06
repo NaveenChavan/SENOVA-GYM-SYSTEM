@@ -53,7 +53,7 @@ test("sent / failed / retry lifecycle and today's sent count", () => {
   const { db, cleanup } = setup();
   const a = messageLog.enqueueMessage(db, { ...base, phone: "9876543210" });
   const member = insertMember(db, { phone: "9876543211" });
-  const b = messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
+  const b = messageLog.queueMemberMessage(db, { memberId: member.id, type: "bill", connected: true });
   messageLog.markSent(db, a.id);
   messageLog.markFailed(db, b.id, "Number is not on WhatsApp");
   assert.equal(messageLog.sentTodayCount(db), 1);
@@ -153,7 +153,7 @@ test("manual bill snapshots the saved member and billing details", (t) => {
   const { db, cleanup } = setup();
   t.after(cleanup);
   const member = insertMember(db, { name: "Saved member", phone: "9000000010", amountPaid: 321, amountPending: 42 });
-  const result = messageLog.queueMemberBill(db, {
+  const result = messageLog.queueMemberMessage(db, {
     memberId: member.id, type: "bill", gymName: "Fixture Gym", issuedOn: "07/12/2026", connected: true,
     name: "Renderer name", phone: "9000000099", amountPaid: "1234",
   });
@@ -176,7 +176,7 @@ test("send and retry block changed, opted-out, missing, and pre-D-33 recipients 
     ["UPDATE message_log SET recipientVerified = 0 WHERE memberId = ?", /before recipient checks/i],
   ]) {
     const member = insertMember(db, { phone: "9000000010" });
-    const result = messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
+    const result = messageLog.queueMemberMessage(db, { memberId: member.id, type: "bill", connected: true });
     const item = messageLog.nextQueued(db);
     db.prepare(sql).run(member.id);
     const client = { getNumberId() { assert.fail("looked up a blocked recipient"); } };
@@ -196,7 +196,7 @@ test("send checks the member again after async recipient resolution", async (t) 
   const { db, cleanup } = setup();
   t.after(cleanup);
   const member = insertMember(db, { phone: "9000000010" });
-  messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", connected: true });
+  messageLog.queueMemberMessage(db, { memberId: member.id, type: "bill", connected: true });
   const client = {
     async getNumberId() {
       db.prepare("UPDATE members SET remindersEnabled = 0 WHERE id = ?").run(member.id);
@@ -226,10 +226,23 @@ test("D-33 migration preserves prior queue history but requires a fresh verified
   const client = { async getNumberId() { return undefined; }, async sendMessage(id, body) { calls.push([id, body]); } };
   await assert.rejects(messageLog.sendMemberMessage(db, old, client), /before recipient checks/i);
   assert.deepEqual(calls, []);
-  messageLog.queueMemberBill(db, { memberId: member.id, type: "bill", issuedOn: "07/12/2026", connected: true });
+  messageLog.queueMemberMessage(db, { memberId: member.id, type: "bill", issuedOn: "07/12/2026", connected: true });
   await messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client);
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "919000000010@c.us");
   assert.match(calls[0][1], /MEMBERSHIP INVOICE/);
   assert.deepEqual(runMigrations(db).ran, []);
+});
+
+test("churn outreach uses the saved name and excludes balances from the check-in message", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = insertMember(db, { name: "Saved Fixture", phone: "9000000001", amountPending: 98765 });
+  messageLog.queueMemberMessage(db, { memberId: member.id, type: "churn", connected: true, gymName: "Fixture Gym" });
+  const item = messageLog.nextQueued(db);
+  assert.equal(item.type, "churn");
+  assert.equal(item.phone, "919000000001");
+  assert.equal(item.recipientVerified, 1);
+  assert.match(item.body, /Hi Saved/);
+  assert.doesNotMatch(item.body, /98765/);
 });

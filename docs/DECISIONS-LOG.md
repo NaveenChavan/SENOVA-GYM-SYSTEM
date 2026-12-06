@@ -49,3 +49,7 @@ Reviewed every entry in `backend/writeChannels.js`. Bill and retry are the messa
 ## 7 December 2026 · A4 aging and daily closing
 
 Use membership expiry as the displayed basis for aging because there is no separate due date. Active memberships with an outstanding balance appear in the 0–7 day band at zero. Missing or invalid dates appear in the Unknown band. The daily collection excludes corrections. Closing shows cash, UPI, other methods, and signed corrections alongside the net from the payment ledger.
+
+## 7 December 2026 · A5 churn rules
+
+Compare the latest seven calendar days against the weekly average of the preceding four weeks. Count visit dates once and ignore future attendance. For a member who has never checked in, count the absence from their original joining date when available. Exclude frozen and expired memberships. Use a neutral check-in message built from the saved member name and gym, with D-33 recipient checks.

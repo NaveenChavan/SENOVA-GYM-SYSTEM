@@ -6,6 +6,7 @@ import RevenueReport from "./reports/RevenueReport";
 import MemberGrowthReport from "./reports/MemberGrowthReport";
 import TrainerReport from "./reports/TrainerReport";
 import ReportSummaryCards from "./reports/ReportSummaryCards";
+import ChurnRadarReport from "./reports/ChurnRadarReport";
 
 const reportTabs = [
   { id: "pending", label: "Dues and Daily Closing", icon: "💰" },
@@ -13,6 +14,7 @@ const reportTabs = [
   { id: "attendance", label: "Attendance", icon: "📋" },
   { id: "revenue", label: "Revenue Snapshot", icon: "📈" },
   { id: "growth", label: "Member Growth", icon: "🌱" },
+  { id: "churn", label: "Churn Radar", icon: "📉" },
   { id: "trainer", label: "Trainer Load", icon: "🏋️" },
 ];
 
@@ -66,6 +68,7 @@ const ReportsPage = () => {
         {activeReport === "attendance" && <AttendanceReport />}
         {activeReport === "revenue" && <RevenueReport />}
         {activeReport === "growth" && <MemberGrowthReport />}
+        {activeReport === "churn" && <ChurnRadarReport />}
         {activeReport === "trainer" && <TrainerReport />}
       </div>
     </div>

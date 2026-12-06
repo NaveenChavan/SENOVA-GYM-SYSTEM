@@ -84,3 +84,8 @@ export function buildBillMessage(data, issuedOn) {
   }
   return `🏋 *${displayGymName}*\n*MEMBERSHIP INVOICE*\n———————————————\n\nDear *${name}*,\n\nWelcome aboard! Your registration is confirmed. Here are your billing details:\n\n🧾 *Bill Summary*\n• Plan: ${plan}\n• Amount Paid: ₹${amountPaid}${Number(amountPending) > 0 ? `\n• Amount Pending: ₹${amountPending}` : ""}\n• Valid Till: ${expiryDate}\n• Issued On: ${issuedOn}\n\n${contactLine}———————————————\n_Thank you for choosing ${displayGymName}. We look forward to helping you reach your fitness goals!_`;
 }
+
+export function buildChurnMessage(memberName, gymName) {
+  const firstName = memberName.trim().split(/\s+/)[0];
+  return `Hi ${firstName}, this is ${gymName || "your gym"}. We’d be happy to help you plan your next visit. Reply if you’d like a hand getting back into your routine.`;
+}
