@@ -38,6 +38,9 @@ You are the lead engineer for this repo. The owner (Naveen) authorises ONE long 
 - The unofficial WhatsApp library can lead to account restrictions or a ban.
 - Unsigned Windows installers can trigger warnings or be blocked by Windows security controls.
 - Face matching lacks liveness checks until A6.
+- D-32 allows the reproducible database key on development builds. Existing fallback databases may run with a persistent warning until they upgrade to an OS-held key.
+
+Log issues already covered by an accepted risk or an owner decision and continue. Stop for new data-loss or member or money exposure risks, and keep the other hard stops above.
 
 ## 4. Cloudflare policy (the owner may connect Cloudflare tools to you)
 - DEFAULT = LOCAL ONLY: use `wrangler dev` (local D1/R2 simulation). Do not call remote Cloudflare at all unless this section explicitly allows it.
@@ -47,6 +50,8 @@ You are the lead engineer for this repo. The owner (Naveen) authorises ONE long 
 ## 5. Milestones (execute in order; details and acceptance criteria are in ARCHITECTURE.md §6–§10 unless refined here)
 
 ### A1 — Money integrity and audit trail
+A1-T0 implements D-32 key custody before A1-T1. Test packaged startup without OS key storage, fallback warnings and compatibility, and snapshot-backed upgrade to OS key storage.
+
 1. Roles arrive in A2, so in A1 `audit_log.actorRole='unassigned'`. The Adjust UI is visible to everyone until A2 gates it; comment it and report it. Do not fake roles.
 2. Two separate owner actions, both with a mandatory reason and an `audit_log` row (before/after): (a) *Correct collected amount* = ledger row `type='adjustment'` with signed amount, `amountPaid` cache changes by the same amount, `amountPending` unchanged; (b) *Waive/correct pending* = `amountPending` changes, NO ledger row, audit only.
 3. `update-member` MUST refuse or strip `amountPaid/amountPending` server-side (not only in the UI). Profile form shows them read-only. Tests.
