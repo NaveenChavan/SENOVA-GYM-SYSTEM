@@ -4,6 +4,8 @@ const { makeTempDb, insertMember } = require("./helpers.js");
 const { runMigrations } = require("../backend/migrations/index.js");
 const { collectDues } = require("../backend/ledger.js");
 const messageLog = require("../backend/messageLog.js");
+const { createWhatsAppWeb } = require("../backend/providers/messaging/index.js");
+const providerFor = (client) => createWhatsAppWeb({ getClient: () => client, getStatus: () => "CONNECTED" });
 
 const date = (day, hour) => new Date(2026, 11, day, hour);
 const storedConfig = { enabled: true, at: "18:00", phone: "9000000010" };
@@ -54,11 +56,11 @@ test("quiet hours defer the summary and a changed Owner number blocks delivery a
   const item = messageLog.nextQueued(db, { deferAutomatic: false });
   let sends = 0;
   const client = { async getNumberId() { return undefined; }, async sendMessage() { sends += 1; } };
-  assert.equal(await messageLog.sendMemberMessage(db, item, client, { canSend: () => false }), false);
+  assert.equal(await messageLog.sendMemberMessage(db, item, providerFor(client), { canSend: () => false }), false);
   assert.equal(sends, 0);
   assert.equal(messageLog.nextQueued(db).id, item.id);
   saveOwnerSummaryConfig(db, { ...storedConfig, phone: "9000000099" });
-  await assert.rejects(messageLog.sendMemberMessage(db, item, client), /owner summary number changed/i);
+  await assert.rejects(messageLog.sendMemberMessage(db, item, providerFor(client)), /owner summary number changed/i);
   assert.equal(messageLog.retryMessage(db, item.id, { actorRole: "owner" }), false);
   assert.equal(db.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 2);
   assert.equal(sends, 0);
@@ -76,7 +78,7 @@ test("a summary already being looked up remains queued when quiet hours begin", 
     async getNumberId() { quiet = true; },
     async sendMessage() { assert.fail("summary sent during quiet hours"); },
   };
-  assert.equal(await messageLog.sendMemberMessage(db, item, client, { canSend: () => !quiet }), false);
+  assert.equal(await messageLog.sendMemberMessage(db, item, providerFor(client), { canSend: () => !quiet }), false);
   assert.equal(messageLog.nextQueued(db).id, item.id);
   assert.deepEqual(messageLog.recentMessages(db, 10, { includeOwner: false }), []);
 });
@@ -93,7 +95,7 @@ test("Staff cannot retry an Owner summary and no delivery occurs after the Owner
   assert.equal(messageLog.nextQueued(db), undefined);
   assert.equal(messageLog.retryMessage(db, item.id, { actorRole: "owner" }), true);
   saveOwnerSummaryConfig(db, { ...storedConfig, enabled: false });
-  await assert.rejects(messageLog.sendMemberMessage(db, item, {
+  await assert.rejects(messageLog.sendMemberMessage(db, item, providerFor({
     getNumberId() { assert.fail("resolved a disabled recipient"); },
-  }), /summaries are off/i);
+  })), /summaries are off/i);
 });

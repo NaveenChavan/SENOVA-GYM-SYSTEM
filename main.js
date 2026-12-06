@@ -63,6 +63,7 @@ const { enqueueDueReminders } = require("./backend/reminderScheduler.js");
 const { enqueueOwnerSummary } = require("./backend/ownerSummary.js");
 const { readOwnerSummaryConfig, saveOwnerSummaryConfig } = require("./backend/ownerSummaryConfig.js");
 const { isQuietHours } = require("./shared/quietHours.js");
+const { createWhatsAppWeb, selectMessagingProvider, PROVIDER_IDS, unavailableMessage } = require("./backend/providers/messaging/index.js");
 
 let whatsappClient,
   mainWindow,
@@ -258,7 +259,7 @@ let waWatchdog = null;
 
 function broadcastWhatsAppStatus() {
   if (mainWindow && !mainWindow.isDestroyed())
-    mainWindow.webContents.send("whatsapp-status-update", whatsappStatus);
+    mainWindow.webContents.send("whatsapp-status-update", activeMessagingProvider().status());
 }
 
 /**
@@ -329,6 +330,10 @@ function waitForConnectivity() {
  */
 function initWhatsApp(retryCount = 0) {
   if (restoringDatabase) return;
+  if (!activeMessagingProvider().capabilities().configured) {
+    broadcastWhatsAppStatus();
+    return;
+  }
   // Clear any previous watchdog
   if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
 
@@ -381,6 +386,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("qr", (qr) => {
+    if (activeMessagingProvider() !== whatsappWeb) return;
     logger.info("[WhatsApp] QR code received.");
     // QR means waiting for scan — cancel watchdog (user action needed)
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
@@ -393,7 +399,7 @@ function initWhatsApp(retryCount = 0) {
   });
 
   whatsappClient.on("ready", () => {
-    if (restoringDatabase) return;
+    if (restoringDatabase || activeMessagingProvider() !== whatsappWeb) return;
     logger.info("[WhatsApp] ✓ Connected and ready.");
     if (waWatchdog) { clearTimeout(waWatchdog); waWatchdog = null; }
     latestQrToken = null;
@@ -531,6 +537,7 @@ async function relinkWhatsApp() {
 ipcMain.handle("relink-whatsapp", async () => {
   const denied = guardWrite("whatsapp.relink");
   if (denied) return { success: false, error: denied.error };
+  if (!activeMessagingProvider().capabilities().qr) return { success: false, error: unavailableMessage };
   try {
     await relinkWhatsApp();
     return { success: true };
@@ -653,8 +660,9 @@ app.whenReady().then(async () => {
 // ========================================================
 
 ipcMain.on("request-whatsapp-status", (event) => {
-  event.reply("whatsapp-status-update", whatsappStatus);
-  if (latestQrToken && roleSession.getRole() === "owner") event.reply("whatsapp-qr", latestQrToken);
+  const provider = activeMessagingProvider();
+  event.reply("whatsapp-status-update", provider.status());
+  if (provider.capabilities().qr && latestQrToken && roleSession.getRole() === "owner") event.reply("whatsapp-qr", latestQrToken);
 });
 
 ipcMain.on("get-members", (event) => {
@@ -1226,6 +1234,9 @@ ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
   if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
+    const hasProviderChange = Object.hasOwn(settingsData, "whatsappProvider");
+    if (hasProviderChange && !PROVIDER_IDS.includes(settingsData.whatsappProvider)) throw new Error("Choose a valid messaging provider.");
+    const previousProvider = hasProviderChange ? activeMessagingProvider() : null;
     const hasUpiAddress = Object.hasOwn(settingsData, "upiVpa");
     const upiVpa = hasUpiAddress ? normalizeUpiVpa(settingsData.upiVpa) : null;
     if (hasUpiAddress && upiVpa === null) throw new Error("Enter a UPI address such as gym@bank, or leave it blank.");
@@ -1247,6 +1258,7 @@ ipcMain.on("save-settings", (event, settingsData) => {
     if (settingsData.allowPhonePhotoCapture === false) {
       void cameraServer.stopAllSessions().catch(() => logger.warn("[CameraServer] Could not close phone capture."));
     }
+    if (hasProviderChange && activeMessagingProvider() !== previousProvider) synchronizeMessagingTransport();
     event.reply("save-settings-response", { success: true });
   } catch (err) {
     event.reply("save-settings-response", { success: false, error: err.message });
@@ -1385,7 +1397,22 @@ ipcMain.on("renderer-error", (_event, payload) => {
 // 'queued') and the single outbound worker sends them with pacing and a daily
 // cap. The reply reports what really happened, never an assumed success.
 function isWhatsAppConnected() {
-  return !!whatsappClient && whatsappStatus === "CONNECTED";
+  return activeMessagingProvider().status() === "CONNECTED";
+}
+
+const whatsappWeb = createWhatsAppWeb({ getClient: () => whatsappClient, getStatus: () => whatsappStatus });
+let messagingTransition = Promise.resolve();
+
+function activeMessagingProvider() {
+  return selectMessagingProvider(db?.open ? readSettingsObject().whatsappProvider : "", whatsappWeb);
+}
+
+function synchronizeMessagingTransport() {
+  messagingTransition = messagingTransition.then(async () => {
+    if (!activeMessagingProvider().capabilities().configured) await stopWhatsAppForRestore();
+    else if (!whatsappClient) initWhatsApp();
+    broadcastWhatsAppStatus();
+  }).catch(() => logger.warn("[Messaging] Could not change provider connection."));
 }
 
 function notifyMessageLogChanged() {
@@ -1405,10 +1432,10 @@ function readSettingsObject() {
 }
 
 async function sendQueuedMessage(item) {
-  const client = whatsappClient;
-  if (!client) throw new Error("WhatsApp disconnected");
-  return messageLog.sendMemberMessage(db, item, client, {
+  const provider = activeMessagingProvider();
+  return messageLog.sendMemberMessage(db, item, provider, {
     canSend: ({ type }) => !restoringDatabase && !erasingMember
+      && activeMessagingProvider() === provider
       && (!(type === "owner_summary" || type.startsWith("reminder_")) || !areQuietHours()),
   });
 }
@@ -1429,6 +1456,9 @@ const outboundQueue = createOutboundQueue({
 ipcMain.on("send-whatsapp-bill", (event, payload) => {
   const denied = guardWrite("whatsapp.sendBill");
   if (denied) return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: denied.error });
+  if (!activeMessagingProvider().capabilities().configured) {
+    return event.reply("send-whatsapp-bill-response", { success: false, queued: false, error: unavailableMessage });
+  }
   const { memberId, type = "bill" } = payload || {};
   const issued = new Date();
   const issuedOn = `${String(issued.getDate()).padStart(2, "0")}/${String(issued.getMonth() + 1).padStart(2, "0")}/${issued.getFullYear()}`;
@@ -1517,6 +1547,7 @@ let ownerSummaryTimer = null;
 
 function checkOwnerSummary() {
   if (!db || restoringDatabase || erasingMember || isReadOnly()) return;
+  if (!activeMessagingProvider().capabilities().configured) return;
   try {
     const settings = readSettingsObject();
     if (enqueueOwnerSummary(db, { now: new Date(), dailyCap: resolveDailyCap(settings.whatsappDailyCap), settings })) {

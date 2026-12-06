@@ -28,6 +28,7 @@ const SettingsPage = () => {
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
     whatsappDailyCap: 150,
+    whatsappProvider: "whatsapp-web",
     ownerDailySummary: { enabled: false, phone: "", at: "18:00" },
   });
 
@@ -54,7 +55,7 @@ const SettingsPage = () => {
     };
   }, []);
 
-  const relinkBusy = ["INITIALIZING", "RETRYING", "QR_READY"].includes(waStatus) || isRelinking;
+  const relinkBusy = ["INITIALIZING", "RETRYING", "QR_READY", "NOT_CONFIGURED"].includes(waStatus) || isRelinking;
 
   const handleRelinkWhatsApp = async () => {
     const confirmed = await showConfirm(
@@ -157,6 +158,7 @@ const SettingsPage = () => {
           ? Number(settings.faceMatchThreshold)
           : 0.5,
         whatsappDailyCap: Number(settings.whatsappDailyCap) > 0 ? Number(settings.whatsappDailyCap) : 150,
+        whatsappProvider: settings.whatsappProvider === "whatsapp-cloud" ? "whatsapp-cloud" : "whatsapp-web",
         ownerDailySummary: settings.ownerDailySummary || { enabled: false, phone: "", at: "18:00" },
       });
     }
@@ -320,6 +322,16 @@ const SettingsPage = () => {
               sends messages. Use "Reconnect WhatsApp" below to change that.
             </p>
           </div>
+
+          <label className="text-xs text-slate-600 md:col-span-2">
+            Messaging provider
+            <select value={gymConfig.whatsappProvider} onChange={(event) => setGymConfig({ ...gymConfig, whatsappProvider: event.target.value })}
+              className="mt-1 block rounded-xl border border-slate-200 bg-white p-2 text-sm">
+              <option value="whatsapp-web">WhatsApp Web</option>
+              <option value="whatsapp-cloud">WhatsApp Cloud API</option>
+            </select>
+            {gymConfig.whatsappProvider === "whatsapp-cloud" && <span className="mt-1 block">WhatsApp Cloud API is not configured.</span>}
+          </label>
 
           {/* WHATSAPP RELINK — a distinct, more disruptive action from
               "Save Configuration" below: it logs out the currently

@@ -119,24 +119,13 @@ function checkQueuedRecipient(db, id) {
   return result.current;
 }
 
-async function sendMemberMessage(db, item, client, { canSend = () => true } = {}) {
+async function sendMemberMessage(db, item, provider, { canSend = () => true } = {}) {
   if (!canSend(item)) return false;
-  const { phone } = checkQueuedRecipient(db, item.id);
-  let wid;
-  try {
-    wid = await client.getNumberId(phone);
-  } catch {
-    wid = undefined; // retain the ordinary chat ID fallback after lookup errors
-  }
-  const current = checkQueuedRecipient(db, item.id);
-  if (!canSend(current)) return false;
-  if (current.phone !== phone) throw new Error("The queued recipient changed. Create a new message.");
-  if (wid === null) throw new Error("Number is not on WhatsApp");
-  try {
-    await client.sendMessage(wid?._serialized || `${phone}@c.us`, current.body);
-  } catch {
-    throw new Error("WhatsApp could not send the message.");
-  }
+  const checked = checkQueuedRecipient(db, item.id);
+  return provider.send(checked, () => {
+    const current = checkQueuedRecipient(db, item.id);
+    return canSend(current) ? current : null;
+  });
 }
 
 /** Retry only messages whose recipient snapshot still matches the member. */

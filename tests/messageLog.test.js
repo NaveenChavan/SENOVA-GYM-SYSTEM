@@ -1,6 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const messageLog = require("../backend/messageLog.js");
+const { createWhatsAppWeb } = require("../backend/providers/messaging/index.js");
+const providerFor = (client) => createWhatsAppWeb({ getClient: () => client, getStatus: () => "CONNECTED" });
 const { runMigrations } = require("../backend/migrations/index.js");
 const { enqueueDueReminders, findDueReminders } = require("../backend/reminderScheduler.js");
 const { makeTempDb, insertMember } = require("./helpers.js");
@@ -180,7 +182,7 @@ test("send and retry block changed, opted-out, missing, and pre-D-33 recipients 
     const item = messageLog.nextQueued(db);
     db.prepare(sql).run(member.id);
     const client = { getNumberId() { assert.fail("looked up a blocked recipient"); } };
-    await assert.rejects(messageLog.sendMemberMessage(db, item, client), reason);
+    await assert.rejects(messageLog.sendMemberMessage(db, item, providerFor(client)), reason);
     assert.equal(messageLog.retryMessage(db, result.id), false);
     const row = db.prepare("SELECT status, error FROM message_log WHERE id = ?").get(result.id);
     assert.equal(row.status, "failed");
@@ -204,7 +206,7 @@ test("send checks the member again after async recipient resolution", async (t) 
     },
     sendMessage() { assert.fail("sent after opt-out"); },
   };
-  await assert.rejects(messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client), /opted out/i);
+  await assert.rejects(messageLog.sendMemberMessage(db, messageLog.nextQueued(db), providerFor(client)), /opted out/i);
 });
 
 test("D-33 migration preserves prior queue history but requires a fresh verified bill before delivery", async (t) => {
@@ -224,10 +226,10 @@ test("D-33 migration preserves prior queue history but requires a fresh verified
   assert.equal(old.body, "Old fixture text");
   const calls = [];
   const client = { async getNumberId() { return undefined; }, async sendMessage(id, body) { calls.push([id, body]); } };
-  await assert.rejects(messageLog.sendMemberMessage(db, old, client), /before recipient checks/i);
+  await assert.rejects(messageLog.sendMemberMessage(db, old, providerFor(client)), /before recipient checks/i);
   assert.deepEqual(calls, []);
   messageLog.queueMemberMessage(db, { memberId: member.id, type: "bill", issuedOn: "07/12/2026", connected: true });
-  await messageLog.sendMemberMessage(db, messageLog.nextQueued(db), client);
+  await messageLog.sendMemberMessage(db, messageLog.nextQueued(db), providerFor(client));
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "919000000010@c.us");
   assert.match(calls[0][1], /MEMBERSHIP INVOICE/);

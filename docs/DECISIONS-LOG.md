@@ -77,3 +77,7 @@ Run the kiosk in a separate full-screen window with a limited preload. Lock the 
 ## 7 December 2026 · A6 peak attendance hours
 
 Report check-ins by their local gym clock hour. Convert stored ISO instants to local time and retain the meaning of older local clock strings. Keep ties and report unreadable times separately so hourly totals can be reconciled with the selected date range.
+
+## 7 December 2026 · A7 messaging provider boundary
+
+Default to WhatsApp Web. The Cloud API option reports that configuration is pending and performs no sends. Keep queued work when the provider is switched. The Web adapter resolves the destination and calls back into main to recheck the row, recipient, and active provider immediately before delivery.

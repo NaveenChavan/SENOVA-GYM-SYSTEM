@@ -67,7 +67,7 @@ const WhatsAppHistory = () => {
 
     const handleStatusUpdate = (_event, newStatus) => {
       setStatus(newStatus);
-      if (newStatus === "CONNECTED") {
+      if (newStatus === "CONNECTED" || newStatus === "NOT_CONFIGURED") {
         setQrCode(null);
       }
     };
@@ -120,6 +120,8 @@ const WhatsAppHistory = () => {
                 Automated messaging triggers are armed and live.
               </p>
             </div>
+          ) : status === "NOT_CONFIGURED" ? (
+            <p className="text-sm font-semibold text-slate-800">WhatsApp Cloud API is not configured.</p>
           ) : status === "NO_BROWSER" ? (
             <div className="space-y-2">
               <span className="text-4xl">🌐</span>

@@ -247,6 +247,7 @@ test("billing IPC takes recipient and amounts only from the saved member", async
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "send-whatsapp-bill");
   const handler = loadHandler(block.code, {
     db, messageLog, guardWrite: () => null, isWhatsAppConnected: () => true,
+    activeMessagingProvider: () => ({ capabilities: () => ({ configured: true }) }),
     readSettingsObject: () => ({ gymName: "Saved Gym" }), notifyMessageLogChanged() {}, outboundQueue: { kick() {} },
   });
   let reply;
