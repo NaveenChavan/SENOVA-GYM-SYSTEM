@@ -292,7 +292,7 @@ test("a database newer than the app refuses to run (no silent downgrade)", () =>
   try {
     db.pragma(`user_version = ${LATEST_SCHEMA_VERSION + 1}`);
     assert.throws(() => runMigrations(db), /newer/i);
-    assert.equal(currentVersion(db), 9);
+    assert.equal(currentVersion(db), LATEST_SCHEMA_VERSION + 1);
   } finally {
     cleanup();
   }

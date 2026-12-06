@@ -5,6 +5,7 @@ import CameraCapture from "./CameraCapture";
 import PhotoConsent from "./PhotoConsent";
 import CollectDuesModal from "./CollectDuesModal";
 import BalanceCorrectionModal from "./BalanceCorrectionModal";
+import MemberProgress from "./MemberProgress";
 import useMemberPhoto from "../hooks/useMemberPhoto";
 import { localDateStr, addDays, memberStatus, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays } from "../../shared/plans.js";
@@ -587,6 +588,8 @@ const MemberProfilePage = ({ memberId, onBack }) => {
           </div>
         </div>
       </div>
+
+      {!isEditing && <MemberProgress key={member.id} memberId={member.id} owner={owner} />}
 
       {owner && !isEditing && (
         <div className="flex flex-wrap items-center gap-3">

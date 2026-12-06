@@ -61,3 +61,7 @@ Daily summaries default off. The Owner saves the destination and local send time
 ## 7 December 2026 · A5 enquiry conversion
 
 Keep new, contacted, closed, and converted states. Registration copies the enquiry’s saved name and phone under the same write transaction as the member, any payment and receipt, and the conversion link. To correct contact details, edit the enquiry before conversion. Include linked enquiries in member data exports and erase them with that member.
+
+## 7 December 2026 · A5 member progress
+
+Keep optional measurements on the local member profile. Record at least one numeric reading with its local date. Include progress records in member export and erasure. Save monthly PDFs only through the Owner export permission. The chart shows weight readings by measurement date, and the card includes the month's other measurements and notes.

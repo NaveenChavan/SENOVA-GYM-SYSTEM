@@ -165,6 +165,9 @@ const INVOKE_CHANNELS = new Set([
   "get-churn-radar",
   "get-enquiries",
   "save-enquiry",
+  "get-member-progress",
+  "add-member-measurement",
+  "save-progress-card",
 ]);
 
 function assertAllowed(set, channel, method) {

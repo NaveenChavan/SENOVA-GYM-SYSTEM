@@ -44,6 +44,7 @@ const { readReceipt, receiptHtml } = require("./backend/receipts.js");
 const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
 const { readChurnRadar } = require("./backend/churnRadar.js");
 const { readEnquiries, saveEnquiry, convertEnquiry } = require("./backend/enquiries.js");
+const { recordMeasurement, readMemberProgress, progressCardHtml } = require("./backend/memberProgress.js");
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
@@ -1730,6 +1731,57 @@ async function renderPdf(htmlContent) {
     if (!pdfWindow.isDestroyed()) pdfWindow.close();
   }
 }
+
+ipcMain.handle("get-member-progress", (_event, payload) => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+  try {
+    return { success: true, data: readMemberProgress(db, payload?.memberId, payload?.month) };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle("add-member-measurement", (_event, payload) => {
+  const denied = guardWrite("measurement.add");
+  if (denied) return { success: false, error: denied.error };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+  try {
+    return { success: true, id: recordMeasurement(db, payload, localDateStr()) };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle("save-progress-card", async (_event, payload) => {
+  const denied = guardWrite("member.export");
+  if (denied) return { success: false, error: denied.error };
+  try {
+    const { memberId, month } = payload || {};
+    if (!Number.isSafeInteger(memberId) || memberId < 1 || typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      return { success: false, error: "Choose a valid member and month." };
+    }
+    const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+      title: "Save monthly progress card",
+      defaultPath: `member-${memberId}-progress-${month}.pdf`,
+      filters: [{ name: "PDF files", extensions: ["pdf"] }],
+    });
+    if (canceled || !filePath) return { success: false, canceled: true };
+    const afterDialog = guardWrite("member.export");
+    if (afterDialog) return { success: false, error: afterDialog.error };
+    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+    const data = readMemberProgress(db, memberId, month);
+    if (!data.measurements.length) return { success: false, error: "There are no measurements for this month." };
+    const content = await renderPdf(progressCardHtml(data));
+    const beforeWrite = guardWrite("member.export");
+    if (beforeWrite) return { success: false, error: beforeWrite.error };
+    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+    readMemberProgress(db, memberId, month); // a member erased while rendering must not be exported
+    writeDocumentExport(filePath, content, app.getPath("userData"));
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not save the progress card." };
+  }
+});
 
 ipcMain.handle("save-payment-receipt", async (_event, no) => {
   const denied = guardWrite("receipt.export");
