@@ -5,7 +5,8 @@
  * a failed message can be retried from the WhatsApp tab.
  */
 const { localDateStr } = require("../shared/dates.js");
-const { selectReminderStage, planReminderBatch, buildReminderMessage } = require("../shared/reminders.js");
+const { selectReminderStage, planReminderBatch } = require("../shared/reminders.js");
+const { renderMessageTemplate, templateForExpiryStage } = require("../shared/messageTemplates.js");
 const { enqueueMessage, queuedCount, sentTodayCount } = require("./messageLog.js");
 
 /** Map memberId -> { stage: localDate } for the CURRENT expiry date of each member. */
@@ -53,7 +54,7 @@ function markReminderSent(db, memberId, stage, expiryDate) {
  * Enqueues due reminders, oldest expiry first, never more than the remaining
  * daily capacity (cap - sent today - already queued). Returns the count.
  */
-function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone }) {
+function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone, language }) {
   const slots = dailyCap - sentTodayCount(db) - queuedCount(db);
   const batch = planReminderBatch(findDueReminders(db, today), slots);
   const run = db.transaction(() => {
@@ -63,7 +64,7 @@ function enqueueDueReminders(db, { today, dailyCap, gymName, gymPhone }) {
         memberName: member.name,
         phone: member.phone,
         type: `reminder_${stage}`,
-        body: buildReminderMessage(stage, member, gymName, gymPhone),
+        body: renderMessageTemplate(templateForExpiryStage(stage), language, { ...member, gymName, gymPhone }),
       }, { recipientVerified: true });
       markReminderSent(db, member.id, stage, member.expiryDate);
     }

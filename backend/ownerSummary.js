@@ -4,11 +4,12 @@ const { clockMinutes } = require("../shared/quietHours.js");
 const { enqueueMessage, queuedCount, sentTodayCount, startOfLocalDayISO } = require("./messageLog.js");
 const { readDailyClosing } = require("./duesReport.js");
 const { totalPending } = require("./ledger.js");
+const { renderMessageTemplate } = require("../shared/messageTemplates.js");
 
 function backupStatus(settings) {
-  if (settings.autoBackupError) return "Last automatic backup failed";
-  if (!settings.autoBackupEnabled) return "Automatic backup is off";
-  return settings.autoBackupLast ? `Last automatic backup: ${settings.autoBackupLast}` : "No automatic backup recorded";
+  if (settings.autoBackupError) return "failed";
+  if (!settings.autoBackupEnabled) return "off";
+  return settings.autoBackupLast ? "success" : "never";
 }
 
 function enqueueOwnerSummary(db, { now, dailyCap, settings = {} }) {
@@ -24,14 +25,10 @@ function enqueueOwnerSummary(db, { now, dailyCap, settings = {} }) {
     const checkIns = db.prepare("SELECT COUNT(*) FROM attendance WHERE date = ?").pluck().get(today);
     const expiring = db.prepare("SELECT COUNT(*) FROM members WHERE expiryDate = ? AND status IS NOT 'Frozen'").pluck().get(addDays(today, 1));
     const closing = readDailyClosing(db, today);
-    const body = [
-      `Owner daily summary · ${today}`,
-      `Check-ins: ${checkIns}`,
-      `Net collection: ₹${closing.net.toFixed(2)}`,
-      `Expiring tomorrow: ${expiring}`,
-      `Pending dues: ₹${totalPending(db).toFixed(2)}`,
-      `Backup: ${backupStatus(settings)}`,
-    ].join("\n");
+    const body = renderMessageTemplate("owner_summary", settings.whatsappLanguage, {
+      date: today, checkIns, expiring, net: closing.net, dues: totalPending(db),
+      backup: backupStatus(settings), backupDate: settings.autoBackupLast,
+    });
     const queued = enqueueMessage(db, { memberName: "Gym Owner", phone: config.phone, type: "owner_summary", body },
       { recipientVerified: true, now });
     return queued.status === "queued";

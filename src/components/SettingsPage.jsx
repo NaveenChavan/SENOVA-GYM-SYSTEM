@@ -29,6 +29,7 @@ const SettingsPage = () => {
     faceMatchThreshold: 0.5,
     whatsappDailyCap: 150,
     whatsappProvider: "whatsapp-web",
+    whatsappLanguage: "en",
     ownerDailySummary: { enabled: false, phone: "", at: "18:00" },
   });
 
@@ -159,6 +160,7 @@ const SettingsPage = () => {
           : 0.5,
         whatsappDailyCap: Number(settings.whatsappDailyCap) > 0 ? Number(settings.whatsappDailyCap) : 150,
         whatsappProvider: settings.whatsappProvider === "whatsapp-cloud" ? "whatsapp-cloud" : "whatsapp-web",
+        whatsappLanguage: ["hi", "kn"].includes(settings.whatsappLanguage) ? settings.whatsappLanguage : "en",
         ownerDailySummary: settings.ownerDailySummary || { enabled: false, phone: "", at: "18:00" },
       });
     }
@@ -331,6 +333,15 @@ const SettingsPage = () => {
               <option value="whatsapp-cloud">WhatsApp Cloud API</option>
             </select>
             {gymConfig.whatsappProvider === "whatsapp-cloud" && <span className="mt-1 block">WhatsApp Cloud API is not configured.</span>}
+          </label>
+          <label className="text-xs text-slate-600 md:col-span-2">
+            Message language
+            <select value={gymConfig.whatsappLanguage} onChange={(event) => setGymConfig({ ...gymConfig, whatsappLanguage: event.target.value })}
+              className="mt-1 block rounded-xl border border-slate-200 bg-white p-2 text-sm">
+              <option value="en">English</option>
+              <option value="hi">Hindi (draft)</option>
+              <option value="kn">Kannada (draft)</option>
+            </select>
           </label>
 
           {/* WHATSAPP RELINK — a distinct, more disruptive action from

@@ -81,3 +81,7 @@ Report check-ins by their local gym clock hour. Convert stored ISO instants to l
 ## 7 December 2026 · A7 messaging provider boundary
 
 Default to WhatsApp Web. The Cloud API option reports that configuration is pending and performs no sends. Keep queued work when the provider is switched. The Web adapter resolves the destination and calls back into main to recheck the row, recipient, and active provider immediately before delivery.
+
+## 7 December 2026 · A7 message language
+
+Use the Owner’s current language choice for new messages. Default to English and preserve the text of already queued messages. Hindi and Kannada are drafts. The app builds all variants from the same saved member or aggregate data.

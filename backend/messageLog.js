@@ -4,7 +4,7 @@
  * messages survive a restart and Retry can resend them.
  */
 const { normalizeIndianPhone } = require("../shared/phone.js");
-const { buildBillMessage, buildChurnMessage } = require("../shared/reminders.js");
+const { renderMessageTemplate } = require("../shared/messageTemplates.js");
 const { appendAudit } = require("./audit.js");
 const { readOwnerSummaryConfig } = require("./ownerSummaryConfig.js");
 
@@ -51,7 +51,7 @@ function logFailedMessage(db, fields, reason, options) {
   return { id: result.id, status: "failed", error: reason };
 }
 
-function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected }) {
+function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected, language }) {
   if (!Number.isSafeInteger(memberId) || memberId < 1 || !["bill", "reminder", "churn"].includes(type)) {
     throw new Error("Choose a valid member and message type.");
   }
@@ -60,10 +60,11 @@ function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, c
     if (!member) throw new Error("The member no longer exists.");
     if (member.remindersEnabled !== 1) throw new Error("The member opted out of messages.");
     if (type === "reminder" && !(member.amountPending > 0)) throw new Error("This member has no pending dues.");
+    const template = type === "reminder" ? "dues_reminder" : type;
     const fields = {
       memberId, memberName: member.name, phone: member.phone,
-      type: type === "reminder" ? "dues_reminder" : type,
-      body: type === "churn" ? buildChurnMessage(member.name, gymName) : buildBillMessage({ ...member, type, gymName, gymPhone }, issuedOn),
+      type: template,
+      body: renderMessageTemplate(template, language, { ...member, gymName, gymPhone, issuedOn }),
     };
     const verified = { recipientVerified: true };
     return connected ? enqueueMessage(db, fields, verified) : logFailedMessage(db, fields, "WhatsApp disconnected", verified);

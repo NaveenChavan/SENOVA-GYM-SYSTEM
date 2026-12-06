@@ -64,6 +64,7 @@ const { enqueueOwnerSummary } = require("./backend/ownerSummary.js");
 const { readOwnerSummaryConfig, saveOwnerSummaryConfig } = require("./backend/ownerSummaryConfig.js");
 const { isQuietHours } = require("./shared/quietHours.js");
 const { createWhatsAppWeb, selectMessagingProvider, PROVIDER_IDS, unavailableMessage } = require("./backend/providers/messaging/index.js");
+const { MESSAGE_LANGUAGES } = require("./shared/messageTemplates.js");
 
 let whatsappClient,
   mainWindow,
@@ -1237,6 +1238,9 @@ ipcMain.on("save-settings", (event, settingsData) => {
     const hasProviderChange = Object.hasOwn(settingsData, "whatsappProvider");
     if (hasProviderChange && !PROVIDER_IDS.includes(settingsData.whatsappProvider)) throw new Error("Choose a valid messaging provider.");
     const previousProvider = hasProviderChange ? activeMessagingProvider() : null;
+    if (Object.hasOwn(settingsData, "whatsappLanguage") && !MESSAGE_LANGUAGES.includes(settingsData.whatsappLanguage)) {
+      throw new Error("Choose a valid message language.");
+    }
     const hasUpiAddress = Object.hasOwn(settingsData, "upiVpa");
     const upiVpa = hasUpiAddress ? normalizeUpiVpa(settingsData.upiVpa) : null;
     if (hasUpiAddress && upiVpa === null) throw new Error("Enter a UPI address such as gym@bank, or leave it blank.");
@@ -1465,8 +1469,8 @@ ipcMain.on("send-whatsapp-bill", (event, payload) => {
   try {
     // A bill is time-sensitive: when WhatsApp is down, record the failure now
     // (Retry is in the WhatsApp tab) instead of sending it days later.
-    const { gymName, gymPhone } = readSettingsObject();
-    const result = messageLog.queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected() });
+    const { gymName, gymPhone, whatsappLanguage: language } = readSettingsObject();
+    const result = messageLog.queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, connected: isWhatsAppConnected(), language });
     event.reply("send-whatsapp-bill-response", {
       success: result.status === "queued",
       queued: result.status === "queued",
@@ -1531,6 +1535,7 @@ function checkExpiryReminders() {
       dailyCap: resolveDailyCap(settings.whatsappDailyCap),
       gymName: settings.gymName || "Your Gym",
       gymPhone: settings.gymPhone || "",
+      language: settings.whatsappLanguage,
     });
     if (added > 0) {
       notifyMessageLogChanged();

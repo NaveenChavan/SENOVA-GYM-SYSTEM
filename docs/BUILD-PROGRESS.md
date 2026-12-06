@@ -53,6 +53,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A6 | T4, attendance milestone review | `m-A6` | Lint clean. Tests 298 passed, 0 failed. Build 10.67 s. IPC guard check 68 handlers, 43 guarded. [A6 report](reports/A6.md) | A7-T1, messaging provider interface. |
 
-| A7 | T1, selectable message providers | `A7-T1: isolate WhatsApp message transport` | Lint clean. Tests 300 passed, 0 failed. Build 11.83 s. IPC guard check 68 handlers, 43 guarded. | A7-T2, multilingual template registry. |
+| A7 | T1, selectable message providers | `64b59ae` | Lint clean. Tests 300 passed, 0 failed. Build 11.83 s. IPC guard check 68 handlers, 43 guarded. | A7-T2, multilingual template registry. |
+
+| A7 | T2, English, Hindi and Kannada message templates | `A7-T2: add multilingual messaging templates` | Lint clean. Tests 301 passed, 0 failed. Build 10.73 s. IPC guard check 68 handlers, 43 guarded. | A7-T3, template toggles, quiet hours and member opt-out. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

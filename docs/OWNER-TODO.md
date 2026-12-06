@@ -4,6 +4,7 @@
 - Verify PIN setup, idle lock, explicit lock, Staff restrictions, and restore using a disposable Windows account. Arrange the owner-only offline reset-code check once the signed reset tool is implemented.
 - On the test PC, open a member’s JSON and PDF exports. Confirm the JSON includes the photo and matching measurements when present, and check that the PDF is readable across page breaks.
 - Review backup and export retention with the gym. An erased member’s data can remain in existing backups until they expire. Confirm the handling of erasure requests when restoring those backups.
+- Ask native Hindi and Kannada speakers to review the WhatsApp billing, reminder, outreach, and summary drafts before selecting either language for a pilot.
 - Test phone capture on a private staff network or phone hotspot. It uses unencrypted HTTP. Check that it starts off, that only an Owner can enable it, and that a session closes after five incorrect codes. Encryption is deferred because WebCrypto is unavailable over ordinary HTTP and self-signed HTTPS interrupts phone capture. Revisit with an approved JavaScript cryptography library.
 - On Windows with a disposable test member, repeat the face check until you see both the blink and turn prompts. Test deliberate blinks and both turns, then try a printed photo, a still phone screen, a second person in frame, and leaving mid-challenge. Check the attendance log after each attempt and record which presentations were rejected. Repeat in typical lighting and with glasses.
 
