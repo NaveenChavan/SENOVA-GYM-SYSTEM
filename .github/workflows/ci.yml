@@ -6,7 +6,11 @@ on:
       - main
       - "fix/**"
       - "phase/**"
+      - "integration/**"
   pull_request:
+    branches:
+      - "**"
+      - "integration/**"
 
 permissions:
   contents: read

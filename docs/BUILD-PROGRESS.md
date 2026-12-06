@@ -27,6 +27,8 @@ Working branch `integration/full-build`. All work is local.
 | A4 | T2, guarded restore of the latest pre-import snapshot | `6510b22` | Lint clean. Tests 251 passed, 0 failed. Build 7.74 s. IPC guard check 57 handlers, 36 guarded. | A4-T3, gap-free payment receipts and UPI QR. |
 | A4 | T3, sequential receipts, UPI QR, and PDF export | `1fdefb8` | Lint clean. Tests 258 passed, 0 failed. Build 16.44 s. IPC guard check 58 handlers, 37 guarded. Phone scanning and the desktop PDF dialog require manual checks. | D-33, enforce main-process recipient and payment checks before A4-T4. |
 
-| A4 | D-33, validate message recipients and derive existing balances in main | `A4-D33: verify message recipients and financial inputs` | Lint clean. Tests 263 passed, 0 failed. Build 12.27 s. IPC guard check 58 handlers, 37 guarded. | CI branch triggers and authorized push before A4-T4. |
+| A4 | D-33, validate message recipients and derive existing balances in main | `881df0a` | Lint clean. Tests 263 passed, 0 failed. Build 12.27 s. IPC guard check 58 handlers, 37 guarded. | CI branch triggers and authorized push before A4-T4. |
+
+| A4 | Integration CI triggers | `chore: run CI for integration branches` | YAML checked. Lint clean. Tests 263 passed, 0 failed. Build 9.92 s. IPC guard check 58 handlers, 37 guarded. | Verify origin and attempt the two authorized pushes, then A4-T4. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
