@@ -38,6 +38,7 @@ const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
 const memberRecords = require("./backend/members.js");
 const { readMemberExport, memberExportHtml } = require("./backend/memberExport.js");
+const { eraseMember } = require("./backend/memberPrivacy.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
@@ -103,6 +104,7 @@ let db;
 let databaseKey;
 let duplicatePhones = [];
 let restoringDatabase = false;
+let erasingMember = false;
 const roleSession = createRoleSession({
   getDb: () => db,
   onChange(role) {
@@ -901,6 +903,28 @@ ipcMain.on("delete-member", (event, memberId) => {
   }
 });
 
+ipcMain.handle("erase-member", async (_event, memberId) => {
+  const denied = guardWrite("member.erase");
+  if (denied) return { success: false, error: denied.error };
+  if (erasingMember || restoringDatabase) return { success: false, error: "Wait for the current data operation to finish." };
+  erasingMember = true;
+  try {
+    await outboundQueue.pause();
+    const afterPause = guardWrite("member.erase");
+    if (afterPause) return { success: false, error: afterPause.error };
+    if (!eraseMember(db, memberId, roleSession.getRole())) return { success: false, error: "Member not found." };
+    notifyMessageLogChanged();
+    broadcastMembersList();
+    broadcastTrainersAndMembers();
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not erase the member." };
+  } finally {
+    erasingMember = false;
+    outboundQueue.resume();
+  }
+});
+
 // ADD TRAINER
 ipcMain.on("add-trainer", (event, trainerData) => {
   const denied = guardWrite("trainer.add");
@@ -1425,7 +1449,7 @@ async function stopWhatsAppForRestore() {
 ipcMain.handle("restore-backup", async (_event, payload) => {
   const denied = guardWrite("backup.restore");
   if (denied) return { success: false, error: denied.error };
-  if (restoringDatabase) return { success: false, error: "A restore is already in progress." };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
   restoringDatabase = true;
   const dbPath = path.join(app.getPath("userData"), "gym.db");
   let restoredPath;

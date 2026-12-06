@@ -44,6 +44,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "session-activity": "session.activity",
   "set-staff-pin": "session.staffPin",
   "export-member-data": "member.export",
+  "erase-member": "member.erase",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([

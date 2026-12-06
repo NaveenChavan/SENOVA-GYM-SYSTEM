@@ -39,7 +39,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const trainers = useGymStore((state) => state.trainers);
   const refreshAll = useGymStore((state) => state.refreshAll);
   const owner = useGymStore((state) => state.role === "owner");
-  const { showToast } = useUI();
+  const { showToast, showConfirm } = useUI();
 
   const settings = useGymStore((state) => state.settings);
   const gymPlans = normalizePlans(settings.gymPlans);
@@ -54,6 +54,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const [isDuesOpen, setIsDuesOpen] = useState(false);
   const [correction, setCorrection] = useState(null);
   const [exportBusy, setExportBusy] = useState(false);
+  const [eraseBusy, setEraseBusy] = useState(false);
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
   const pendingUpdateRef = useRef(false);
 
@@ -197,6 +198,25 @@ const MemberProfilePage = ({ memberId, onBack }) => {
       showToast(error.message || "Could not export member data.", "error");
     } finally {
       setExportBusy(false);
+    }
+  }
+
+  async function confirmMemberErasure() {
+    if (eraseBusy || !windowElectron) return;
+    setEraseBusy(true);
+    try {
+      const confirmed = await showConfirm(`Erase ${member.name} from the current database? This removes their profile, photo, and face-matching data. Payment amounts remain with the name removed. Copies in older backups still exist.`);
+      if (!confirmed) return;
+      const result = await windowElectron.ipcRenderer.invoke("erase-member", Number(member.id));
+      if (!result.success) throw new Error(result.error || "Could not erase the member.");
+      clearPhotoCache();
+      refreshAll();
+      showToast("Member erased from the current database.", "success");
+      onBack();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      setEraseBusy(false);
     }
   }
 
@@ -571,12 +591,14 @@ const MemberProfilePage = ({ memberId, onBack }) => {
       {owner && !isEditing && (
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-bold text-slate-600">Export member data</span>
-          {['json', 'pdf'].map((format) => (
+          {["json", "pdf"].map((format) => (
             <button key={format} type="button" disabled={exportBusy} onClick={() => exportMemberData(format)}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
               {format.toUpperCase()}
             </button>
           ))}
+          <button type="button" onClick={confirmMemberErasure} disabled={eraseBusy}
+            className="ml-auto rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Erase member data</button>
         </div>
       )}
 

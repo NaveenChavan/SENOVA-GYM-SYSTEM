@@ -172,8 +172,8 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit_log BEGIN SELECT RAISE(ABO
 CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit_log BEGIN SELECT RAISE(ABORT,'audit_log is append-only'); END;
 CREATE TRIGGER pay_no_update BEFORE UPDATE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
 CREATE TRIGGER pay_no_delete BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT,'payments are append-only'); END;
--- NOTE: member "erase" (D-28) anonymises memberName via a dedicated migration-safe path that
--- drops/recreates the trigger inside a transaction; never via UPDATE from app code.
+-- D-28 permits one dedicated transaction to anonymise memberName during erasure.
+-- It restores the same payment trigger before commit and changes no payment values.
 
 -- 005 users / roles (D-07)
 CREATE TABLE app_users (role TEXT PRIMARY KEY, pinHash TEXT NOT NULL, salt TEXT NOT NULL, updatedAt TEXT NOT NULL);
