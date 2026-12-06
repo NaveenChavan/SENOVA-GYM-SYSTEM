@@ -39,6 +39,8 @@ const membersQuery = require("./backend/membersQuery.js");
 const memberRecords = require("./backend/members.js");
 const { readMemberExport, memberExportHtml } = require("./backend/memberExport.js");
 const { eraseMember } = require("./backend/memberPrivacy.js");
+const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
+const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
@@ -107,9 +109,11 @@ let databaseKey;
 let duplicatePhones = [];
 let restoringDatabase = false;
 let erasingMember = false;
+let memberImportSession = null;
 const roleSession = createRoleSession({
   getDb: () => db,
   onChange(role) {
+    memberImportSession = null;
     if (!role) void cameraServer.stopAllSessions().catch(() => {});
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("role-change", role);
   },
@@ -932,6 +936,68 @@ ipcMain.handle("erase-member", async (_event, memberId) => {
   } finally {
     erasingMember = false;
     outboundQueue.resume();
+  }
+});
+
+ipcMain.handle("choose-member-import", async () => {
+  const denied = guardWrite("member.import");
+  if (denied) return { success: false, error: denied.error };
+  const session = { spreadsheet: null, preview: null };
+  memberImportSession = session;
+  try {
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: "Choose Member Spreadsheet", properties: ["openFile"],
+      filters: [{ name: "Member spreadsheets", extensions: ["xlsx", "csv"] }],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
+    const afterDialog = guardWrite("member.import");
+    if (afterDialog) return { success: false, error: afterDialog.error };
+    const spreadsheet = await readSpreadsheet(picked.filePaths[0]);
+    if (memberImportSession !== session) return { success: false, error: "The import session changed. Select the spreadsheet again." };
+    session.spreadsheet = spreadsheet;
+    return { success: true, headers: spreadsheet.headers, count: spreadsheet.rows.length, filename: path.basename(picked.filePaths[0]) };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not read the spreadsheet." };
+  }
+});
+
+ipcMain.handle("preview-member-import", (_event, columns) => {
+  const denied = guardWrite("member.import");
+  if (denied) return { success: false, error: denied.error };
+  const session = memberImportSession;
+  if (!session?.spreadsheet) return { success: false, error: "Choose a spreadsheet first." };
+  session.preview = null;
+  try {
+    const plans = normalizePlans(readSettingsObject().gymPlans);
+    const preview = previewImport(db, session.spreadsheet.rows, columns, plans);
+    session.preview = { rows: preview.valid, plans: JSON.stringify(plans) };
+    return { success: true, ready: preview.valid.length, errors: preview.errors };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not preview the spreadsheet." };
+  }
+});
+
+ipcMain.handle("commit-member-import", () => {
+  const denied = guardWrite("member.import");
+  if (denied) return { success: false, error: denied.error };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+  const preview = memberImportSession?.preview;
+  if (!preview?.rows.length) return { success: false, error: "Preview a spreadsheet with eligible rows first." };
+  memberImportSession.preview = null;
+  try {
+    if (preview.plans !== JSON.stringify(normalizePlans(readSettingsObject().gymPlans))) {
+      return { success: false, error: "Plans changed. Run the preview again." };
+    }
+    let snapshotPath;
+    const imported = commitImport(db, preview.rows, {
+      today: localDateStr(), snapshot: () => { snapshotPath = snapshotBeforeMigration(db, getDbBackupDir(), "pre-import"); },
+    });
+    memberImportSession = null;
+    broadcastMembersList();
+    broadcastTrainersAndMembers();
+    return { success: true, imported, snapshotName: path.basename(snapshotPath) };
+  } catch (err) {
+    return { success: false, error: err.message || "Could not import members." };
   }
 });
 

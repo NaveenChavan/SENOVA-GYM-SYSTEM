@@ -4,6 +4,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
+import MemberImportWizard from "./MemberImportWizard";
 import { localDateStr, addDays, isExpired, daysRemaining, memberStatus } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
@@ -61,6 +62,7 @@ const MembersList = ({ onViewProfile }) => {
   }, [menuOpenId]);
 
   const [duesMember, setDuesMember] = useState(null);
+  const [showImport, setShowImport] = useState(false);
 
   // Renewal modal state
   const [renewMember, setRenewMember] = useState(null);
@@ -285,6 +287,8 @@ const MembersList = ({ onViewProfile }) => {
         </div>
 
         <div className="flex items-center gap-3 w-full lg:w-auto">
+          {owner && <button type="button" onClick={() => setShowImport(true)}
+            className="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">Import members</button>}
           <button
             onClick={() => setShowOnlyPending(!showOnlyPending)}
             className={`font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center gap-2 border ${
@@ -517,6 +521,8 @@ const MembersList = ({ onViewProfile }) => {
           </table>
         </div>
       </div>
+
+      {showImport && owner && <MemberImportWizard onClose={() => setShowImport(false)} onImported={refreshAll} />}
 
       {duesMember && (
         <CollectDuesModal
