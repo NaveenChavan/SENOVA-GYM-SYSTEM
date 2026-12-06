@@ -31,10 +31,11 @@ const { createWriteGuard } = require("./backend/guard.js");
 const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
 const { loadConfig, describeConfig } = require("./backend/config.js");
-const { localDateStr, addDays } = require("./shared/dates.js");
+const { localDateStr, addDays, memberStatus } = require("./shared/dates.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
+const memberRecords = require("./backend/members.js");
 const backup = require("./backend/backup.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
 const { createKeyCustody } = require("./crypto.js");
@@ -171,9 +172,10 @@ function broadcastTrainersAndMembers(targetEvent = null) {
   let trainers, members;
   try {
     trainers = db.prepare(`SELECT * FROM trainers ORDER BY id DESC`).all();
+    const today = localDateStr();
     members = db
-      .prepare(`SELECT id, name, phone, assignedTrainerId FROM members WHERE status = 'Active'`)
-      .all();
+      .prepare(`SELECT id, name, phone, assignedTrainerId, status, expiryDate FROM members`)
+      .all().filter((member) => memberStatus(member, today) === "Active");
   } catch (err) {
     logger.error("[broadcastTrainersAndMembers]", err.message);
     return;
@@ -743,19 +745,7 @@ ipcMain.on("update-member", (event, rawPayload) => {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
   }
   const { id, joinTime, photoChanged, faceDescriptor, remindersEnabled } = rawPayload;
-  const {
-    name,
-    phone,
-    age,
-    sex,
-    plan,
-    paymentMode,
-    status,
-    assignedTrainerId,
-    joinDate,
-    expiryDate,
-    photo,
-  } = checked.value;
+  const { phone } = checked.value;
 
   try {
     // Prevent duplicate phone on edit (exclude current member).
@@ -764,45 +754,7 @@ ipcMain.on("update-member", (event, rawPayload) => {
       return event.reply("update-member-response", { success: false, error: owner.kind === "member" ? "Another member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
     }
 
-    // Only touch photo/faceDescriptor columns when the caller explicitly
-    // changed the photo (photoChanged: true) — most update-member calls (edit
-    // details, freeze/unfreeze) don't include a photo at all and must leave
-    // the existing photo/descriptor untouched.
-    //
-    // When the photo DID change: store the new photo, and either the
-    // pre-computed descriptor (faceDescriptor, computed by the renderer at
-    // save time — a 128-length number[] or null when no face was detected)
-    // or NULL if none was supplied, so a stale descriptor from the OLD photo
-    // never lingers against the new one (Hardening 6: descriptor invalidation
-    // on photo change).
-    const touchesPhoto = photoChanged === true;
-    const descriptorJson =
-      touchesPhoto && Array.isArray(faceDescriptor) && faceDescriptor.length === 128
-        ? JSON.stringify(faceDescriptor)
-        : null;
-
-    const query = touchesPhoto
-      ? `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled), photo=?, faceDescriptor=? WHERE id=?`
-      : `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled) WHERE id=?`;
-
-    const params = [
-      name,
-      phone,
-      age,
-      sex,
-      plan,
-      paymentMode,
-      status,
-      assignedTrainerId || "None",
-      joinDate || null,
-      joinTime || null,
-      expiryDate || null,
-      remindersEnabled === undefined || remindersEnabled === null ? null : remindersEnabled ? 1 : 0,
-    ];
-    if (touchesPhoto) params.push(photo || null, descriptorJson);
-    params.push(id);
-
-    db.prepare(query).run(...params);
+    memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled });
     event.reply("update-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();
@@ -869,12 +821,37 @@ ipcMain.handle("correct-pending", (_event, payload) => {
   }
 });
 
+function changeMemberFreeze(memberId, frozen) {
+  try {
+    const changed = memberRecords.setMemberFrozen(db, memberId, frozen, localDateStr());
+    if (changed) {
+      broadcastMembersList();
+      broadcastTrainersAndMembers();
+    }
+    return { success: true, changed };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+ipcMain.handle("freeze-member", (_event, memberId) => {
+  const denied = guardWrite("member.freeze");
+  if (denied) return { success: false, error: denied.error };
+  return changeMemberFreeze(memberId, true);
+});
+
+ipcMain.handle("unfreeze-member", (_event, memberId) => {
+  const denied = guardWrite("member.unfreeze");
+  if (denied) return { success: false, error: denied.error };
+  return changeMemberFreeze(memberId, false);
+});
+
 // DELETE MEMBER
 ipcMain.on("delete-member", (event, memberId) => {
   const denied = guardWrite("member.delete");
   if (denied) return event.reply("delete-member-response", { success: false, error: denied.error });
   try {
-    db.prepare(`DELETE FROM members WHERE id = ?`).run(memberId);
+    memberRecords.deleteMember(db, memberId);
     event.reply("delete-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();
@@ -952,10 +929,14 @@ ipcMain.on("delete-trainer", (event, trainerId) => {
 
 // ATTENDANCE
 ipcMain.on("mark-attendance", (event, payload) => {
-  const { memberId, memberName, phone } = payload;
+  const { memberId } = payload || {};
   const today = localDateStr();
 
   try {
+    const member = db.prepare("SELECT name, phone, status, expiryDate FROM members WHERE id = ?").get(memberId ?? null);
+    if (!member || memberStatus(member, today) !== "Active") {
+      return event.reply("mark-attendance-response", { success: false, error: "This membership is not active." });
+    }
     const existing = db
       .prepare(`SELECT id FROM attendance WHERE memberId = ? AND date = ?`)
       .get(memberId, today);
@@ -966,7 +947,7 @@ ipcMain.on("mark-attendance", (event, payload) => {
     const checkInTime = new Date().toISOString();
     db.prepare(
       `INSERT INTO attendance (memberId, memberName, phone, checkInTime, date) VALUES (?, ?, ?, ?, ?)`,
-    ).run(memberId, memberName, phone, checkInTime, today);
+    ).run(memberId, member.name, member.phone, checkInTime, today);
     event.reply("mark-attendance-response", { success: true });
   } catch (err) {
     event.reply("mark-attendance-response", { success: false, error: err.message });
@@ -1388,14 +1369,9 @@ ipcMain.on("get-report-summary", (event) => {
   try {
     // Revenue comes from the payment ledger; pending is each member's current balance.
     const revenueRow = { totalRevenue: ledger.totalRevenue(db), totalPending: ledger.totalPending(db) };
-    const activeRow = db
-      .prepare(`SELECT COUNT(*) as count FROM members WHERE status = 'Active'`)
-      .get();
-    const expiringRow = db
-      .prepare(
-        `SELECT COUNT(*) as count FROM members WHERE status = 'Active' AND expiryDate >= ? AND expiryDate <= ?`,
-      )
-      .get(today, future7Date);
+    const active = db.prepare("SELECT status, expiryDate FROM members").all()
+      .filter((member) => memberStatus(member, today) === "Active");
+    const expiring = active.filter(({ expiryDate }) => expiryDate >= today && expiryDate <= future7Date);
     const attendanceRow = db
       .prepare(`SELECT COUNT(*) as count FROM attendance WHERE date = ?`)
       .get(today);
@@ -1405,8 +1381,8 @@ ipcMain.on("get-report-summary", (event) => {
       data: {
         totalRevenue: Math.round(revenueRow.totalRevenue),
         totalPending: Math.round(revenueRow.totalPending),
-        activeMembers: activeRow.count,
-        expiringMembers: expiringRow.count,
+        activeMembers: active.length,
+        expiringMembers: expiring.length,
         todayAttendance: attendanceRow.count,
       },
     });
@@ -1487,14 +1463,15 @@ ipcMain.on("get-report-pending-payments", (event, filters) => {
 
   if (filters && filters.plan) { whereClause += ` AND plan = ?`; params.push(filters.plan); }
   if (filters && filters.trainer) { whereClause += ` AND assignedTrainerId = ?`; params.push(filters.trainer); }
-  if (filters && filters.status) { whereClause += ` AND status = ?`; params.push(filters.status); }
-
   try {
+    const today = localDateStr();
     const rows = db
       .prepare(
         `SELECT id, name, phone, plan, amountPaid, amountPending, expiryDate, status, assignedTrainerId FROM members ${whereClause} ORDER BY CAST(amountPending AS REAL) DESC`,
       )
-      .all(...params);
+      .all(...params)
+      .map((member) => ({ ...member, status: memberStatus(member, today) }))
+      .filter((member) => !filters?.status || member.status === filters.status);
     event.reply("get-report-pending-payments-response", { success: true, data: rows });
   } catch (err) {
     event.reply("get-report-pending-payments-response", { success: false, error: err.message });
@@ -1516,7 +1493,7 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
   const futureDate = addDays(today, Number(days) || 7);
 
   const params = [today, futureDate];
-  let whereClause = `WHERE status = 'Active' AND expiryDate >= ? AND expiryDate <= ?`;
+  let whereClause = `WHERE expiryDate >= ? AND expiryDate <= ?`;
 
   if (plan) { whereClause += ` AND plan = ?`; params.push(plan); }
   if (trainer) { whereClause += ` AND assignedTrainerId = ?`; params.push(trainer); }
@@ -1526,7 +1503,9 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
       .prepare(
         `SELECT id, name, phone, plan, expiryDate, status, assignedTrainerId FROM members ${whereClause} ORDER BY expiryDate ASC`,
       )
-      .all(...params);
+      .all(...params)
+      .filter((member) => memberStatus(member, today) === "Active")
+      .map((member) => ({ ...member, status: "Active" }));
     event.reply("get-report-expiring-members-response", { success: true, data: rows });
   } catch (err) {
     event.reply("get-report-expiring-members-response", { success: false, error: err.message });
@@ -1576,19 +1555,21 @@ ipcMain.on("get-report-member-growth", (event, filters) => {
 ipcMain.on("get-report-trainer-load", (event) => {
   try {
     const trainers = db.prepare(`SELECT * FROM trainers ORDER BY id DESC`).all();
-    const counts = db
-      .prepare(
-        `SELECT assignedTrainerId, COUNT(*) as clientCount FROM members WHERE status = 'Active' AND assignedTrainerId != 'None' GROUP BY assignedTrainerId`,
-      )
-      .all();
-    const countMap = {};
-    (counts || []).forEach((c) => { countMap[String(c.assignedTrainerId)] = c.clientCount; });
+    const today = localDateStr();
+    const members = db.prepare("SELECT assignedTrainerId, status, expiryDate FROM members WHERE assignedTrainerId != 'None'").all();
+    const countMap = new Map();
+    for (const member of members) {
+      if (memberStatus(member, today) === "Active") {
+        const id = String(member.assignedTrainerId);
+        countMap.set(id, (countMap.get(id) || 0) + 1);
+      }
+    }
     const result = trainers.map((t) => ({
       id: t.id,
       name: t.name,
       specialization: t.specialization,
       phone: t.phone,
-      activeClients: countMap[String(t.id)] || 0,
+      activeClients: countMap.get(String(t.id)) || 0,
     }));
     event.reply("get-report-trainer-load-response", { success: true, data: result });
   } catch (err) {

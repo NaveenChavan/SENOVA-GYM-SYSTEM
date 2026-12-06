@@ -2,14 +2,13 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import MemberAvatar from "./ui/MemberAvatar";
-import { localDateStr, isExpired as isMembershipExpired } from "../../shared/dates.js";
+import { localDateStr, memberStatus } from "../../shared/dates.js";
 const windowElectron = window.electron || null;
 
 const AttendancePage = () => {
   // Consume from centralized store
   const membersList = useGymStore((state) => state.members);
   const settings = useGymStore((state) => state.settings);
-  const refreshMembers = useGymStore((state) => state.refreshMembers);
   const { showToast } = useUI();
 
   // Hardening 4: configurable match threshold, persisted via the existing
@@ -152,12 +151,12 @@ const AttendancePage = () => {
   // and return a result card object. Used by both phone entry and face scan.
   const evaluateAndMark = (member, extra = {}) => {
     // Valid THROUGH the expiry date (string comparison, no UTC date parsing).
-    const isExpired = isMembershipExpired(member.expiryDate, localDateStr());
-    const accessGranted = !isExpired && member.status === "Active";
+    const status = memberStatus(member);
+    const accessGranted = status === "Active";
     const gateMessage =
-      member.status === "Frozen"
+      status === "Frozen"
         ? "Access Denied: Account is Frozen! 🧊"
-        : isExpired
+        : status === "Expired"
           ? "Access Denied: Membership Expired! ❌"
           : "Access Granted: Welcome Active Member! 🎉";
 
@@ -174,7 +173,7 @@ const AttendancePage = () => {
       success: accessGranted,
       name: member.name,
       plan: member.plan,
-      status: member.status,
+      status,
       expiryDate: member.expiryDate,
       message: gateMessage,
       memberId: member.id,

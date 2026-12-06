@@ -26,6 +26,8 @@ const GUARDED_CHANNELS = Object.freeze({
   "correct-collected": "payment.adjust",
   "correct-pending": "payment.pendingCorrect",
   "delete-member": "member.delete",
+  "freeze-member": "member.freeze",
+  "unfreeze-member": "member.unfreeze",
   "add-trainer": "trainer.add",
   "update-trainer": "trainer.update",
   "delete-trainer": "trainer.delete",

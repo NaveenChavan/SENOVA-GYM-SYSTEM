@@ -46,6 +46,11 @@ export function isExpired(expiryStr, todayStr) {
   return todayStr > expiryStr;
 }
 
+export function memberStatus(member, today = localDateStr()) {
+  if (member.status === "Frozen") return "Frozen";
+  return isExpired(member.expiryDate, today) ? "Expired" : "Active";
+}
+
 /** Days left through the expiry date: 0 on the last valid day, negative once expired. */
 export function daysRemaining(expiryStr, todayStr) {
   if (!isDateStr(expiryStr)) return null;

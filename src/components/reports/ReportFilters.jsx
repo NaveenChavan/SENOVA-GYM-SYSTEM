@@ -179,6 +179,7 @@ const ReportFilters = ({
           <option value="">All Status</option>
           <option value="Active">Active</option>
           <option value="Expired">Expired</option>
+          <option value="Frozen">Frozen</option>
         </select>
       )}
 

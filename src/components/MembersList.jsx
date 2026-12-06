@@ -4,7 +4,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
-import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
+import { localDateStr, addDays, isExpired, daysRemaining, memberStatus } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 const windowElectron = window.electron || null;
 
@@ -77,19 +77,9 @@ const MembersList = ({ onViewProfile }) => {
     refreshAll();
   }, [refreshAll]);
 
-  // Listen for mutation responses (update/delete) — these are component-specific actions
+  // Listen for delete and renewal responses sent to this screen.
   useEffect(() => {
     if (!windowElectron) return;
-
-    const handleUpdateResponse = (_e, arg) => {
-      pendingUpdateRef.current = false;
-      if (arg.success) {
-        showToast("Member updated successfully!", "success");
-        refreshAll();
-      } else {
-        showToast(arg.error || "Failed to update member.", "error");
-      }
-    };
 
     const handleDeleteResponse = (_e, arg) => {
       // main.js's delete-member-response carries no member id to correlate
@@ -120,7 +110,6 @@ const MembersList = ({ onViewProfile }) => {
       }
     };
 
-    windowElectron.ipcRenderer.on("update-member-response", handleUpdateResponse);
     windowElectron.ipcRenderer.on("delete-member-response", handleDeleteResponse);
     windowElectron.ipcRenderer.on("renew-member-response", handleRenewResponse);
 
@@ -133,7 +122,6 @@ const MembersList = ({ onViewProfile }) => {
 
     return () => {
       windowElectron.ipcRenderer.removeListener("send-whatsapp-bill-response", handleBillResponse);
-      windowElectron.ipcRenderer.removeListener("update-member-response", handleUpdateResponse);
       windowElectron.ipcRenderer.removeListener("delete-member-response", handleDeleteResponse);
       windowElectron.ipcRenderer.removeListener("renew-member-response", handleRenewResponse);
     };
@@ -201,22 +189,19 @@ const MembersList = ({ onViewProfile }) => {
     }
   };
 
-  const triggerFreeze = (member) => {
-    // BUG FIX: this send was never guarded against rapid repeat clicks (the
-    // dropdown menu item calls this directly with no confirm step in
-    // between), so multiple fast clicks each sent their own "update-member"
-    // IPC message — each legitimately replied to once by main.js, stacking
-    // up as duplicate "Member updated successfully!" toasts. Guarded the
-    // same way the previous edit-details flow was (now moved to
-    // MemberProfilePage) since both ultimately hit "update-member-response".
-    if (pendingUpdateRef.current) return;
-    const newStatus = member.status === "Frozen" ? "Active" : "Frozen";
-    if (windowElectron) {
-      pendingUpdateRef.current = true;
-      windowElectron.ipcRenderer.send("update-member", {
-        ...member,
-        status: newStatus,
-      });
+  const triggerFreeze = async (member) => {
+    if (pendingUpdateRef.current || !windowElectron) return;
+    const frozen = memberStatus(member) === "Frozen";
+    pendingUpdateRef.current = true;
+    try {
+      const result = await windowElectron.ipcRenderer.invoke(frozen ? "unfreeze-member" : "freeze-member", member.id);
+      if (!result.success) throw new Error(result.error);
+      if (result.changed) showToast(frozen ? "Membership unfrozen." : "Membership frozen.", "success");
+      refreshAll();
+    } catch (error) {
+      showToast(error.message || "Could not change membership status.", "error");
+    } finally {
+      pendingUpdateRef.current = false;
     }
   };
 
@@ -224,12 +209,6 @@ const MembersList = ({ onViewProfile }) => {
 
   // Dates are compared as YYYY-MM-DD strings; a member is valid THROUGH the expiry date.
   const getDaysRemaining = (expiryDate) => (expiryDate ? daysRemaining(expiryDate, localDateStr()) : null);
-
-  const getMemberStatus = (member) => {
-    if (member.status === "Frozen") return "Frozen";
-    if (!member.expiryDate) return member.status;
-    return isExpired(member.expiryDate, localDateStr()) ? "Expired" : "Active";
-  };
 
   const getPlanDays = (plan) => planDays(gymPlans, plan);
 
@@ -356,6 +335,7 @@ const MembersList = ({ onViewProfile }) => {
             </thead>
             <tbody className="text-xs font-semibold divide-y divide-slate-100 text-slate-700">
               {filteredMembers.map((member) => {
+                const status = memberStatus(member);
                 const coach = getTrainerBadge(member.assignedTrainerId);
 
                 return (
@@ -436,12 +416,12 @@ const MembersList = ({ onViewProfile }) => {
                     <td className="py-4 px-4 sm:px-6">
                       <div className="flex items-center space-x-1.5">
                         <span
-                          className={`w-2 h-2 rounded-full ${member.status === "Active" ? "bg-emerald-500" : "bg-slate-400"}`}
+                          className={`w-2 h-2 rounded-full ${status === "Active" ? "bg-emerald-500" : "bg-slate-400"}`}
                         ></span>
                         <span
-                          className={`text-[10px] font-black uppercase tracking-wider ${member.status === "Active" ? "text-emerald-600" : "text-slate-500"}`}
+                          className={`text-[10px] font-black uppercase tracking-wider ${status === "Active" ? "text-emerald-600" : "text-slate-500"}`}
                         >
-                          {member.status}
+                          {status}
                         </span>
                       </div>
                     </td>
@@ -499,7 +479,7 @@ const MembersList = ({ onViewProfile }) => {
                                 onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
                                 className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
                               >
-                                ❄️ {member.status === "Frozen" ? "Unfreeze" : "Freeze"}
+                                ❄️ {status === "Frozen" ? "Unfreeze" : "Freeze"}
                               </button>
                               <button
                                 onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
@@ -575,8 +555,8 @@ const MembersList = ({ onViewProfile }) => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Status:</span>
-                  <span className={`font-black ${getMemberStatus(renewMember) === "Active" ? "text-emerald-600" : getMemberStatus(renewMember) === "Expired" ? "text-rose-500" : "text-slate-500"}`}>
-                    {getMemberStatus(renewMember)}
+                  <span className={`font-black ${memberStatus(renewMember) === "Active" ? "text-emerald-600" : memberStatus(renewMember) === "Expired" ? "text-rose-500" : "text-slate-500"}`}>
+                    {memberStatus(renewMember)}
                   </span>
                 </div>
                 <div className="flex justify-between">

@@ -11,3 +11,7 @@ Rekey a snapshot copy and stage its protected key before replacing the live file
 ## 6 December 2026 · A1 lifecycle migration order
 
 Create the audit table at version 002, backfill lifecycle fields at version 003, and install the append-only triggers at version 004. This follows the master task's required order and keeps the freeze audit in the backfill transaction. Protect replacement inserts as well as updates and deletes because SQLite can otherwise replace a row without calling its delete trigger.
+
+## 6 December 2026 · A1 deletion audit
+
+Record the member ID, lifecycle, settings, and financial before-state. Omit directly identifying fields, notes, photos, and descriptors from the append-only audit so it does not retain redundant personal information after member erasure.

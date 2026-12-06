@@ -93,8 +93,9 @@ function validateMemberInput(data, { isNew }) {
   if (isNew) {
     checks.push(["amountPaid", cleanAmount(d.amountPaid, "Amount paid")], ["amountPending", cleanAmount(d.amountPending, "Amount pending")]);
   } else {
-    const status = d.status === undefined ? "Active" : d.status;
-    checks.push(["status", MEMBER_STATUSES.includes(status) ? { value: status } : { error: "Invalid status." }]);
+    if (d.status != null) {
+      checks.push(["status", MEMBER_STATUSES.includes(d.status) ? { value: d.status } : { error: "Invalid status." }]);
+    }
   }
   return collect(checks);
 }

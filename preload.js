@@ -147,6 +147,8 @@ const INVOKE_CHANNELS = new Set([
   "get-log-path",
   "correct-collected",
   "correct-pending",
+  "freeze-member",
+  "unfreeze-member",
 ]);
 
 function assertAllowed(set, channel, method) {

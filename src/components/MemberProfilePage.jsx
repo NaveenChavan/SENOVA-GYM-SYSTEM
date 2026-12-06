@@ -5,7 +5,7 @@ import CameraCapture from "./CameraCapture";
 import CollectDuesModal from "./CollectDuesModal";
 import BalanceCorrectionModal from "./BalanceCorrectionModal";
 import useMemberPhoto from "../hooks/useMemberPhoto";
-import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
+import { localDateStr, addDays, memberStatus, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays } from "../../shared/plans.js";
 
 const windowElectron = window.electron || null;
@@ -18,12 +18,6 @@ const getDaysRemaining = (expiryDate) => (expiryDate ? daysRemaining(expiryDate,
 // Date in sync, exactly like registration/renewal already do.
 const calculateExpiry = (plans, plan, joinDate) =>
   addDays(joinDate || localDateStr(), planDays(plans, plan));
-
-const getMemberStatus = (member) => {
-  if (member.status === "Frozen") return "Frozen";
-  if (!member.expiryDate) return member.status;
-  return isExpired(member.expiryDate, localDateStr()) ? "Expired" : "Active";
-};
 
 const getAvatarStyles = (name) => {
   const letter = name ? name.trim().charAt(0).toUpperCase() : "M";
@@ -102,7 +96,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
 
   const avatar = getAvatarStyles(member.name);
   const trainer = trainers.find((t) => String(t.id) === String(member.assignedTrainerId));
-  const status = getMemberStatus(member);
+  const status = memberStatus(member);
   const daysRemaining = getDaysRemaining(member.expiryDate);
 
   const startEdit = () => {
@@ -175,7 +169,6 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         sex: editForm.sex,
         plan: editForm.plan,
         paymentMode: editForm.paymentMode,
-        status: editForm.status,
         assignedTrainerId: editForm.assignedTrainerId || "None",
         joinDate: editForm.joinDate || null,
         joinTime: editForm.joinTime || null,
@@ -460,15 +453,8 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Status</label>
-                  <select
-                    value={editForm.status || ""}
-                    onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Frozen">Frozen</option>
-                  </select>
+                  <span className="text-xs text-slate-500 block mb-1.5 font-bold">Status</span>
+                  <span className="text-sm font-bold">{status}</span>
                 </div>
 
                 <div className="sm:col-span-2">
