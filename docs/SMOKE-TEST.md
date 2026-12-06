@@ -13,5 +13,5 @@ Use a fresh Windows 10/11 VM with no Node, no dev tools. Tick each line and writ
 9. [ ] On a second PC (or Windows user): install, finish onboarding, Settings > Restore From Backup, pick the file, enter the passphrase. App restarts with the first PC's members and payments. A wrong passphrase gives a plain error and changes nothing.
 10. [ ] Start a second copy of the app: the first window comes to the front, no second window opens.
 11. [ ] Export a report as PDF and CSV; open both.
-12. [ ] Uninstall from Windows Settings. Check the data folder in `%APPDATA%` still exists. Reinstall: members are still there.
+12. [ ] Uninstall from Windows Settings. Check the pinned data folder still exists: `%APPDATA%\senova-gym` on Windows, `~/.config/senova-gym` on Linux. Hari must verify the real folder on the first installed build (UNVERIFIED until then). Reinstall: members are still there.
 13. [ ] License: with a key made by `tools/make-license.js`, paste it in Settings; status shows Licensed. Change the PC date forward past the expiry: the app shows the "view and export only" banner and refuses new members.

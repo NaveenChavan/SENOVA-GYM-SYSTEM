@@ -28,7 +28,7 @@ Follow `docs/SMOKE-TEST.md` (13 steps). Tick each one. For each step write: pass
 Extra things to note:
 - Which prompt appears when you run the installer: SmartScreen ("Windows protected your PC") or Smart App Control (blocked, no "Run anyway")? Send a screenshot. Details in `docs/PACKAGING.md`.
 - Does WhatsApp linking work with Chrome? With only Edge installed?
-- Where exactly is the data folder in `%APPDATA%`? Write the folder name.
+- Where exactly is the data folder? The pinned folder is `%APPDATA%\senova-gym` on Windows and `~/.config/senova-gym` on Linux. Hari must verify the real folder on the first installed build (UNVERIFIED until then) and write down what he saw.
 
 ## 3. Things to try to break
 

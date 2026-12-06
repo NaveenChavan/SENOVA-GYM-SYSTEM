@@ -1,5 +1,23 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, safeStorage } = require("electron");
 const path = require("path");
+const fs = require("fs");
+const {
+  APP_DATA_DIR_NAME,
+  resolveUserDataDir,
+  findLegacyDataDirsToWarn,
+  legacyWarningSettingKey,
+  LEGACY_WARNING_KEY_PREFIX,
+} = require("./backend/appPaths.js");
+
+// A0-T7: pin the app data identity. NEVER CHANGE THESE LINES: gym.db, enc.key
+// (safeStorage), logs and the WhatsApp session all live inside userData, so a
+// new name or path orphans customer data and the database key. This must run
+// before the single-instance lock, logger, crypto and database use userData.
+app.setName(APP_DATA_DIR_NAME);
+const pinnedUserDataDir = resolveUserDataDir(app.getPath("appData"));
+fs.mkdirSync(pinnedUserDataDir, { recursive: true });
+app.setPath("userData", pinnedUserDataDir);
+
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
@@ -179,7 +197,6 @@ function broadcastMembersList(targetEvent = null) {
 }
 
 // 📱 WHATSAPP BACKGROUND ENGINE ─ Robust Startup Manager
-const fs = require("fs");
 const dns = require("dns");
 
 const WA_MAX_RETRIES = 5;
@@ -469,8 +486,56 @@ ipcMain.handle("relink-whatsapp", async () => {
 
 // ─── Application Window & Startup Sequence ─────────────────────
 
+function warnAboutLegacyData({ currentHadGymDb }) {
+  try {
+    const settings = readSettingsObject();
+    const legacyDirs = findLegacyDataDirsToWarn({
+      appDataDir: app.getPath("appData"),
+      userDataDir: app.getPath("userData"),
+      exists: fs.existsSync,
+      currentHadGymDb,
+      isDismissed: (dir) => settings[legacyWarningSettingKey(dir)] === true,
+    });
+    if (legacyDirs.length === 0) return;
+
+    for (const dir of legacyDirs) {
+      logger.warn(`[Startup] Old app data found at ${dir}; NOT imported automatically. Contact support.`);
+    }
+
+    // One non-blocking dialog for all new legacy paths. Mark each path as
+    // dismissed only after the owner closes it, so a crash cannot hide it.
+    dialog
+      .showMessageBox({
+        type: "warning",
+        title: "Old gym data found",
+        message: "Old gym data was found, but it was NOT imported automatically.",
+        detail:
+          `${legacyDirs.join("\n")}\n\n` +
+          "Nothing was copied, moved or deleted. Please contact support before entering new data.",
+        buttons: ["OK"],
+      })
+      .then(() => {
+        for (const dir of legacyDirs) {
+          try {
+            setSetting(legacyWarningSettingKey(dir), true);
+          } catch (err) {
+            logger.error("[Startup] Could not remember the legacy data warning:", err?.message || err);
+          }
+        }
+      })
+      .catch((err) => {
+        logger.error("[Startup] Could not show the legacy data warning:", err?.message || err);
+      });
+  } catch (err) {
+    logger.error("[Startup] Legacy data check failed:", err?.message || err);
+  }
+}
+
 app.whenReady().then(async () => {
   if (!gotSingleInstanceLock) return;
+  // A0-T7: remember this before initializeDatabase() creates a fresh gym.db;
+  // otherwise the new empty database would suppress the legacy-data warning.
+  const currentHadGymDb = fs.existsSync(path.join(app.getPath("userData"), "gym.db"));
   // D-22: rotating file logger in userData/logs (5 × 1 MB, phones masked).
   // If the folder cannot be created, keep using the console — logging must
   // never stop the app from opening the owner's data.
@@ -516,6 +581,7 @@ app.whenReady().then(async () => {
     mainWindow.loadURL("http://localhost:5173");
   }
 
+  warnAboutLegacyData({ currentHadGymDb });
   runAutoBackupIfDue();
   setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
 
@@ -956,7 +1022,7 @@ ipcMain.on("save-settings", (event, settingsData) => {
     for (const key of Object.keys(settingsData)) {
       // Internal flags are owned by the main process; the renderer re-sends
       // every setting it loaded, so silently skip these instead of failing.
-      if (PROTECTED_SETTING_KEYS.has(key)) continue;
+      if (PROTECTED_SETTING_KEYS.has(key) || key.startsWith(LEGACY_WARNING_KEY_PREFIX)) continue;
       stmt.run(key, JSON.stringify(settingsData[key]));
     }
     event.reply("save-settings-response", { success: true });
