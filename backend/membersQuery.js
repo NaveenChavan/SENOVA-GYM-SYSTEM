@@ -28,10 +28,9 @@ function getMemberPhoto(db, id) {
  */
 function getFaceData(db, { force = false } = {}) {
   const withPhoto = `photo IS NOT NULL AND photo != ''`;
-  const descriptors = force
-    ? []
-    : db
-        .prepare(`SELECT id, faceDescriptor FROM members WHERE ${withPhoto} AND faceDescriptor IS NOT NULL AND faceDescriptor != ''`)
+  const hasConsent = `consentAt IS NOT NULL AND consentVersion IS NOT NULL`;
+  const descriptors = db
+        .prepare(`SELECT id, faceDescriptor FROM members WHERE ${withPhoto} AND faceDescriptor IS NOT NULL AND faceDescriptor != ''${force ? ` AND NOT (${hasConsent})` : ""}`)
         .all()
         .flatMap((row) => {
           try {
@@ -43,7 +42,7 @@ function getFaceData(db, { force = false } = {}) {
         });
   const have = new Set(descriptors.map((d) => d.id));
   const needPhoto = db
-    .prepare(`SELECT id FROM members WHERE ${withPhoto}`)
+    .prepare(`SELECT id FROM members WHERE ${withPhoto} AND ${hasConsent}`)
     .all()
     .map((r) => r.id)
     .filter((id) => !have.has(id));

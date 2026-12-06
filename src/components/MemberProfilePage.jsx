@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
+import PhotoConsent from "./PhotoConsent";
 import CollectDuesModal from "./CollectDuesModal";
 import BalanceCorrectionModal from "./BalanceCorrectionModal";
 import useMemberPhoto from "../hooks/useMemberPhoto";
@@ -105,6 +106,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
     setEditForm({
       ...member,
       assignedTrainerId: member.assignedTrainerId || "None",
+      consentGranted: false,
     });
     setFaceDescriptorState("idle");
     setIsEditing(true);
@@ -175,7 +177,8 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         remindersEnabled: editForm.remindersEnabled === 0 ? 0 : 1,
         photo: editForm._photoChanged ? editForm.photo : undefined,
         photoChanged: editForm._photoChanged === true,
-        faceDescriptor: faceDescriptorState === "ready" ? editForm._newFaceDescriptor : null,
+        consentGranted: editForm.consentGranted === true,
+        faceDescriptor: editForm.consentGranted && faceDescriptorState === "ready" ? editForm._newFaceDescriptor : null,
       });
     }
   };
@@ -256,13 +259,16 @@ const MemberProfilePage = ({ memberId, onBack }) => {
             )}
 
             {isEditing && (
-              <button
-                type="button"
-                onClick={() => setIsCaptureOpen(true)}
-                className="bg-slate-900 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-slate-800 transition-all"
-              >
-                📷 Retake Photo
-              </button>
+              <>
+                <PhotoConsent checked={Boolean(editForm.consentGranted)} onChange={(consentGranted) => {
+                  setEditForm((previous) => ({ ...previous, consentGranted, _photoChanged: consentGranted && previous._photoChanged }));
+                  if (!consentGranted) setFaceDescriptorState("idle");
+                }} />
+                <button type="button" disabled={!editForm.consentGranted} onClick={() => setIsCaptureOpen(true)}
+                  className="bg-slate-900 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-slate-800 disabled:bg-slate-400 transition-all">
+                  📷 Retake Photo
+                </button>
+              </>
             )}
 
             {isEditing && faceDescriptorState === "computing" && (
@@ -555,7 +561,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         />
       )}
 
-      {isCaptureOpen && (
+      {isCaptureOpen && editForm.consentGranted && (
         <CameraCapture
           onCapture={(base64Photo) => {
             handlePhotoCapture(base64Photo);

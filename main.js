@@ -695,14 +695,16 @@ ipcMain.on("save-face-descriptor", (event, payload) => {
   const denied = guardWrite("member.faceDescriptor");
   if (denied) return event.reply("save-face-descriptor-response", { success: false, error: denied.error });
   const { id, descriptor } = payload || {};
-  if (!id || !Array.isArray(descriptor) || descriptor.length !== 128) {
+  if (!id || !Array.isArray(descriptor) || descriptor.length !== 128 || !descriptor.every(Number.isFinite)) {
     return event.reply("save-face-descriptor-response", { success: false, error: "Invalid descriptor payload." });
   }
   try {
-    db.prepare(`UPDATE members SET faceDescriptor = ? WHERE id = ?`).run(
+    const result = db.prepare(`UPDATE members SET faceDescriptor = ? WHERE id = ? AND photo IS NOT NULL
+      AND photo != '' AND consentAt IS NOT NULL AND consentVersion IS NOT NULL`).run(
       JSON.stringify(descriptor),
       id,
     );
+    if (!result.changes) return event.reply("save-face-descriptor-response", { success: false, error: "Member photo consent is required." });
     event.reply("save-face-descriptor-response", { success: true, id });
   } catch (err) {
     event.reply("save-face-descriptor-response", { success: false, error: err.message });
@@ -782,7 +784,7 @@ ipcMain.on("update-member", (event, rawPayload) => {
   if (checked.error || !Number.isInteger(Number(rawPayload?.id))) {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
   }
-  const { id, joinTime, photoChanged, faceDescriptor, remindersEnabled } = rawPayload;
+  const { id, joinTime, photoChanged, faceDescriptor, remindersEnabled, consentGranted } = rawPayload;
   const { phone } = checked.value;
 
   try {
@@ -792,7 +794,7 @@ ipcMain.on("update-member", (event, rawPayload) => {
       return event.reply("update-member-response", { success: false, error: owner.kind === "member" ? "Another member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
     }
 
-    memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled }, roleSession.getRole());
+    memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled, consentGranted }, roleSession.getRole());
     event.reply("update-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();

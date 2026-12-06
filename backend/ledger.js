@@ -10,6 +10,7 @@
  */
 const { parseAmount } = require("../shared/money.js");
 const { appendAudit } = require("./audit.js");
+const { photoConsentRecord } = require("../shared/photoConsent.js");
 
 const MIGRATION_FLAG = "paymentsMigrated";
 
@@ -59,17 +60,18 @@ function recordRegistrationPayment(db, member, memberId, today) {
 }
 
 /** Register a validated member and post the opening payment atomically. */
-function registerMember(db, member, today) {
+function registerMember(db, member, today, now) {
   const { name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime,
     expiryDate, assignedTrainerId, photo, descriptorJson, remindersEnabled } = member;
+  const { consentAt, consentVersion } = photoConsentRecord(member.consentGranted, Boolean(photo || descriptorJson), now);
   return db.transaction(() => {
     const { lastInsertRowid: id } = db.prepare(`INSERT INTO members
       (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate,
-        assignedTrainerId, photo, faceDescriptor, remindersEnabled, memberSince, cycleStart)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        assignedTrainerId, photo, faceDescriptor, remindersEnabled, memberSince, cycleStart, consentAt, consentVersion)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime || null,
         expiryDate, assignedTrainerId || "None", photo || null, descriptorJson, remindersEnabled === 0 ? 0 : 1,
-        joinDate, joinDate,
+        joinDate, joinDate, consentAt, consentVersion,
       );
     recordRegistrationPayment(db, member, id, today);
     return id;

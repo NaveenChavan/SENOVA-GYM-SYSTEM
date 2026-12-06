@@ -165,6 +165,21 @@ test("registration stores the original cycle dates and rolls back the member if 
   assert.equal(ledger.totalRevenue(db), 500);
 });
 
+test("registration requires consent for new face data and records the notice with a server timestamp", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const form = { name: "Fixture", phone: "9000000001", age: null, sex: "", plan: "Monthly",
+    paymentMode: "Cash", amountPaid: 500, amountPending: 0, joinDate: "2025-01-01", expiryDate: "2025-02-01",
+    photo: "data:image/jpeg;base64,AAAA", descriptorJson: null };
+  const clock = new Date(Date.UTC(2026, 11, 6, 10));
+  assert.throws(() => ledger.registerMember(db, { ...form, consentAt: "forged", consentVersion: "forged" }, "2026-12-06", clock), /consent/i);
+  assert.equal(ledger.totalRevenue(db), 0);
+  const id = ledger.registerMember(db, { ...form, consentGranted: true }, "2026-12-06", clock);
+  const row = db.prepare("SELECT consentAt, consentVersion FROM members WHERE id = ?").get(id);
+  assert.equal(row.consentAt, clock.toISOString());
+  assert.match(row.consentVersion, /^draft-/);
+});
+
 test("migration: one 'migrated' row per paying member, dated joinDate, idempotent", () => {
   const { db, cleanup } = setup();
   insertMember(db, { name: "A", phone: "9000000001", amountPaid: 1000, joinDate: "2024-11-05" });

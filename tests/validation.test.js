@@ -5,6 +5,7 @@ const phoneRules = require("../backend/phoneRules.js");
 const { listMembers, getMemberPhoto, getFaceData } = require("../backend/membersQuery.js");
 const { escapeHtml } = require("../shared/html.js");
 const { makeTempDb, insertMember } = require("./helpers.js");
+const { runMigrations } = require("../backend/migrations/index.js");
 
 const good = {
   name: "Asha Rao", phone: "9876543210", age: "25", sex: "Female", plan: "Monthly", paymentMode: "UPI",
@@ -156,11 +157,13 @@ test("list query never returns photo or faceDescriptor, but reports hasPhoto / h
 
 test("face data: descriptors from the dedicated query, photos only for members missing one", () => {
   const { db, cleanup } = makeTempDb();
+  runMigrations(db);
   const withDesc = insertMember(db, { phone: "9000000001" });
   const noDesc = insertMember(db, { phone: "9000000002" });
   const corrupt = insertMember(db, { phone: "9000000003" });
   const noPhoto = insertMember(db, { phone: "9000000004" });
-  const set = db.prepare(`UPDATE members SET photo = 'data:image/jpeg;base64,AAAA', faceDescriptor = ? WHERE id = ?`);
+  const set = db.prepare(`UPDATE members SET photo = 'data:image/jpeg;base64,AAAA', faceDescriptor = ?,
+    consentAt = '2025-01-01T00:00:00.000Z', consentVersion = 'fixture' WHERE id = ?`);
   set.run(JSON.stringify(new Array(128).fill(0.2)), withDesc.id);
   set.run(null, noDesc.id);
   set.run("{not json", corrupt.id);
@@ -174,6 +177,16 @@ test("face data: descriptors from the dedicated query, photos only for members m
   assert.deepEqual(forced.descriptors, []);
   assert.deepEqual(forced.needPhoto.sort(), [withDesc.id, noDesc.id, corrupt.id].sort());
   cleanup();
+});
+
+test("a legacy photo is never offered for descriptor generation without recorded consent", (t) => {
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db);
+  db.prepare("UPDATE members SET photo = ? WHERE id = ?").run("data:image/jpeg;base64,AAAA", member.id);
+  assert.deepEqual(getFaceData(db), { descriptors: [], needPhoto: [] });
+  assert.deepEqual(getFaceData(db, { force: true }), { descriptors: [], needPhoto: [] });
 });
 
 test("escapeHtml neutralises markup and quotes", () => {

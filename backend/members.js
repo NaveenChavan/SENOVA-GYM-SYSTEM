@@ -1,5 +1,6 @@
 const { addDays, daysBetween, isDateStr } = require("../shared/dates.js");
 const { appendAudit } = require("./audit.js");
+const { photoConsentRecord } = require("../shared/photoConsent.js");
 
 const LIFECYCLE = "plan, joinDate, expiryDate, status, frozenOn";
 
@@ -16,12 +17,13 @@ function updateMember(db, member, actorRole) {
     const values = [name, phone, age, sex, plan, paymentMode, assignedTrainerId || "None", joinDate || null,
       joinTime || null, expiryDate || null, remindersEnabled == null ? null : Number(Boolean(remindersEnabled))];
     if (touchesPhoto) {
-      const descriptor = Array.isArray(faceDescriptor) && faceDescriptor.length === 128 ? JSON.stringify(faceDescriptor) : null;
-      values.push(photo || null, descriptor);
+      const descriptor = photo && Array.isArray(faceDescriptor) && faceDescriptor.length === 128 ? JSON.stringify(faceDescriptor) : null;
+      const { consentAt, consentVersion } = photoConsentRecord(member.consentGranted, Boolean(photo));
+      values.push(photo || null, descriptor, consentAt, consentVersion);
     }
     db.prepare(`UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, assignedTrainerId=?,
       joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate),
-      remindersEnabled=COALESCE(?, remindersEnabled)${touchesPhoto ? ", photo=?, faceDescriptor=?" : ""} WHERE id=?`)
+      remindersEnabled=COALESCE(?, remindersEnabled)${touchesPhoto ? ", photo=?, faceDescriptor=?, consentAt=?, consentVersion=?" : ""} WHERE id=?`)
       .run(...values, id);
 
     const after = lifecycle.get(id);

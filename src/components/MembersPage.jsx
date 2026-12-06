@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
+import PhotoConsent from "./PhotoConsent";
 import { localDateStr, addDays } from "../../shared/dates.js";
 import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { indianMobileDigits } from "../../shared/phone.js";
@@ -20,6 +21,7 @@ const emptyForm = (plans) => ({
   assignedTrainerId: "None",
   joinDate: localDateStr(),
   photo: null,
+  consentGranted: false,
 });
 
 // Valid through join date + the plan's days.
@@ -237,7 +239,7 @@ const MembersPage = () => {
       joinDate: formData.joinDate || localDateStr(),
       joinTime: joinTime,
       expiryDate: expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate),
-      faceDescriptor: faceDescriptorState === "ready" ? faceDescriptor : null,
+      faceDescriptor: formData.consentGranted && faceDescriptorState === "ready" ? faceDescriptor : null,
     };
     if (windowElectron) {
       pendingRequestIdRef.current = ++requestIdCounterRef.current;
@@ -442,6 +444,13 @@ const MembersPage = () => {
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               <span>🛂</span> PHOTO & FACE REGISTRATION
             </h3>
+            <PhotoConsent checked={formData.consentGranted} onChange={(consentGranted) => {
+              setFormData((previous) => ({ ...previous, consentGranted, photo: consentGranted ? previous.photo : null }));
+              if (!consentGranted) {
+                setFaceDescriptor(null);
+                setFaceDescriptorState("idle");
+              }
+            }} />
 
             {/* MEMBER PHOTO */}
             <div className="w-full aspect-square bg-slate-50 border border-slate-200/60 rounded-2xl flex flex-col items-center justify-center text-center p-3 relative overflow-hidden">
@@ -462,8 +471,9 @@ const MembersPage = () => {
               <div className="absolute bottom-4 left-0 right-0 flex justify-center px-4">
                 <button
                   type="button"
+                  disabled={!formData.consentGranted}
                   onClick={() => setIsCaptureOpen(true)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-4 py-2 rounded-lg shadow-md transition-all"
+                  className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold px-4 py-2 rounded-lg shadow-md transition-all"
                 >
                   {formData.photo ? "🔄 Retake Photo" : "📷 Click Photo"}
                 </button>
@@ -496,7 +506,7 @@ const MembersPage = () => {
         </div>
       </div>
 
-      {isCaptureOpen && (
+      {isCaptureOpen && formData.consentGranted && (
         <CameraCapture
           onCapture={(base64Photo) => {
             setFormData((prev) => ({ ...prev, photo: base64Photo }));
