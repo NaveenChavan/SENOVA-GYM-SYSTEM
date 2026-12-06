@@ -131,6 +131,15 @@ test("collectDues rejects zero, negative, junk amounts and unknown members", () 
   cleanup();
 });
 
+test("a deposit outside the safe cent range is refused without touching dues or revenue", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = insertMember(db, { amountPending: 125 });
+  assert.throws(() => ledger.collectDues(db, { memberId: member.id, amount: "1e308", mode: "Cash" }, "2025-01-10"), /amount/i);
+  assert.equal(db.prepare("SELECT amountPending FROM members").pluck().get(), 125);
+  assert.equal(ledger.totalRevenue(db), 0);
+});
+
 test("registration with zero paid writes no payment row; future joinDate counts as today", () => {
   const { db, cleanup } = setup();
   addMemberWithRegistration(db, { amountPaid: 0 }, "2025-01-01");

@@ -145,3 +145,23 @@ test("pausing for restore cancels a pacing wait and blocks later kicks until res
   await flush();
   assert.equal(state.sent.length, 2);
 });
+
+test("pausing for restore waits for an in-flight send to finish its final database write", async () => {
+  let finish;
+  const pendingSend = new Promise((resolve) => { finish = resolve; });
+  const changes = [];
+  const queue = createOutboundQueue({
+    store: { nextQueued: () => ({ id: 1 }), sentToday: () => 0, markSent: () => changes.push("recorded"), markFailed: assert.fail },
+    send: () => pendingSend,
+    isConnected: () => true,
+    getDailyCap: () => 1,
+  });
+  queue.kick();
+  await flush();
+  const stop = queue.pause().then(() => changes.push("drained"));
+  await flush();
+  assert.deepEqual(changes, []);
+  finish();
+  await stop;
+  assert.deepEqual(changes, ["recorded", "drained"]);
+});

@@ -74,3 +74,26 @@ test("a failed swap preserves the live database and refuses to overwrite previou
     reopened.close();
   }
 });
+
+test("restore rejects a newer database before it can alter the active database or candidate license", (t) => {
+  const live = makeTempDb({ key: fixtureKey });
+  const future = makeTempDb({ key: fixtureKey });
+  t.after(live.cleanup);
+  t.after(future.cleanup);
+  runMigrations(live.db);
+  runMigrations(future.db);
+  live.db.exec("INSERT INTO app_state VALUES ('license', 'current-fixture')");
+  future.db.exec("INSERT INTO app_state VALUES ('license', 'newer-fixture'); PRAGMA user_version = 999");
+  future.db.close();
+  const restoredPath = path.join(future.dir, "gym.db");
+  assert.throws(() => restoreApi().finalizeRestoreCandidate({ liveDb: live.db, restoredPath, databaseKey: fixtureKey }), /newer/i);
+  assert.equal(live.db.prepare("SELECT value FROM app_state WHERE key = 'license'").pluck().get(), "current-fixture");
+  const check = new Database(restoredPath, { readonly: true });
+  try {
+    check.key(fixtureKey);
+    assert.equal(check.prepare("SELECT value FROM app_state WHERE key = 'license'").pluck().get(), "newer-fixture");
+    assert.equal(check.prepare("SELECT COUNT(*) FROM audit_log").pluck().get(), 0);
+  } finally {
+    check.close();
+  }
+});

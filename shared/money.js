@@ -9,5 +9,6 @@ export function parseAmount(value) {
   if (value === undefined || value === null || value === "") return 0;
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100) / 100;
+  const cents = Math.round(n * 100);
+  return Number.isSafeInteger(cents) ? cents / 100 : null;
 }
