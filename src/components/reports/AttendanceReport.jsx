@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
+import { localAttendanceTime } from "../../../shared/attendanceHours.js";
 const windowElectron = window.electron || null;
 
 import { localDateStr, addDays } from "../../../shared/dates.js";
 
+const hourLabel = (hour) => `${String(hour).padStart(2, "0")}:00`;
+
 const AttendanceReport = () => {
   const [data, setData] = useState([]);
+  const [hours, setHours] = useState(null);
+  const [appliedRange, setAppliedRange] = useState(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState({
     startDate: addDays(localDateStr(), -7),
@@ -16,6 +22,7 @@ const AttendanceReport = () => {
   const fetchReport = useCallback((activeFilters) => {
     if (!windowElectron) return;
     if (!activeFilters.startDate || !activeFilters.endDate) return;
+    setError("");
     setLoading(true);
     windowElectron.ipcRenderer.send("get-report-attendance-range", {
       startDate: activeFilters.startDate,
@@ -27,7 +34,11 @@ const AttendanceReport = () => {
     if (!windowElectron) return;
     const handleResponse = (_e, arg) => {
       setLoading(false);
-      if (arg.success) setData(arg.data || []);
+      if (arg.success) {
+        setData(arg.data || []);
+        setHours(arg.hours);
+        setAppliedRange(arg.range);
+      } else setError(arg.error || "Could not load attendance.");
     };
     windowElectron.ipcRenderer.on("get-report-attendance-range-response", handleResponse);
     fetchReport(filters);
@@ -57,7 +68,10 @@ const AttendanceReport = () => {
 
   // Export data preparation
   const exportHeaders = ["Date", "Member Name", "Phone", "Check-in Time"];
-  const exportRows = data.map((a) => [a.date, a.memberName, a.phone, new Date(a.checkInTime).toLocaleTimeString()]);
+  const exportRows = data.map((a) => [a.date, a.memberName, a.phone, localAttendanceTime(a.checkInTime) || "Unknown"]);
+  const range = appliedRange || filters;
+  const rangeSlug = `${range.startDate}-to-${range.endDate}`;
+  const maxHourCount = hours ? Math.max(...hours.counts) : 0;
   const summaryCards = [
     { label: "Total Check-ins", value: data.length },
     { label: "Days Covered", value: uniqueDates.length },
@@ -76,13 +90,13 @@ const AttendanceReport = () => {
         />
         <ReportExportBar
           title="Attendance Report"
-          subtitle={`${filters.startDate} to ${filters.endDate}`}
+          subtitle={`${range.startDate} to ${range.endDate}`}
           headers={exportHeaders}
           rows={exportRows}
           summaryCards={summaryCards}
-          csvFilename={`attendance-${filters.startDate}-to-${filters.endDate}.csv`}
-          pdfFilename={`attendance-${filters.startDate}-to-${filters.endDate}.pdf`}
-          disabled={data.length === 0}
+          csvFilename={`attendance-${rangeSlug}.csv`}
+          pdfFilename={`attendance-${rangeSlug}.pdf`}
+          disabled={loading || Boolean(error) || data.length === 0}
         />
       </div>
 
@@ -102,6 +116,7 @@ const AttendanceReport = () => {
         </div>
       </div>
 
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       {loading ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
           <div className="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -109,6 +124,26 @@ const AttendanceReport = () => {
         </div>
       ) : (
         <>
+          {hours && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+            <h4 className="font-bold">Peak check-in hours</h4>
+            {maxHourCount > 0 ? <>
+              <p className="text-sm text-slate-700">Busiest: {hours.peakHours.map(hourLabel).join(", ")} · {maxHourCount} check-ins per hour</p>
+              <figure aria-label="Check-ins by local hour" className="grid gap-x-6 gap-y-2 md:grid-cols-2">
+                {hours.counts.map((count, hour) => count > 0 && <div key={hour} className="grid grid-cols-[4rem_1fr_3rem] items-center gap-2 text-sm">
+                  <span>{hourLabel(hour)}</span>
+                  <span aria-hidden="true" className="h-2 rounded bg-slate-100"><span className="block h-2 rounded bg-blue-600"
+                    style={{ width: `${count * 100 / maxHourCount}%` }} /></span>
+                  <span>{count}</span>
+                </div>)}
+              </figure>
+            </> : <p className="text-sm text-slate-600">No recorded times for this date range.</p>}
+            {hours.unknown > 0 && <p className="text-sm text-slate-600">Check-ins with an unreadable time: {hours.unknown}</p>}
+            <ReportExportBar title="Peak check-in hours" subtitle={`${range.startDate} to ${range.endDate}`}
+              headers={["Local hour", "Check-ins"]}
+              rows={[...hours.counts.map((count, hour) => [hourLabel(hour), count]), ["Unknown", hours.unknown]]}
+              csvFilename={`attendance-hours-${rangeSlug}.csv`} pdfFilename={`attendance-hours-${rangeSlug}.pdf`}
+              disabled={Boolean(error) || data.length === 0} />
+          </section>}
           {/* Daily Breakdown */}
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
             <h4 className="text-xs font-black text-slate-700 uppercase tracking-widest">Daily Breakdown</h4>
@@ -147,7 +182,7 @@ const AttendanceReport = () => {
                         <td className="py-2.5 px-5 font-mono text-slate-500">{a.date}</td>
                         <td className="py-2.5 px-5 font-bold text-slate-800">{a.memberName}</td>
                         <td className="py-2.5 px-5 font-mono text-slate-500">{a.phone}</td>
-                        <td className="py-2.5 px-5 font-mono text-slate-500">{new Date(a.checkInTime).toLocaleTimeString()}</td>
+                        <td className="py-2.5 px-5 font-mono text-slate-500">{localAttendanceTime(a.checkInTime) || "Unknown"}</td>
                       </tr>
                     ))}
                   </tbody>

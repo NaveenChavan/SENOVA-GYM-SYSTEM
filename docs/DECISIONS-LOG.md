@@ -73,3 +73,7 @@ Require a two-blink or directional head-turn challenge after the initial face ma
 ## 7 December 2026 · A6 public attendance kiosk
 
 Run the kiosk in a separate full-screen window with a limited preload. Lock the staff dashboard as the kiosk opens. Main verifies the sender on every kiosk operation. The kiosk receives cached face descriptors and gets only a first name and days remaining after a successful check-in. Prepare any missing descriptors in the regular staff attendance screen. Closing the public window shows the locked dashboard.
+
+## 7 December 2026 · A6 peak attendance hours
+
+Report check-ins by their local gym clock hour. Convert stored ISO instants to local time and retain the meaning of older local clock strings. Keep ties and report unreadable times separately so hourly totals can be reconciled with the selected date range.

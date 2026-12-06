@@ -32,7 +32,8 @@ const { createRoleSession } = require("./backend/roleSession.js");
 const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
 const { loadConfig, describeConfig } = require("./backend/config.js");
-const { localDateStr, addDays, memberStatus } = require("./shared/dates.js");
+const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
+const { summarizeAttendanceHours } = require("./shared/attendanceHours.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
@@ -2021,12 +2022,17 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
 
 ipcMain.on("get-report-attendance-range", (event, payload) => {
   if (denyLockedRead(event, "get-report-attendance-range-response")) return;
-  const { startDate, endDate } = payload;
+  const { startDate, endDate } = payload || {};
+  if (![startDate, endDate].every((date) => isDateStr(date) && addDays(date, 0) === date) || startDate > endDate) {
+    return event.reply("get-report-attendance-range-response", { success: false, error: "Choose a valid attendance date range." });
+  }
   try {
     const rows = db
       .prepare(`SELECT * FROM attendance WHERE date >= ? AND date <= ? ORDER BY date DESC, id DESC`)
       .all(startDate, endDate);
-    event.reply("get-report-attendance-range-response", { success: true, data: rows });
+    event.reply("get-report-attendance-range-response", {
+      success: true, data: rows, range: { startDate, endDate }, hours: summarizeAttendanceHours(rows),
+    });
   } catch (err) {
     event.reply("get-report-attendance-range-response", { success: false, error: err.message });
   }
