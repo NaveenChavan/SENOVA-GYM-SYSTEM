@@ -4,6 +4,7 @@ import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
+import { phoneCaptureAllowed, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
 const windowElectron = window.electron || null;
 
 const SettingsPage = () => {
@@ -22,6 +23,7 @@ const SettingsPage = () => {
     gymPhone: "",
     trainerName: "",
     upiVpa: "",
+    allowPhonePhotoCapture: false,
     gymPlans: DEFAULT_PLANS,
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
@@ -147,6 +149,7 @@ const SettingsPage = () => {
       setGymConfig({
         ...settings,
         upiVpa: settings.upiVpa || "",
+        allowPhonePhotoCapture: phoneCaptureAllowed(settings),
         gymPlans: normalizePlans(settings.gymPlans),
         personalPlans: settings.personalPlans || ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
         faceMatchThreshold: Number.isFinite(Number(settings.faceMatchThreshold)) && Number(settings.faceMatchThreshold) > 0
@@ -265,6 +268,14 @@ const SettingsPage = () => {
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className="text-xs text-slate-600 font-bold md:col-span-2">
+            <span className="flex items-center gap-2">
+              <input type="checkbox" checked={gymConfig.allowPhonePhotoCapture}
+                onChange={(event) => setGymConfig({ ...gymConfig, allowPhonePhotoCapture: event.target.checked })} />
+              Allow phone photo capture
+            </span>
+            <span className="block mt-1 font-normal">{PHONE_CAPTURE_NETWORK_WARNING}</span>
+          </label>
           <label className="text-xs text-slate-500 font-bold">
             Gym UPI address
             <input type="text" placeholder="gym@bank" maxLength={128} value={gymConfig.upiVpa}

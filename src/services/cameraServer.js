@@ -2,6 +2,8 @@ const crypto = require("crypto");
 const http = require("http");
 const os = require("os");
 const { EventEmitter } = require("events");
+const { createPairingCode, bindCaptureAddress, checkPhonePairing } = require("../../backend/phoneCapture.js");
+const { PHONE_CAPTURE_NETWORK_WARNING } = require("../../shared/photoConsent.js");
 
 const SESSION_TTL_MS = 180 * 1000;
 const BASE_PORT = 47521;
@@ -15,6 +17,7 @@ let httpServer = null;
 let boundPort = null;
 let startPromise = null;
 let closePromise = null;
+let sessionGeneration = 0;
 
 function getLanIp(interfacesOverride) {
   const interfaces = interfacesOverride || os.networkInterfaces();
@@ -65,15 +68,24 @@ function markConsumed(sessionId) {
 }
 
 async function startSession(options = {}) {
+  const generation = sessionGeneration;
   const { ip, ttlMs = SESSION_TTL_MS } = options;
   const network = resolveLanAddress(ip);
   const port = await ensureServerStarted();
+  if (generation !== sessionGeneration) {
+    await stopServerIfIdle();
+    throw new Error("Phone capture was closed. Start a new session to continue.");
+  }
   const sessionId = crypto.randomUUID();
   const token = crypto.randomBytes(32).toString("hex");
+  const pairingCode = createPairingCode();
   const expiresAt = Date.now() + ttlMs;
 
   const session = {
     token,
+    pairingCode,
+    captureAddress: null,
+    wrongAttempts: 0,
     expiresAt,
     consumed: false,
     timer: null,
@@ -93,6 +105,7 @@ async function startSession(options = {}) {
   return {
     sessionId,
     token,
+    pairingCode,
     url: `http://${network.ip}:${port}/capture/${sessionId}`,
     expiresAt,
     ip: network.ip,
@@ -108,8 +121,10 @@ async function stopSession(sessionId) {
 }
 
 async function stopAllSessions() {
+  sessionGeneration += 1;
   sessions.forEach(clearSessionTimer);
   sessions.clear();
+  if (startPromise) await startPromise.catch(() => {});
   await stopServerIfIdle(true);
 }
 
@@ -126,6 +141,9 @@ function renderCapturePage(sessionId, token) {
 </head>
 <body><main class="card">
   <h1>SENOVA Gym</h1><p class="hint">Take or select the member photo, then upload it to the registration desk.</p>
+  <p class="hint">${PHONE_CAPTURE_NETWORK_WARNING}</p>
+  <label for="pairing-code">Four-digit code shown at the desk</label>
+  <input class="picker" id="pairing-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
   <input class="picker" id="photo" type="file" accept="image/*" capture="environment">
   <img id="preview" alt="Selected member photo">
   <button id="upload" type="button" disabled>Upload Photo</button>
@@ -135,30 +153,35 @@ function renderCapturePage(sessionId, token) {
   const sessionId=${JSON.stringify(sessionId)};
   const token=${JSON.stringify(token)};
   const input=document.getElementById("photo");
+  const code=document.getElementById("pairing-code");
   const preview=document.getElementById("preview");
   const upload=document.getElementById("upload");
   const status=document.getElementById("status");
-  let dataUrl="";
+  let dataUrl="", uploading=false, finished=false;
+  const ready=()=>dataUrl&&/^[0-9]{4}$/.test(code.value);
+  const updateButton=()=>{upload.disabled=uploading||finished||!ready()};
+  code.addEventListener("input",updateButton);
 
   input.addEventListener("change",()=>{
     const file=input.files&&input.files[0];
     if(!file)return;
     if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";status.className="status error";return}
     const reader=new FileReader();
-    reader.onload=()=>{dataUrl=String(reader.result||"");preview.src=dataUrl;preview.style.display="block";upload.disabled=false;status.textContent="";status.className="status"};
+    reader.onload=()=>{dataUrl=String(reader.result||"");preview.src=dataUrl;preview.style.display="block";updateButton();status.textContent="";status.className="status"};
     reader.onerror=()=>{status.textContent="Could not read this photo.";status.className="status error"};
     reader.readAsDataURL(file);
   });
 
   upload.addEventListener("click",async()=>{
-    if(!dataUrl)return;
-    upload.disabled=true;status.textContent="Uploading…";status.className="status";
+    if(!ready()||uploading||finished)return;
+    uploading=true;updateButton();status.textContent="Uploading…";status.className="status";
     try{
-      const response=await fetch("/upload/"+sessionId,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,photo:dataUrl})});
+      const response=await fetch("/upload/"+sessionId,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,code:code.value,photo:dataUrl})});
       const result=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(result.error||("Upload failed ("+response.status+")"));
-      status.textContent="Photo received. You may close this page.";status.className="status success";input.disabled=true;
-    }catch(error){status.textContent=error.message||"Upload failed.";status.className="status error";upload.disabled=false}
+      if(!response.ok){if(response.status===410)finished=true;throw new Error(result.error||("Upload failed ("+response.status+")"))}
+      finished=true;status.textContent="Photo received. You may close this page.";status.className="status success";input.disabled=true;code.disabled=true;
+    }catch(error){status.textContent=error.message||"Upload failed.";status.className="status error"}
+    finally{uploading=false;updateButton()}
   });
 </script></body></html>`;
 }
@@ -179,7 +202,8 @@ function sendHtml(res, status, html) {
     "Content-Length": Buffer.byteLength(html),
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'",
   });
   res.end(html);
 }
@@ -192,11 +216,14 @@ function validateSession(sessionId) {
   return { session };
 }
 
-function handleGetCapture(res, sessionId) {
+function handleGetCapture(req, res, sessionId) {
   const result = validateSession(sessionId);
   if (!result.session) {
     return sendHtml(res, result.status, `<h1>Capture unavailable</h1><p>${result.error} Ask staff to generate a new QR code.</p>`);
   }
+  const bound = bindCaptureAddress(result.session, req.socket.remoteAddress);
+  if (!bound) return sendHtml(res, 403, "<h1>Capture opened on another phone</h1><p>Ask staff for a new QR code.</p>");
+  result.session.captureAddress = bound.captureAddress;
   return sendHtml(res, 200, renderCapturePage(sessionId, result.session.token));
 }
 
@@ -226,6 +253,8 @@ function validateImageDataUrl(photo) {
 function handleUpload(req, res, sessionId) {
   const initial = validateSession(sessionId);
   if (!initial.session) return sendJson(res, initial.status, { error: initial.error });
+  const address = req.socket.remoteAddress;
+  if (!address || initial.session.captureAddress !== address) return sendJson(res, 403, { error: "Open the capture page on this phone first." });
 
   const chunks = [];
   let bytes = 0;
@@ -257,17 +286,23 @@ function handleUpload(req, res, sessionId) {
       return sendJson(res, 400, { error: "Both token and photo are required." });
     }
 
-    const supplied = Buffer.from(body.token);
-    const expected = Buffer.from(initial.session.token);
-    const validToken = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-    if (!validToken) return sendJson(res, 401, { error: "Invalid capture token." });
+    const current = validateSession(sessionId);
+    if (!current.session) return sendJson(res, current.status, { error: current.error });
+    const paired = checkPhonePairing(current.session, address, body.token, body.code);
+    if (!paired.ok) {
+      if (paired.wrongAttempts) current.session.wrongAttempts = paired.wrongAttempts;
+      if (paired.expired) {
+        clearSessionTimer(current.session);
+        sessions.delete(sessionId);
+        events.emit("session-expired", { sessionId });
+        res.once("finish", () => { void stopServerIfIdle(); });
+      }
+      return sendJson(res, paired.status, { error: paired.error });
+    }
 
     if (!validateImageDataUrl(body.photo)) {
       return sendJson(res, 400, { error: "Photo must be a valid JPEG, PNG, WebP, or GIF base64 data URL." });
     }
-
-    const current = validateSession(sessionId);
-    if (!current.session) return sendJson(res, current.status, { error: current.error });
 
     markConsumed(sessionId);
     events.emit("photo-received", { sessionId, photo: body.photo });
@@ -291,7 +326,7 @@ function requestListener(req, res) {
   if (!match) return sendJson(res, 404, { error: "Not found." });
 
   const [, route, sessionId] = match;
-  if (route === "capture" && req.method === "GET") return handleGetCapture(res, sessionId);
+  if (route === "capture" && req.method === "GET") return handleGetCapture(req, res, sessionId);
   if (route === "upload" && req.method === "POST") return handleUpload(req, res, sessionId);
   res.setHeader("Allow", route === "capture" ? "GET" : "POST");
   return sendJson(res, 405, { error: "Method not allowed." });

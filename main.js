@@ -45,6 +45,7 @@ const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chrome
 const { createKeyCustody } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
 const { normalizeUpiVpa } = require("./shared/upi.js");
+const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("./shared/photoConsent.js");
 const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { buildBillMessage, resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
@@ -652,6 +653,8 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
   const denied = guardWrite("camera.start");
   if (denied) return { success: false, error: denied.error };
   try {
+    if (!phoneCaptureAllowed(readSettingsObject())) return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
+    if (options.consentGranted !== true) return { success: false, error: "Record the member’s consent before starting phone capture." };
     const session = await cameraServer.startSession({
       ip: typeof options.ip === "string" ? options.ip : undefined,
     });
@@ -659,7 +662,12 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
       await cameraServer.stopSession(session.sessionId);
       return { success: false, error: LOCKED_MESSAGE };
     }
-    return { success: true, ...session };
+    if (!phoneCaptureAllowed(readSettingsObject())) {
+      await cameraServer.stopSession(session.sessionId);
+      return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
+    }
+    return { success: true, sessionId: session.sessionId, pairingCode: session.pairingCode,
+      url: session.url, expiresAt: session.expiresAt, ip: session.ip, candidates: session.candidates };
   } catch (error) {
     return { success: false, error: error.message || "Could not start the camera capture server." };
   }
@@ -677,7 +685,8 @@ ipcMain.handle("stop-camera-session", async (_event, sessionId) => {
 });
 
 cameraServer.events.on("photo-received", (payload) => {
-  if (roleSession.getRole() && mainWindow && !mainWindow.isDestroyed()) {
+  if (!restoringDatabase && db?.open && roleSession.getRole() && phoneCaptureAllowed(readSettingsObject())
+    && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("photo-received", payload);
   }
 });
@@ -1059,6 +1068,9 @@ ipcMain.on("save-settings", (event, settingsData) => {
     const hasUpiAddress = Object.hasOwn(settingsData, "upiVpa");
     const upiVpa = hasUpiAddress ? normalizeUpiVpa(settingsData.upiVpa) : null;
     if (hasUpiAddress && upiVpa === null) throw new Error("Enter a UPI address such as gym@bank, or leave it blank.");
+    if (Object.hasOwn(settingsData, "allowPhonePhotoCapture") && typeof settingsData.allowPhonePhotoCapture !== "boolean") {
+      throw new Error("Choose on or off for phone photo capture.");
+    }
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
     db.transaction(() => {
       for (const key of Object.keys(settingsData)) {
@@ -1067,6 +1079,9 @@ ipcMain.on("save-settings", (event, settingsData) => {
         stmt.run(key, JSON.stringify(key === "upiVpa" ? upiVpa : settingsData[key]));
       }
     })();
+    if (settingsData.allowPhonePhotoCapture === false) {
+      void cameraServer.stopAllSessions().catch(() => logger.warn("[CameraServer] Could not close phone capture."));
+    }
     event.reply("save-settings-response", { success: true });
   } catch (err) {
     event.reply("save-settings-response", { success: false, error: err.message });

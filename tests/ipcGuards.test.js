@@ -87,6 +87,21 @@ test("locked member photo and face-data IPC handlers return before reading the d
   }
 });
 
+test("phone capture defaults off and its handler never starts the camera server", async () => {
+  const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("../shared/photoConsent.js");
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "start-camera-session");
+  const handler = loadHandler(block.code, {
+    guardWrite: () => null,
+    readSettingsObject: () => ({}),
+    phoneCaptureAllowed,
+    PHONE_CAPTURE_OFF_MESSAGE,
+    cameraServer: { startSession: () => assert.fail("disabled setting started the server") },
+  });
+  const result = await handler({}, { consentGranted: true });
+  assert.equal(result.success, false);
+  assert.equal(result.error, PHONE_CAPTURE_OFF_MESSAGE);
+});
+
 test("backup rechecks Owner authorization after the file picker changes the active session", async () => {
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "create-backup");
   let role = "owner";

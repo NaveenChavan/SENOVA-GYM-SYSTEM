@@ -386,16 +386,11 @@ repository.
   no reliable protection for stored data. When OS key storage becomes
   available, the app attempts a snapshot-backed upgrade and verifies the new
   key before continuing.
-- The mobile capture server is only running while the camera window is open,
-  and every capture session uses a random session ID plus a random single-use
-  token embedded in the QR. Uploads with a missing, wrong, or expired token are
-  rejected, and each session accepts exactly one photo. Sessions and the HTTP
-  listener are torn down when the window closes, a session expires, or the app
-  quits.
-- The capture server uses plain HTTP on the local network (so a phone camera
-  can open it without certificate warnings). "Secure" here means the
-  unguessable, single-use, short-lived token — not transport encryption. Keep
-  the gym network trusted.
+- Phone photo capture is off by default. The Owner can enable it in Settings.
+  Each session uses the first phone IP, a single-use token, and a four-digit
+  code shown on the desktop. It expires after three minutes or five wrong codes.
+  Phone capture uses unencrypted HTTP. Use only on a private staff network or
+  phone hotspot, not on member Wi-Fi.
 - Member photos are stored as base64 JPEG text in SQLite. This is intentional
   for this release; migrating photo storage to files is a possible future
   change.

@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import useGymStore from "../store/gymStore";
+import { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
 
 const electron = typeof window !== "undefined" ? window.electron || null : null;
 
@@ -44,7 +46,7 @@ function normalizePhoto(dataUrl) {
 }
 
 const statusText = {
-  starting: "Starting secure camera session…",
+  starting: "Starting phone capture…",
   waiting: "Waiting for phone",
   received: "Photo received",
   saved: "Saved",
@@ -53,6 +55,7 @@ const statusText = {
 };
 
 const CameraCapture = ({ onCapture, onClose }) => {
+  const allowPhoneCapture = useGymStore((state) => phoneCaptureAllowed(state.settings));
   const [activeTab, setActiveTab] = useState("mobile");
   const [session, setSession] = useState(null);
   const [selectedIp, setSelectedIp] = useState("");
@@ -97,6 +100,10 @@ const CameraCapture = ({ onCapture, onClose }) => {
     setStatus("starting");
     await stopMobileSession();
 
+    if (!allowPhoneCapture) {
+      setStatus("off");
+      return;
+    }
     if (!electron) {
       setStatus("error");
       setError("Mobile capture is available only in the Electron desktop app.");
@@ -104,7 +111,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
 
     try {
-      const result = await electron.ipcRenderer.invoke("start-camera-session", ip ? { ip } : {});
+      const result = await electron.ipcRenderer.invoke("start-camera-session", { ip, consentGranted: true });
       if (!mountedRef.current || requestId !== mobileRequestRef.current) {
         if (result?.sessionId) {
           void electron.ipcRenderer.invoke("stop-camera-session", result.sessionId);
@@ -115,7 +122,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
       const nextSession = {
         sessionId: result.sessionId,
-        token: result.token,
+        pairingCode: result.pairingCode,
         url: result.url,
         expiresAt: result.expiresAt,
       };
@@ -130,7 +137,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
       setStatus("error");
       setError(startError.message || "Could not start the mobile camera server.");
     }
-  }, [stopMobileSession]);
+  }, [allowPhoneCapture, stopMobileSession]);
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) {
@@ -335,20 +342,6 @@ const CameraCapture = ({ onCapture, onClose }) => {
     onClose();
   };
 
-  const pairingJson = session
-    ? JSON.stringify({
-        sessionId: session.sessionId,
-        token: session.token,
-        url: session.url,
-        expiresAt: session.expiresAt,
-      })
-    : "";
-  // Stock phone camera apps open HTTP QR values but do not navigate raw JSON.
-  // Carry the required JSON contract in the query while keeping the QR directly scannable.
-  const qrValue = session
-    ? `${session.url}?pairing=${encodeURIComponent(pairingJson)}`
-    : "";
-
   const currentStatusText = activeTab === "usb"
     ? {
         starting: "Starting USB camera…",
@@ -357,7 +350,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
         saved: "Saved",
         error: "USB camera unavailable",
       }[status] || statusText[status] || status
-    : statusText[status] || status;
+    : allowPhoneCapture ? statusText[status] || status : PHONE_CAPTURE_OFF_MESSAGE;
 
   return (
     <div
@@ -390,7 +383,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
           {activeTab === "mobile" ? (
             <section className="text-center">
-              {!photo && session && (
+              {allowPhoneCapture && <p className="mb-3 text-xs font-semibold text-amber-800">{PHONE_CAPTURE_NETWORK_WARNING}</p>}
+              {allowPhoneCapture && !photo && session && (
                 <>
                   {ipCandidates.length > 1 && (
                     <label className="mx-auto mb-4 block max-w-sm text-left text-xs font-bold text-slate-600">
@@ -409,18 +403,19 @@ const CameraCapture = ({ onCapture, onClose }) => {
                     </label>
                   )}
                   <div className="mx-auto w-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <QRCodeSVG value={qrValue} size={230} level="M" includeMargin title="SENOVA mobile camera pairing code" />
+                    <QRCodeSVG value={session.url} size={230} level="M" includeMargin title="SENOVA phone capture QR code" />
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-800">Scan this QR code with the phone camera.</p>
+                  <p className="mt-2 text-sm text-slate-700">Enter pairing code <strong className="font-mono text-lg">{session.pairingCode}</strong> on the phone.</p>
                   <p className="mt-1 text-xs text-slate-500">The phone and this computer must be on the same network. The code expires in 3 minutes.</p>
                   <p className="mx-auto mt-3 max-w-md break-all text-[10px] text-slate-400">Fallback URL: {session.url}</p>
                 </>
               )}
 
-              {!photo && status === "expired" && (
+              {allowPhoneCapture && !photo && status === "expired" && (
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="mt-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Generate New QR Code</button>
               )}
-              {!photo && status === "error" && (
+              {allowPhoneCapture && !photo && status === "error" && (
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Try Again</button>
               )}
             </section>

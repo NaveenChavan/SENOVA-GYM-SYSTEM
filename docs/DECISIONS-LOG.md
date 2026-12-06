@@ -23,3 +23,7 @@ Migrate and verify a disposable restore candidate before swapping it into the li
 ## 6 December 2026 · A2 PIN policy
 
 Require six to eight digits per PIN, with distinct Owner and Staff PINs. Keep the failed-attempt counter across restarts and restores. The lockout doubles after the fifth failed attempt up to 24 hours and resets on successful authentication. Restore keeps this installation's PIN hashes and salts rather than importing credentials from the backup.
+
+## 6 December 2026 · D-31 phone photo capture
+
+The owner retained plain HTTP capture as an opt-in feature for private staff networks or phone hotspots. The desktop displays a separate random four-digit code, and the server binds the session to the first phone IP and closes it on the fifth wrong code. The QR contains only the capture page URL. The page serves the existing single-use upload token. TLS or application-layer encryption is deferred pending a phone-compatible approach with an approved JavaScript cryptography library.
