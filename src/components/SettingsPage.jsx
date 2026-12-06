@@ -13,6 +13,8 @@ const SettingsPage = () => {
   const refreshLicense = useGymStore((state) => state.refreshLicense);
   const { showToast, showConfirm } = useUI();
   const [licenseKey, setLicenseKey] = useState("");
+  const [staffPin, setStaffPin] = useState("");
+  const [staffPinBusy, setStaffPinBusy] = useState(false);
 
   const [gymConfig, setGymConfig] = useState({
     gymName: "",
@@ -72,6 +74,22 @@ const SettingsPage = () => {
       setIsRelinking(false);
     }
   };
+
+  async function saveStaffPin(event) {
+    event.preventDefault();
+    if (!windowElectron || staffPinBusy) return;
+    setStaffPinBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("set-staff-pin", staffPin);
+      if (!result.success) throw new Error(result.error);
+      setStaffPin("");
+      showToast("Staff PIN saved.", "success");
+    } catch (error) {
+      showToast(error.message || "Could not save the Staff PIN.", "error");
+    } finally {
+      setStaffPinBusy(false);
+    }
+  }
 
   const activateLicenseKey = async () => {
     if (!windowElectron) return;
@@ -539,6 +557,17 @@ const SettingsPage = () => {
           Activate License
         </button>
       </div>
+
+      <form onSubmit={saveStaffPin} className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
+        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">Staff PIN</h4>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block text-xs font-bold text-slate-600">
+            New Staff PIN (6 to 8 digits)
+            <input type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6,8}" maxLength={8} required value={staffPin} onChange={(event) => setStaffPin(event.target.value)} className="block mt-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          </label>
+          <button type="submit" disabled={staffPinBusy} className="rounded-xl bg-slate-900 disabled:bg-slate-300 text-white px-4 py-2.5 text-xs font-bold">Save Staff PIN</button>
+        </div>
+      </form>
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
         <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">

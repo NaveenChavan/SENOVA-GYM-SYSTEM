@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { printReport } from "../../utils/printReport";
 import { exportPdf } from "../../utils/exportPdf";
 import { localDateStr } from "../../../shared/dates.js";
+import useGymStore from "../../store/gymStore";
 const windowElectron = window.electron || null;
 
 /**
@@ -29,6 +30,8 @@ const ReportExportBar = ({
   disabled = false,
 }) => {
   const [exporting, setExporting] = useState(null); // 'csv' | 'pdf' | null
+  const owner = useGymStore((state) => state.role === "owner");
+  if (!owner) return null;
 
   const handleCsvExport = () => {
     if (!windowElectron || disabled || rows.length === 0) return;

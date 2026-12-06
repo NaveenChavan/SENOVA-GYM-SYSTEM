@@ -1,7 +1,7 @@
 import React from "react";
 import logo from "../assets/logo.jpeg";
 
-const Sidebar = ({ activeTab, setActiveTab }) => {
+const Sidebar = ({ activeTab, setActiveTab, role, onLock }) => {
   const menuItems = [
     {
       id: "members",
@@ -75,7 +75,7 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
 
         {/* NAVIGATION MENUS LINKS */}
         <nav className="space-y-1 px-1">
-          {menuItems.map((item) => {
+          {menuItems.filter((item) => role === "owner" || item.id !== "settings").map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
@@ -116,23 +116,10 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
         </nav>
       </div>
 
-      {/* FOOTER LICENSING METRICS STRIP */}
       <div className="px-1">
-        <div className="bg-slate-50 border border-slate-200/60 p-3 rounded-2xl flex items-center justify-between shadow-sm cursor-pointer hover:bg-slate-100/70 transition-all">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-emerald-100 border border-emerald-200 text-emerald-600 rounded-full flex items-center justify-center text-xs">
-              ✓
-            </div>
-            <div className="text-left">
-              <p className="text-[10px] font-bold text-slate-700">
-                Active Engine
-              </p>
-              <p className="text-[9px] text-emerald-600 font-black tracking-wide uppercase">
-                License Verified
-              </p>
-            </div>
-          </div>
-          <span className="text-slate-300 text-xs font-bold font-mono">›</span>
+        <div className="bg-slate-50 border border-slate-200/60 p-3 rounded-2xl flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-700">{role === "owner" ? "Owner" : "Staff"}</span>
+          <button type="button" onClick={onLock} className="text-xs font-bold text-blue-700">Lock Screen</button>
         </div>
       </div>
     </div>

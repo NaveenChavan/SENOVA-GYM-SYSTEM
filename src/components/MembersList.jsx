@@ -14,6 +14,7 @@ const MembersList = ({ onViewProfile }) => {
   const trainers = useGymStore((state) => state.trainers);
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
+  const owner = useGymStore((state) => state.role === "owner");
   const { showToast, showConfirm } = useUI();
 
   const gymName = settings.gymName || "Your Gym";
@@ -481,12 +482,12 @@ const MembersList = ({ onViewProfile }) => {
                               >
                                 ❄️ {status === "Frozen" ? "Unfreeze" : "Freeze"}
                               </button>
-                              <button
+                              {owner && <button
                                 onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
                                 className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-rose-500 hover:bg-rose-50 transition-all flex items-center gap-2"
                               >
                                 🗑️ Delete
-                              </button>
+                              </button>}
                             </div>
                             </>,
                             document.body

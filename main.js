@@ -27,7 +27,8 @@ const { runMigrations, pendingMigrations } = require("./backend/migrations/index
 const license = require("./backend/license.js");
 const { LICENSE_PUBLIC_KEY_PEM } = require("./backend/licensePublicKey.js");
 const { snapshotBeforeMigration } = require("./backend/snapshot.js");
-const { createWriteGuard } = require("./backend/guard.js");
+const { createWriteGuard, LOCKED_MESSAGE } = require("./backend/guard.js");
+const { createRoleSession } = require("./backend/roleSession.js");
 const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
 const { loadConfig, describeConfig } = require("./backend/config.js");
@@ -101,6 +102,19 @@ let db;
 let databaseKey;
 let duplicatePhones = [];
 let restoringDatabase = false;
+const roleSession = createRoleSession({
+  getDb: () => db,
+  onChange(role) {
+    if (!role) void cameraServer.stopAllSessions().catch(() => {});
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("role-change", role);
+  },
+});
+
+function denyLockedRead(event, responseChannel) {
+  if (roleSession.getRole()) return false;
+  event.reply(responseChannel, { success: false, error: LOCKED_MESSAGE });
+  return true;
+}
 
 async function initializeDatabase() {
   const opened = openEncryptedDatabase(path.join(app.getPath("userData"), "gym.db"), {
@@ -171,6 +185,7 @@ function showDatabaseStartupError(err) {
 
 // 🚀 LIVE BROADCAST AGGREGATORS (Ensures frontend auto-syncs without manual reload)
 function broadcastTrainersAndMembers(targetEvent = null) {
+  if (!roleSession.getRole()) return;
   let trainers, members;
   try {
     trainers = db.prepare(`SELECT * FROM trainers ORDER BY id DESC`).all();
@@ -197,6 +212,7 @@ function broadcastTrainersAndMembers(targetEvent = null) {
 }
 
 function broadcastMembersList(targetEvent = null) {
+  if (!roleSession.getRole()) return;
   let rows;
   try {
     // No photo / faceDescriptor in list broadcasts: see backend/membersQuery.js.
@@ -350,7 +366,7 @@ function initWhatsApp(retryCount = 0) {
     latestQrToken = qr;
     whatsappStatus = "QR_READY";
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("whatsapp-qr", qr);
+      if (roleSession.getRole() === "owner") mainWindow.webContents.send("whatsapp-qr", qr);
       mainWindow.webContents.send("whatsapp-status-update", "QR_READY");
     }
   });
@@ -617,18 +633,28 @@ app.whenReady().then(async () => {
 
 ipcMain.on("request-whatsapp-status", (event) => {
   event.reply("whatsapp-status-update", whatsappStatus);
-  if (latestQrToken) event.reply("whatsapp-qr", latestQrToken);
+  if (latestQrToken && roleSession.getRole() === "owner") event.reply("whatsapp-qr", latestQrToken);
 });
 
-ipcMain.on("get-members", (event) => broadcastMembersList(event));
-ipcMain.on("get-trainers", (event) => broadcastTrainersAndMembers(event));
+ipcMain.on("get-members", (event) => {
+  if (!denyLockedRead(event, "get-members-response")) broadcastMembersList(event);
+});
+ipcMain.on("get-trainers", (event) => {
+  if (!denyLockedRead(event, "get-trainers-response")) broadcastTrainersAndMembers(event);
+});
 
 // MOBILE CAMERA CAPTURE
 ipcMain.handle("start-camera-session", async (_event, options = {}) => {
+  const denied = guardWrite("camera.start");
+  if (denied) return { success: false, error: denied.error };
   try {
     const session = await cameraServer.startSession({
       ip: typeof options.ip === "string" ? options.ip : undefined,
     });
+    if (!roleSession.getRole()) {
+      await cameraServer.stopSession(session.sessionId);
+      return { success: false, error: LOCKED_MESSAGE };
+    }
     return { success: true, ...session };
   } catch (error) {
     return { success: false, error: error.message || "Could not start the camera capture server." };
@@ -636,6 +662,8 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
 });
 
 ipcMain.handle("stop-camera-session", async (_event, sessionId) => {
+  const denied = guardWrite("camera.stop");
+  if (denied) return { success: false, error: denied.error };
   try {
     if (typeof sessionId === "string") await cameraServer.stopSession(sessionId);
     return { success: true };
@@ -645,7 +673,7 @@ ipcMain.handle("stop-camera-session", async (_event, sessionId) => {
 });
 
 cameraServer.events.on("photo-received", (payload) => {
-  if (mainWindow && !mainWindow.isDestroyed()) {
+  if (roleSession.getRole() && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("photo-received", payload);
   }
 });
@@ -664,6 +692,8 @@ cameraServer.events.on("server-error", (error) => {
 // Used to backfill/cache descriptors so attendance face-matching does not have
 // to recompute from the stored photo on every scan. Does not touch photo/save.
 ipcMain.on("save-face-descriptor", (event, payload) => {
+  const denied = guardWrite("member.faceDescriptor");
+  if (denied) return event.reply("save-face-descriptor-response", { success: false, error: denied.error });
   const { id, descriptor } = payload || {};
   if (!id || !Array.isArray(descriptor) || descriptor.length !== 128) {
     return event.reply("save-face-descriptor-response", { success: false, error: "Invalid descriptor payload." });
@@ -681,6 +711,7 @@ ipcMain.on("save-face-descriptor", (event, payload) => {
 
 // PHOTOS & FACE DATA — the member list never carries these (see backend/membersQuery.js).
 ipcMain.handle("get-member-photo", (_event, id) => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
   try {
     return { success: true, photo: membersQuery.getMemberPhoto(db, Number(id)) };
   } catch (err) {
@@ -689,6 +720,7 @@ ipcMain.handle("get-member-photo", (_event, id) => {
 });
 
 ipcMain.handle("get-face-data", (_event, options) => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
   try {
     return { success: true, data: membersQuery.getFaceData(db, { force: options?.force === true }) };
   } catch (err) {
@@ -698,6 +730,7 @@ ipcMain.handle("get-face-data", (_event, options) => {
 
 // Data problems the owner should fix.
 ipcMain.handle("get-data-warnings", () => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
   try {
     const keyMode = db.prepare("SELECT value FROM app_state WHERE key = 'keyMode'").pluck().get();
     return { success: true, data: { duplicatePhones: phoneRules.findDuplicates(db), weakerDatabaseProtection: keyMode === "fallback" } };
@@ -759,7 +792,7 @@ ipcMain.on("update-member", (event, rawPayload) => {
       return event.reply("update-member-response", { success: false, error: owner.kind === "member" ? "Another member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
     }
 
-    memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled });
+    memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled }, roleSession.getRole());
     event.reply("update-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();
@@ -806,7 +839,7 @@ ipcMain.handle("correct-collected", (_event, payload) => {
   const denied = guardWrite("payment.adjust");
   if (denied) return { success: false, error: denied.error };
   try {
-    ledger.correctCollected(db, payload || {}, localDateStr());
+    ledger.correctCollected(db, payload || {}, localDateStr(), roleSession.getRole());
     broadcastMembersList();
     return { success: true };
   } catch (err) {
@@ -818,7 +851,7 @@ ipcMain.handle("correct-pending", (_event, payload) => {
   const denied = guardWrite("payment.pendingCorrect");
   if (denied) return { success: false, error: denied.error };
   try {
-    ledger.correctPending(db, payload || {});
+    ledger.correctPending(db, payload || {}, roleSession.getRole());
     broadcastMembersList();
     return { success: true };
   } catch (err) {
@@ -828,7 +861,7 @@ ipcMain.handle("correct-pending", (_event, payload) => {
 
 function changeMemberFreeze(memberId, frozen) {
   try {
-    const changed = memberRecords.setMemberFrozen(db, memberId, frozen, localDateStr());
+    const changed = memberRecords.setMemberFrozen(db, memberId, frozen, localDateStr(), roleSession.getRole());
     if (changed) {
       broadcastMembersList();
       broadcastTrainersAndMembers();
@@ -856,7 +889,7 @@ ipcMain.on("delete-member", (event, memberId) => {
   const denied = guardWrite("member.delete");
   if (denied) return event.reply("delete-member-response", { success: false, error: denied.error });
   try {
-    memberRecords.deleteMember(db, memberId);
+    memberRecords.deleteMember(db, memberId, roleSession.getRole());
     event.reply("delete-member-response", { success: true });
     broadcastMembersList();
     broadcastTrainersAndMembers();
@@ -934,6 +967,8 @@ ipcMain.on("delete-trainer", (event, trainerId) => {
 
 // ATTENDANCE
 ipcMain.on("mark-attendance", (event, payload) => {
+  const denied = guardWrite("attendance.mark");
+  if (denied) return event.reply("mark-attendance-response", { success: false, error: denied.error });
   const { memberId } = payload || {};
   const today = localDateStr();
 
@@ -960,6 +995,7 @@ ipcMain.on("mark-attendance", (event, payload) => {
 });
 
 ipcMain.on("get-today-attendance", (event) => {
+  if (denyLockedRead(event, "get-today-attendance-response")) return;
   const today = localDateStr();
   try {
     const rows = db.prepare(`SELECT * FROM attendance WHERE date = ? ORDER BY id DESC`).all(today);
@@ -970,6 +1006,7 @@ ipcMain.on("get-today-attendance", (event) => {
 });
 
 ipcMain.on("get-attendance-history", (event, date) => {
+  if (denyLockedRead(event, "get-attendance-history-response")) return;
   try {
     const rows = db.prepare(`SELECT * FROM attendance WHERE date = ? ORDER BY id DESC`).all(date);
     event.reply("get-attendance-history-response", { success: true, data: rows });
@@ -1009,6 +1046,7 @@ ipcMain.on("save-settings", (event, settingsData) => {
 // whatsappLinkedNumber) that needs to push a fresh settings snapshot to the
 // renderer without the renderer having to ask again.
 function broadcastSettings(targetEvent = null) {
+  if (!roleSession.getRole()) return;
   let rows;
   try {
     rows = db.prepare(`SELECT * FROM settings`).all();
@@ -1034,7 +1072,9 @@ function broadcastSettings(targetEvent = null) {
     mainWindow.webContents.send("get-settings-response", payload);
 }
 
-ipcMain.on("get-settings", (event) => broadcastSettings(event));
+ipcMain.on("get-settings", (event) => {
+  if (!denyLockedRead(event, "get-settings-response")) broadcastSettings(event);
+});
 
 // LICENSE — see backend/license.js. The renderer can only read the status or
 // submit a key; it cannot choose a plan or tier. Expired = view and export only.
@@ -1055,9 +1095,42 @@ function isReadOnly() {
 // Defined here but used by handlers registered earlier in this file: those
 // callbacks only run after startup, by which time this binding is initialized.
 // D-06: every guarded write handler starts with guardWrite(action).
-const guardWrite = createWriteGuard({ isReadOnly });
+const guardWrite = createWriteGuard({ isReadOnly, getRole: roleSession.getRole });
+
+ipcMain.handle("get-role-status", () => roleSession.status());
+ipcMain.handle("setup-owner-pin", (_event, pin) => {
+  const denied = guardWrite("session.setupOwner");
+  if (denied) return { success: false, error: denied.error };
+  return roleSession.setupOwner(pin);
+});
+
+ipcMain.handle("unlock-session", (_event, { role, pin } = {}) => {
+  const denied = guardWrite("session.unlock");
+  if (denied) return { success: false, error: denied.error };
+  return roleSession.unlock(role, pin);
+});
+
+ipcMain.handle("lock-session", () => {
+  const denied = guardWrite("session.lock");
+  if (denied) return { success: false, error: denied.error };
+  roleSession.lock();
+  return { success: true };
+});
+
+ipcMain.on("session-activity", () => {
+  const denied = guardWrite("session.activity");
+  if (denied) return;
+  roleSession.touch();
+});
+
+ipcMain.handle("set-staff-pin", (_event, pin) => {
+  const denied = guardWrite("session.staffPin");
+  if (denied) return { success: false, error: denied.error };
+  return roleSession.setStaffPin(pin);
+});
 
 ipcMain.handle("get-license-status", () => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
   try {
     return { success: true, data: currentLicenseState() };
   } catch (err) {
@@ -1066,6 +1139,8 @@ ipcMain.handle("get-license-status", () => {
 });
 
 ipcMain.handle("activate-license", (_event, licenseKey) => {
+  const denied = guardWrite("license.activate");
+  if (denied) return { success: false, error: denied.error };
   const result = license.activateLicense(db, licenseKey, LICENSE_PUBLIC_KEY_PEM);
   if (result.error) return { success: false, error: result.error };
   return { success: true, data: currentLicenseState() };
@@ -1171,6 +1246,7 @@ ipcMain.on("send-whatsapp-bill", (event, payload) => {
 });
 
 ipcMain.on("get-message-log", (event) => {
+  if (denyLockedRead(event, "get-message-log-response")) return;
   try {
     event.reply("get-message-log-response", {
       success: true,
@@ -1313,10 +1389,14 @@ async function chooseFolder(title) {
 }
 
 ipcMain.handle("create-backup", async (_event, payload) => {
+  const denied = guardWrite("backup.create");
+  if (denied) return { success: false, error: denied.error };
   try {
     backup.checkPassphrase(payload?.passphrase);
     const folder = await chooseFolder("Choose a folder for the backup file");
     if (!folder) return { success: false, canceled: true };
+    const afterDialog = guardWrite("backup.create");
+    if (afterDialog) return { success: false, error: afterDialog.error };
     const file = path.join(folder, backup.backupFileName());
     backup.createBackupFile(db, file, payload.passphrase, getBackupWorkDir(), databaseKey);
     return { success: true, filePath: file };
@@ -1338,8 +1418,10 @@ async function stopWhatsAppForRestore() {
   }
 }
 
-// An expired license must still allow recovery. A2 adds the Owner role gate.
+// An expired license must still allow the Owner to recover data.
 ipcMain.handle("restore-backup", async (_event, payload) => {
+  const denied = guardWrite("backup.restore");
+  if (denied) return { success: false, error: denied.error };
   if (restoringDatabase) return { success: false, error: "A restore is already in progress." };
   restoringDatabase = true;
   const dbPath = path.join(app.getPath("userData"), "gym.db");
@@ -1353,6 +1435,8 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
       filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
     });
     if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
+    const afterDialog = guardWrite("backup.restore");
+    if (afterDialog) return { success: false, error: afterDialog.error };
 
     restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
     paused = true;
@@ -1362,7 +1446,9 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
       pauseOutbound: outboundQueue.pause,
       stopWhatsApp: stopWhatsAppForRestore,
     });
-    finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey });
+    const afterPause = guardWrite("backup.restore");
+    if (afterPause) return { success: false, error: afterPause.error };
+    finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey, actorRole: roleSession.getRole() });
     snapshotBeforeMigration(db, getDbBackupDir(), "pre-restore");
     if (db.pragma("wal_checkpoint(TRUNCATE)")[0]?.busy) throw new Error("The database is busy. Try the restore again.");
     db.close();
@@ -1413,6 +1499,8 @@ ipcMain.handle("configure-auto-backup", async (_event, payload) => {
     backup.checkPassphrase(payload.passphrase);
     const folder = await chooseFolder("Choose a folder for automatic daily backups");
     if (!folder) return { success: false, canceled: true };
+    const afterDialog = guardWrite("backup.configure");
+    if (afterDialog) return { success: false, error: afterDialog.error };
     fs.writeFileSync(getAutoBackupPassFile(), safeStorage.encryptString(payload.passphrase));
     setSetting("autoBackupFolder", folder);
     setSetting("autoBackupEnabled", true);
@@ -1428,6 +1516,7 @@ ipcMain.handle("configure-auto-backup", async (_event, payload) => {
 
 // REPORT SUMMARY CARDS (Sprint 5B)
 ipcMain.on("get-report-summary", (event) => {
+  if (denyLockedRead(event, "get-report-summary-response")) return;
   const today = localDateStr();
   const future7Date = addDays(today, 7);
 
@@ -1458,6 +1547,8 @@ ipcMain.on("get-report-summary", (event) => {
 
 // PDF EXPORT (Sprint 5B) — Uses Electron's built-in printToPDF via hidden BrowserWindow
 ipcMain.on("export-report-pdf", async (event, payload) => {
+  const denied = guardWrite("report.exportPdf");
+  if (denied) return event.reply("export-report-pdf-response", { success: false, error: denied.error });
   const { title, headers, rows, subtitle, summaryCards, defaultFilename } = payload;
   try {
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -1468,6 +1559,8 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
     if (result.canceled || !result.filePath) {
       return event.reply("export-report-pdf-response", { success: false, canceled: true });
     }
+    const afterDialog = guardWrite("report.exportPdf");
+    if (afterDialog) return event.reply("export-report-pdf-response", { success: false, error: afterDialog.error });
 
     // Build HTML content for PDF
     const summaryHtml = summaryCards && summaryCards.length > 0
@@ -1523,6 +1616,7 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
 });
 
 ipcMain.on("get-report-pending-payments", (event, filters) => {
+  if (denyLockedRead(event, "get-report-pending-payments-response")) return;
   const params = [];
   let whereClause = `WHERE CAST(amountPending AS REAL) > 0`;
 
@@ -1544,6 +1638,7 @@ ipcMain.on("get-report-pending-payments", (event, filters) => {
 });
 
 ipcMain.on("get-report-expiring-members", (event, payload) => {
+  if (denyLockedRead(event, "get-report-expiring-members-response")) return;
   // Backward compatible: payload can be a number (days) or an object {days, plan, trainer}
   let days = 7, plan = null, trainer = null;
   if (typeof payload === "number") {
@@ -1578,6 +1673,7 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
 });
 
 ipcMain.on("get-report-attendance-range", (event, payload) => {
+  if (denyLockedRead(event, "get-report-attendance-range-response")) return;
   const { startDate, endDate } = payload;
   try {
     const rows = db
@@ -1590,6 +1686,7 @@ ipcMain.on("get-report-attendance-range", (event, payload) => {
 });
 
 ipcMain.on("get-report-revenue-summary", (event, filters) => {
+  if (denyLockedRead(event, "get-report-revenue-summary-response")) return;
   try {
     event.reply("get-report-revenue-summary-response", { success: true, data: ledger.revenueByPlan(db, filters) });
   } catch (err) {
@@ -1598,6 +1695,7 @@ ipcMain.on("get-report-revenue-summary", (event, filters) => {
 });
 
 ipcMain.on("get-report-member-growth", (event, filters) => {
+  if (denyLockedRead(event, "get-report-member-growth-response")) return;
   const params = [];
   let whereClause = `WHERE joinDate IS NOT NULL AND joinDate != ''`;
 
@@ -1618,6 +1716,7 @@ ipcMain.on("get-report-member-growth", (event, filters) => {
 });
 
 ipcMain.on("get-report-trainer-load", (event) => {
+  if (denyLockedRead(event, "get-report-trainer-load-response")) return;
   try {
     const trainers = db.prepare(`SELECT * FROM trainers ORDER BY id DESC`).all();
     const today = localDateStr();
@@ -1643,6 +1742,8 @@ ipcMain.on("get-report-trainer-load", (event) => {
 });
 
 ipcMain.on("export-report-csv", async (event, payload) => {
+  const denied = guardWrite("report.exportCsv");
+  if (denied) return event.reply("export-report-csv-response", { success: false, error: denied.error });
   const { headers, rows, defaultFilename } = payload;
   try {
     const result = await dialog.showSaveDialog(mainWindow, {
@@ -1653,6 +1754,8 @@ ipcMain.on("export-report-csv", async (event, payload) => {
     if (result.canceled || !result.filePath) {
       return event.reply("export-report-csv-response", { success: false, canceled: true });
     }
+    const afterDialog = guardWrite("report.exportCsv");
+    if (afterDialog) return event.reply("export-report-csv-response", { success: false, error: afterDialog.error });
     const escapeCsv = (val) => {
       const str = String(val == null ? "" : val);
       if (str.includes(",") || str.includes('"') || str.includes("\n")) return `"${str.replace(/"/g, '""')}"`;

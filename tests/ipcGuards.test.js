@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
+const vm = require("node:vm");
 
 const { createWriteGuard, READ_ONLY_MESSAGE } = require("../backend/guard.js");
 const { GUARDED_CHANNELS, UNGUARDED_CHANNELS } = require("../backend/writeChannels.js");
@@ -30,14 +31,48 @@ test("write guard requires an action and a read-only predicate", () => {
   assert.throws(() => allow(""), /action/i);
 });
 
-test("guard classification: every guarded action is named and the owner's read-only exceptions are not guarded", () => {
+test("read-only permits recovery by Owner and door operations by Staff, while a locked session cannot write", () => {
+  let role = "owner";
+  const guard = createWriteGuard({ getRole: () => role, isReadOnly: () => true });
+  for (const action of ["backup.create", "backup.restore", "license.activate", "report.exportCsv"]) assert.equal(guard(action), null);
+  assert.equal(guard("member.delete").error, READ_ONLY_MESSAGE);
+  role = "staff";
+  assert.equal(guard("attendance.mark"), null);
+  assert.equal(guard("member.faceDescriptor"), null);
+  assert.match(guard("backup.restore").error, /owner/i);
+  role = null;
+  assert.match(guard("attendance.mark").error, /unlock/i);
+  assert.equal(guard("session.unlock"), null);
+});
+
+test("real main-process IPC handlers reject Staff for every Owner-only channel", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
+  const handlers = new Map(splitHandlers(source).map(({ channel, code }) => [channel, code]));
+  const guardWrite = createWriteGuard({ getRole: () => "staff", isReadOnly: () => false });
+  const ownerChannels = ["delete-member", "correct-collected", "correct-pending", "restore-backup", "create-backup",
+    "save-settings", "configure-auto-backup", "activate-license", "relink-whatsapp", "export-report-pdf", "export-report-csv", "set-staff-pin"];
+  for (const channel of ownerChannels) {
+    const sourceBlock = handlers.get(channel);
+    assert.ok(sourceBlock, channel);
+    const closureEnd = sourceBlock.indexOf("\n});");
+    assert.ok(closureEnd > 0, channel);
+    let handler;
+    let reply;
+    const register = (_channel, callback) => { handler = callback; };
+    vm.runInNewContext(sourceBlock.slice(0, closureEnd + 4), { guardWrite, ipcMain: { handle: register, on: register } });
+    const response = await handler({ reply(_responseChannel, payload) { reply = payload; } }, {});
+    assert.equal((response || reply)?.success, false, channel);
+    assert.match((response || reply)?.error, /owner/i, channel);
+  }
+});
+
+test("guard classification: every guarded action is named and read-only exceptions still check roles", () => {
   const actions = Object.values(GUARDED_CHANNELS);
-  assert.equal(actions.length, 17);
+  assert.equal(actions.length, 31);
   for (const action of actions) assert.ok(typeof action === "string" && action.length > 0);
 
   for (const allowed of ["mark-attendance", "save-face-descriptor", "restore-backup", "create-backup", "activate-license"]) {
-    assert.ok(!(allowed in GUARDED_CHANNELS), `${allowed} must remain allowed in read-only`);
-    assert.ok(UNGUARDED_CHANNELS.includes(allowed), `${allowed} must be classified`);
+    assert.ok(allowed in GUARDED_CHANNELS, `${allowed} must check the role`);
   }
   for (const channel of Object.keys(GUARDED_CHANNELS)) {
     assert.ok(!UNGUARDED_CHANNELS.includes(channel), `${channel} must not be in both lists`);
@@ -113,6 +148,6 @@ test("analyzer: a classified channel with no registration is reported", () => {
 test("analyzer: the real main.js has every channel classified and every guard first", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
   const handlers = splitHandlers(source);
-  assert.equal(handlers.length, 46, "update the channel lists when adding an IPC handler");
+  assert.equal(handlers.length, 52, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });

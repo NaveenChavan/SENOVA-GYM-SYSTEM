@@ -2,8 +2,7 @@
  * One gate for every IPC handler that changes user data, money, settings or
  * the WhatsApp session (D-06).
  *
- * A0 applies the license/read-only part. A2 will pass `currentRole` in and
- * enforce owner-only actions here — handlers never do their own role checks.
+ * A2 enforces the main-process role before applying the license policy.
  *
  * The caller decides what "read-only" means (main.js uses the license state).
  * Returning an object instead of throwing keeps the existing event.reply
@@ -11,8 +10,17 @@
  */
 const READ_ONLY_MESSAGE =
   "Your trial or subscription has ended, so SENOVA Gym is in view-and-export mode. Enter a license key in Settings to add members or send messages.";
+const LOCKED_MESSAGE = "Unlock SENOVA Gym to continue.";
+const OWNER_MESSAGE = "Only the Owner can do this.";
 
-function createWriteGuard({ isReadOnly } = {}) {
+const OWNER_ACTIONS = new Set(["member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
+  "settings.save", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "license.activate",
+  "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
+const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
+  "license.activate", "report.exportPdf", "report.exportCsv", "member.export"]);
+const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity"]);
+
+function createWriteGuard({ isReadOnly, getRole = () => "owner" } = {}) {
   if (typeof isReadOnly !== "function") {
     throw new Error("createWriteGuard requires an isReadOnly() function.");
   }
@@ -20,9 +28,13 @@ function createWriteGuard({ isReadOnly } = {}) {
     if (typeof action !== "string" || !action.trim()) {
       throw new Error("guardWrite(action) requires a non-empty action name.");
     }
-    if (isReadOnly()) return { action, error: READ_ONLY_MESSAGE };
+    if (AUTH_ACTIONS.has(action)) return null;
+    const role = getRole();
+    if (!role) return { action, error: LOCKED_MESSAGE };
+    if (role !== "owner" && OWNER_ACTIONS.has(action)) return { action, error: OWNER_MESSAGE };
+    if (!LICENSE_EXCEPTIONS.has(action) && isReadOnly()) return { action, error: READ_ONLY_MESSAGE };
     return null;
   };
 }
 
-module.exports = { READ_ONLY_MESSAGE, createWriteGuard };
+module.exports = { READ_ONLY_MESSAGE, LOCKED_MESSAGE, createWriteGuard };

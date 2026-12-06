@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import OverviewGrid from "./components/OverviewGrid";
 import MembersPage from "./components/MembersPage";
@@ -12,12 +12,14 @@ import ReportsPage from "./components/ReportsPage";
 import OnboardingWizard from "./components/OnboardingWizard";
 import DataWarningsBanner from "./components/ui/DataWarningsBanner";
 import LicenseBanner from "./components/ui/LicenseBanner";
+import LockScreen from "./components/LockScreen";
 import useGymStore from "./store/gymStore";
 import { UIProvider } from "./context/UIContext";
 
 function App() {
   const [activeTab, setActiveTab] = useState("members");
   const [isInitialized, setIsInitialized] = useState(false);
+  const [session, setSession] = useState(null);
   // Full-page member profile view, opened by clicking a member's name in
   // MembersList. Kept in App (not MembersList's own state) so it renders as
   // its own page instead of expanding inline within the members table.
@@ -25,13 +27,59 @@ function App() {
 
   // Subscribe to store
   const settings = useGymStore((state) => state.settings);
+  const settingsLoaded = useGymStore((state) => state.settingsLoaded);
+  const settingsError = useGymStore((state) => state.settingsError);
+  const role = useGymStore((state) => state.role);
+  const setRole = useGymStore((state) => state.setRole);
   const initializeListeners = useGymStore((state) => state.initializeListeners);
   const refreshAll = useGymStore((state) => state.refreshAll);
+
+  const applyRole = useCallback((next) => {
+    if (useGymStore.getState().role === next) return;
+    setRole(next);
+    setIsInitialized(false);
+    setActiveTab("members");
+    setProfileMemberId(null);
+    if (next) refreshAll();
+  }, [setRole, refreshAll]);
+
+  const refreshRole = useCallback(async () => {
+    const status = await window.electron?.ipcRenderer.invoke("get-role-status");
+    if (status) {
+      setSession(status);
+      applyRole(status.role);
+    }
+  }, [applyRole]);
 
   // Initialize IPC listeners once on app mount
   useEffect(() => {
     initializeListeners();
   }, [initializeListeners]);
+
+  useEffect(() => {
+    const ipc = window.electron?.ipcRenderer;
+    if (!ipc) return;
+    const handleChange = (_event, next) => {
+      applyRole(next);
+      void refreshRole().catch(() => {});
+    };
+    const remove = ipc.on("role-change", handleChange);
+    void refreshRole().catch(() => {});
+    return remove;
+  }, [applyRole, refreshRole]);
+
+  useEffect(() => {
+    if (!role) return;
+    let lastActivity = 0;
+    const activity = (event) => {
+      if (event.isTrusted && Date.now() - lastActivity >= 1000) {
+        lastActivity = Date.now();
+        window.electron?.ipcRenderer.send("session-activity");
+      }
+    };
+    for (const name of ["keydown", "pointerdown", "wheel"]) window.addEventListener(name, activity);
+    return () => { for (const name of ["keydown", "pointerdown", "wheel"]) window.removeEventListener(name, activity); };
+  }, [role]);
 
   // Check if gym is already set up (controls onboarding wizard)
   useEffect(() => {
@@ -39,6 +87,9 @@ function App() {
       setIsInitialized(true);
     }
   }, [settings]);
+
+  if (!role) return <LockScreen status={session} reloadStatus={refreshRole} />;
+  if (!settingsLoaded) return <p className="p-6 text-sm text-slate-700">{settingsError || "Loading gym settings…"}</p>;
 
   // Until the gym details are saved (first run), show the setup wizard instead of the dashboard
   if (!isInitialized) {
@@ -55,6 +106,8 @@ function App() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 antialiased font-sans">
       {/* Dynamic Deep Navy Side-Bar Layer */}
       <Sidebar
+        role={role}
+        onLock={() => window.electron?.ipcRenderer.invoke("lock-session")}
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setProfileMemberId(null);
@@ -88,7 +141,7 @@ function App() {
 
         {activeTab === "whatsapp" && <WhatsAppHistory />}
 
-        {activeTab === "settings" && <SettingsPage />}
+        {activeTab === "settings" && role === "owner" && <SettingsPage />}
       </div>
     </div>
     </UIProvider>

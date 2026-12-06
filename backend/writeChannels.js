@@ -2,16 +2,9 @@
  * IPC channel classification for the write guard (D-06).
  *
  * GUARDED_CHANNELS are the handlers that change user data, money, settings or
- * the WhatsApp session. Each one must call guardWrite("<action>") as its first
- * statement, and is refused while the license/trial is in read-only mode.
- *
- * UNGUARDED_CHANNELS are reads/exports plus the explicit read-only exceptions
- * the owner approved:
- *   - mark-attendance, save-face-descriptor — daily door operation, no money
- *   - create-backup, restore-backup         — the customer's own data must stay
- *                                             recoverable even after expiry (A8
- *                                             must preserve license rows on restore)
- *   - activate-license                      — the way out of read-only mode
+ * the WhatsApp or PIN session and Owner-only exports. Each calls guardWrite
+ * first. The guard's explicit exceptions preserve recovery and attendance
+ * under a read-only license while still checking the active role.
  *
  * Every channel registered with ipcMain.on/handle in main.js must be in exactly
  * one list. scripts/check-ipc-guards.js (and tests/ipcGuards.test.js) fail when a
@@ -36,6 +29,20 @@ const GUARDED_CHANNELS = Object.freeze({
   "retry-whatsapp-message": "whatsapp.retry",
   "relink-whatsapp": "whatsapp.relink",
   "configure-auto-backup": "backup.configure",
+  "create-backup": "backup.create",
+  "restore-backup": "backup.restore",
+  "activate-license": "license.activate",
+  "mark-attendance": "attendance.mark",
+  "save-face-descriptor": "member.faceDescriptor",
+  "export-report-pdf": "report.exportPdf",
+  "export-report-csv": "report.exportCsv",
+  "start-camera-session": "camera.start",
+  "stop-camera-session": "camera.stop",
+  "setup-owner-pin": "session.setupOwner",
+  "unlock-session": "session.unlock",
+  "lock-session": "session.lock",
+  "session-activity": "session.activity",
+  "set-staff-pin": "session.staffPin",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
@@ -59,20 +66,9 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "get-report-trainer-load",
   "request-whatsapp-status",
   "get-log-path",
+  "get-role-status",
   // renderer crash report — rate-limited and truncated in main.js, not a write
   "renderer-error",
-  // exports / backup / license entry
-  "export-report-pdf",
-  "export-report-csv",
-  "create-backup",
-  "restore-backup",
-  "activate-license",
-  // camera
-  "start-camera-session",
-  "stop-camera-session",
-  // read-only exceptions (see file comment)
-  "mark-attendance",
-  "save-face-descriptor",
 ]);
 
 module.exports = { GUARDED_CHANNELS, UNGUARDED_CHANNELS };

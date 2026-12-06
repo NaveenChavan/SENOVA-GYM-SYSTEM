@@ -36,6 +36,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const members = useGymStore((state) => state.members);
   const trainers = useGymStore((state) => state.trainers);
   const refreshAll = useGymStore((state) => state.refreshAll);
+  const owner = useGymStore((state) => state.role === "owner");
   const { showToast } = useUI();
 
   const settings = useGymStore((state) => state.settings);
@@ -204,13 +205,12 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                 💰 Collect Dues
               </button>
             )}
-            {/* A1 has no roles yet. A2 enforces Owner access to both corrections. */}
-            <button type="button" onClick={() => setCorrection("collected")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">
-              Correct collected amount
-            </button>
-            <button type="button" onClick={() => setCorrection("pending")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">
-              Waive or correct pending
-            </button>
+            {owner && (
+              <>
+                <button type="button" onClick={() => setCorrection("collected")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">Correct collected amount</button>
+                <button type="button" onClick={() => setCorrection("pending")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">Waive or correct pending</button>
+              </>
+            )}
             <button
               type="button"
               onClick={startEdit}

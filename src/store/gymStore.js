@@ -25,6 +25,8 @@ const useGymStore = create((set, get) => ({
   members: [],
   trainers: [],
   settings: {},
+  role: null,
+  settingsLoaded: false,
   licenseState: null, // { mode: "trial"|"licensed"|"expired", readOnly, daysLeft, ... } from main.js
 
   membersLoading: false,
@@ -36,6 +38,12 @@ const useGymStore = create((set, get) => ({
   settingsError: null,
 
   initialized: false, // IPC listeners registered flag
+
+  setRole: (role) => {
+    if (get().role === role) return;
+    photoCache.clear();
+    set({ role, members: [], trainers: [], settings: {}, settingsLoaded: false, licenseState: null });
+  },
 
   // ─── Actions ─────────────────────────────────────────────
 
@@ -81,7 +89,7 @@ const useGymStore = create((set, get) => ({
   refreshLicense: async () => {
     if (!windowElectron) return;
     const res = await windowElectron.ipcRenderer.invoke("get-license-status");
-    if (res?.success) set({ licenseState: res.data });
+    if (get().role && res?.success) set({ licenseState: res.data });
   },
 
   refreshAll: () => {
@@ -102,6 +110,7 @@ const useGymStore = create((set, get) => ({
 
     // Members response handler
     _handleMembersResponse = (_event, arg) => {
+      if (!get().role) return;
       if (arg.success) {
         set({ members: arg.data, membersLoading: false, membersError: null });
       } else {
@@ -114,6 +123,7 @@ const useGymStore = create((set, get) => ({
 
     // Trainers response handler
     _handleTrainersResponse = (_event, arg) => {
+      if (!get().role) return;
       if (arg.success) {
         set({ trainers: arg.data, trainersLoading: false, trainersError: null });
       } else {
@@ -126,8 +136,9 @@ const useGymStore = create((set, get) => ({
 
     // Settings response handler
     _handleSettingsResponse = (_event, arg) => {
+      if (!get().role) return;
       if (arg.success) {
-        set({ settings: arg.data, settingsLoading: false, settingsError: null });
+        set({ settings: arg.data, settingsLoaded: true, settingsLoading: false, settingsError: null });
       } else {
         set({
           settingsLoading: false,

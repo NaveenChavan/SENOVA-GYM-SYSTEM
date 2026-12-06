@@ -94,6 +94,7 @@ const SEND_CHANNELS = new Set([
   "get-report-member-growth",
   "get-report-trainer-load",
   "renderer-error",
+  "session-activity",
 ]);
 
 const RECEIVE_CHANNELS = new Set([
@@ -130,6 +131,7 @@ const RECEIVE_CHANNELS = new Set([
   "get-report-trainer-load-response",
   "photo-received",
   "camera-session-expired",
+  "role-change",
 ]);
 
 const INVOKE_CHANNELS = new Set([
@@ -149,6 +151,11 @@ const INVOKE_CHANNELS = new Set([
   "correct-pending",
   "freeze-member",
   "unfreeze-member",
+  "get-role-status",
+  "setup-owner-pin",
+  "unlock-session",
+  "lock-session",
+  "set-staff-pin",
 ]);
 
 function assertAllowed(set, channel, method) {
@@ -226,7 +233,7 @@ contextBridge.exposeInMainWorld("electron", {
     // the exact wrapper this registered, not just any listener on the channel.
     on(channel, listener) {
       assertAllowed(RECEIVE_CHANNELS, channel, "on");
-      const wrapped = (_event, ...args) => listener(_event, ...args);
+      const wrapped = (_event, ...args) => listener({}, ...args);
       rememberWrapped(channel, listener, wrapped);
       ipcRenderer.on(channel, wrapped);
       return () => {
@@ -237,7 +244,7 @@ contextBridge.exposeInMainWorld("electron", {
 
     once(channel, listener) {
       assertAllowed(RECEIVE_CHANNELS, channel, "once");
-      ipcRenderer.once(channel, (_event, ...args) => listener(_event, ...args));
+      ipcRenderer.once(channel, (_event, ...args) => listener({}, ...args));
     },
 
     // Removes the exact wrapper `on` registered for this (channel, listener)
