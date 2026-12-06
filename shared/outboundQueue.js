@@ -11,7 +11,7 @@
  *  - nothing is sent once today's cap is reached (re-checked every capRecheckMs).
  *
  * store:  { nextQueued(), sentToday(), markSent(id), markFailed(id, message) }
- * send:   async (item) => void, throws on failure
+ * send:   async (item) => void, returns false to defer, throws on failure
  */
 export const MIN_GAP_MS = 20_000;
 export const MAX_GAP_MS = 45_000;
@@ -57,12 +57,13 @@ export function createOutboundQueue({
 
   async function sendOne(item) {
     try {
-      await send(item);
+      if (await send(item) === false) return false;
       store.markSent(item.id);
     } catch (err) {
       store.markFailed(item.id, err?.message || String(err));
     }
     onChange();
+    return true;
   }
 
   async function loop() {
@@ -78,7 +79,7 @@ export function createOutboundQueue({
 
       const item = store.nextQueued();
       if (!item) return;
-      await sendOne(item);
+      if (!await sendOne(item)) return;
       nextAllowedAt = now() + pickGap();
     }
   }

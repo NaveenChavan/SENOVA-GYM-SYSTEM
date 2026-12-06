@@ -56,6 +56,9 @@ const { createOutboundQueue } = require("./shared/outboundQueue.js");
 const { resolveDailyCap } = require("./shared/reminders.js");
 const messageLog = require("./backend/messageLog.js");
 const { enqueueDueReminders } = require("./backend/reminderScheduler.js");
+const { enqueueOwnerSummary } = require("./backend/ownerSummary.js");
+const { readOwnerSummaryConfig, saveOwnerSummaryConfig } = require("./backend/ownerSummaryConfig.js");
+const { isQuietHours } = require("./shared/quietHours.js");
 
 let whatsappClient,
   mainWindow,
@@ -1153,6 +1156,10 @@ ipcMain.on("save-settings", (event, settingsData) => {
     const stmt = db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`);
     db.transaction(() => {
       for (const key of Object.keys(settingsData)) {
+        if (key === "ownerDailySummary") {
+          saveOwnerSummaryConfig(db, settingsData[key]);
+          continue;
+        }
         // The renderer may resubmit settings that belong to the main process.
         if (PROTECTED_SETTING_KEYS.has(key) || key.startsWith(LEGACY_WARNING_KEY_PREFIX)) continue;
         stmt.run(key, JSON.stringify(key === "upiVpa" ? upiVpa : settingsData[key]));
@@ -1192,6 +1199,7 @@ function broadcastSettings(targetEvent = null) {
       config[row.key] = row.value;
     }
   });
+  if (roleSession.getRole() === "owner") config.ownerDailySummary = readOwnerSummaryConfig(db);
   const payload = { success: true, data: config };
   if (targetEvent) targetEvent.reply("get-settings-response", payload);
   else if (mainWindow && !mainWindow.isDestroyed())
@@ -1320,11 +1328,19 @@ function readSettingsObject() {
 async function sendQueuedMessage(item) {
   const client = whatsappClient;
   if (!client) throw new Error("WhatsApp disconnected");
-  await messageLog.sendMemberMessage(db, item, client);
+  return messageLog.sendMemberMessage(db, item, client, {
+    canSend: ({ type }) => !restoringDatabase && !erasingMember
+      && (!(type === "owner_summary" || type.startsWith("reminder_")) || !areQuietHours()),
+  });
+}
+
+function areQuietHours() {
+  const { whatsappQuietStart: start, whatsappQuietEnd: end } = readSettingsObject();
+  return isQuietHours(new Date(), { start, end });
 }
 
 const outboundQueue = createOutboundQueue({
-  store: messageLog.createQueueStore(() => db),
+  store: messageLog.createQueueStore(() => db, areQuietHours),
   send: sendQueuedMessage,
   isConnected: () => isWhatsAppConnected() && !isReadOnly(),
   getDailyCap: () => resolveDailyCap(readSettingsObject().whatsappDailyCap),
@@ -1361,7 +1377,7 @@ ipcMain.on("get-message-log", (event) => {
     event.reply("get-message-log-response", {
       success: true,
       data: {
-        rows: messageLog.recentMessages(db, 100),
+        rows: messageLog.recentMessages(db, 100, { includeOwner: roleSession.getRole() === "owner" }),
         sentToday: messageLog.sentTodayCount(db),
         queued: messageLog.queuedCount(db),
         dailyCap: resolveDailyCap(readSettingsObject().whatsappDailyCap),
@@ -1418,15 +1434,33 @@ function checkExpiryReminders() {
 
 const EXPIRY_REMINDER_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 let expiryReminderTimer = null;
+let ownerSummaryTimer = null;
+
+function checkOwnerSummary() {
+  if (!db || restoringDatabase || erasingMember || isReadOnly()) return;
+  try {
+    const settings = readSettingsObject();
+    if (enqueueOwnerSummary(db, { now: new Date(), dailyCap: resolveDailyCap(settings.whatsappDailyCap), settings })) {
+      notifyMessageLogChanged();
+    }
+    outboundQueue.kick(); // release automatic messages deferred by quiet hours
+  } catch (err) {
+    logger.error("[Owner summary] Check failed:", err.message);
+  }
+}
+
 function startExpiryReminderScheduler() {
   checkExpiryReminders();
-  if (expiryReminderTimer) return;
-  expiryReminderTimer = setInterval(checkExpiryReminders, EXPIRY_REMINDER_INTERVAL_MS);
+  checkOwnerSummary();
+  expiryReminderTimer ??= setInterval(checkExpiryReminders, EXPIRY_REMINDER_INTERVAL_MS);
+  ownerSummaryTimer ??= setInterval(checkOwnerSummary, 60_000);
 }
 
 function stopExpiryReminderScheduler() {
   clearInterval(expiryReminderTimer);
   expiryReminderTimer = null;
+  clearInterval(ownerSummaryTimer);
+  ownerSummaryTimer = null;
 }
 
 // ========================================================

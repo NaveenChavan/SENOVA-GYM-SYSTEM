@@ -6,6 +6,7 @@
 const { normalizeIndianPhone } = require("../shared/phone.js");
 const { buildBillMessage, buildChurnMessage } = require("../shared/reminders.js");
 const { appendAudit } = require("./audit.js");
+const { readOwnerSummaryConfig } = require("./ownerSummaryConfig.js");
 
 function ensureMessageLogSchema(db) {
   db.exec(`
@@ -29,7 +30,7 @@ function ensureMessageLogSchema(db) {
  * Adds a message. An invalid phone number is logged as 'failed' straight away
  * (nothing is ever sent to a guessed number). Returns { id, status, error }.
  */
-function enqueueMessage(db, { memberId, memberName, phone, type, body }, { recipientVerified = false } = {}) {
+function enqueueMessage(db, { memberId, memberName, phone, type, body }, { recipientVerified = false, now = new Date() } = {}) {
   const normalized = normalizeIndianPhone(phone);
   const status = normalized ? "queued" : "failed";
   const error = normalized ? null : "Invalid phone number";
@@ -38,7 +39,7 @@ function enqueueMessage(db, { memberId, memberName, phone, type, body }, { recip
       `INSERT INTO message_log (memberId, memberName, phone, type, status, error, createdAt, body, recipientVerified)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(memberId ?? null, memberName || null, normalized, type, status, error, new Date().toISOString(), body, Number(recipientVerified));
+    .run(memberId ?? null, memberName || null, normalized, type, status, error, now.toISOString(), body, Number(recipientVerified));
   return { id: info.lastInsertRowid, status, error };
 }
 
@@ -71,10 +72,11 @@ function queueMemberMessage(db, { memberId, type, gymName, gymPhone, issuedOn, c
 
 // Bills and manual dues messages go before automatic reminders; FIFO within each group.
 const NEXT_QUEUED_SQL = `SELECT * FROM message_log WHERE status = 'queued'
+  AND (? = 0 OR (type NOT GLOB 'reminder_*' AND type <> 'owner_summary'))
   ORDER BY CASE WHEN type LIKE 'reminder_%' THEN 1 ELSE 0 END, id LIMIT 1`;
 
-function nextQueued(db) {
-  return db.prepare(NEXT_QUEUED_SQL).get();
+function nextQueued(db, { deferAutomatic = false } = {}) {
+  return db.prepare(NEXT_QUEUED_SQL).get(Number(deferAutomatic));
 }
 
 function markSent(db, id) {
@@ -87,6 +89,12 @@ function markFailed(db, id, error) {
 
 function recipientError(db, item) {
   if (item.recipientVerified !== 1) return "This message was created before recipient checks. Create a new message.";
+  if (item.type === "owner_summary") {
+    const config = readOwnerSummaryConfig(db);
+    if (!config.enabled) return "Owner daily summaries are off.";
+    if (normalizeIndianPhone(config.phone) !== item.phone) return "The Owner summary number changed.";
+    return null;
+  }
   const member = db.prepare("SELECT phone, remindersEnabled FROM members WHERE id = ?").get(item.memberId);
   if (!member) return "The member no longer exists.";
   if (member.remindersEnabled !== 1) return "The member opted out of messages.";
@@ -111,7 +119,8 @@ function checkQueuedRecipient(db, id) {
   return result.current;
 }
 
-async function sendMemberMessage(db, item, client) {
+async function sendMemberMessage(db, item, client, { canSend = () => true } = {}) {
+  if (!canSend(item)) return false;
   const { phone } = checkQueuedRecipient(db, item.id);
   let wid;
   try {
@@ -120,6 +129,7 @@ async function sendMemberMessage(db, item, client) {
     wid = undefined; // retain the ordinary chat ID fallback after lookup errors
   }
   const current = checkQueuedRecipient(db, item.id);
+  if (!canSend(current)) return false;
   if (current.phone !== phone) throw new Error("The queued recipient changed. Create a new message.");
   if (wid === null) throw new Error("Number is not on WhatsApp");
   try {
@@ -135,6 +145,9 @@ function retryMessage(db, id, { actorRole, onBlocked } = {}) {
   const result = db.transaction(() => {
     const item = db.prepare("SELECT * FROM message_log WHERE id = ? AND status = 'failed' AND body IS NOT NULL").get(id);
     if (!item) return { queued: false };
+    if (item.type === "owner_summary" && actorRole !== "owner") {
+      return { queued: false, error: "Only the Owner can retry a daily summary." };
+    }
     const error = recipientError(db, item);
     if (error) {
       recordRecipientBlock(db, item, error, "retry", actorRole);
@@ -161,18 +174,19 @@ function queuedCount(db) {
   return db.prepare(`SELECT COUNT(*) AS c FROM message_log WHERE status = 'queued'`).get().c;
 }
 
-function recentMessages(db, limit = 100) {
+function recentMessages(db, limit = 100, { includeOwner = true } = {}) {
   return db
     .prepare(
-      `SELECT id, memberId, memberName, phone, type, status, error, createdAt, sentAt FROM message_log ORDER BY id DESC LIMIT ?`,
+      `SELECT id, memberId, memberName, phone, type, status, error, createdAt, sentAt FROM message_log
+       WHERE ? = 1 OR type <> 'owner_summary' ORDER BY id DESC LIMIT ?`,
     )
-    .all(limit);
+    .all(Number(includeOwner), limit);
 }
 
 /** Store adapter for shared/outboundQueue.js. */
-function createQueueStore(getDb) {
+function createQueueStore(getDb, shouldDefer = () => false) {
   return {
-    nextQueued: () => nextQueued(getDb()),
+    nextQueued: () => nextQueued(getDb(), { deferAutomatic: shouldDefer() }),
     sentToday: () => sentTodayCount(getDb()),
     markSent: (id) => markSent(getDb(), id),
     markFailed: (id, error) => markFailed(getDb(), id, error),

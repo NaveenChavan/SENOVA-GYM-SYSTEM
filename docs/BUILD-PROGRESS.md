@@ -35,6 +35,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A4 | T5, milestone review and regressions | `m-A4` | Lint clean. Tests 270 passed, 0 failed. Build 12.61 s. IPC guard check 58 handlers, 37 guarded. 1,000 XLSX rows in 2.123 s. [A4 report](reports/A4.md) | A5-T1, churn radar and templated outreach. |
 
-| A5 | T1, churn radar and member outreach | `A5-T1: report churn risks and queue safe outreach` | Lint clean. Tests 274 passed, 0 failed. Build 11.08 s. IPC guard check 59 handlers, 37 guarded. | A5-T2, scheduled Owner daily summary. |
+| A5 | T1, churn radar and member outreach | `5d466c1` | Lint clean. Tests 274 passed, 0 failed. Build 11.08 s. IPC guard check 59 handlers, 37 guarded. | A5-T2, scheduled Owner daily summary. |
+
+| A5 | T2, Owner summary with quiet hours and daily cap | `A5-T2: schedule Owner daily summaries safely` | Lint clean. Tests 278 passed, 0 failed. Build 12.42 s. IPC guard check 59 handlers, 37 guarded. | A5-T3, enquiries and transactional member conversion. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

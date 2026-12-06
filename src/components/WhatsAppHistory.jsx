@@ -6,6 +6,8 @@ const windowElectron = window.electron || null;
 const MESSAGE_TYPE_LABELS = {
   bill: "Registration bill",
   dues_reminder: "Dues reminder",
+  churn: "Member check-in",
+  owner_summary: "Owner daily summary",
   reminder_upcoming: "Expiring in 2 days",
   reminder_due_today: "Expires today",
   reminder_overdue_1: "Overdue reminder 1",

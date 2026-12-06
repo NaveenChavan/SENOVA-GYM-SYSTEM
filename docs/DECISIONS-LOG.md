@@ -53,3 +53,7 @@ Use membership expiry as the displayed basis for aging because there is no separ
 ## 7 December 2026 · A5 churn rules
 
 Compare the latest seven calendar days against the weekly average of the preceding four weeks. Count visit dates once and ignore future attendance. For a member who has never checked in, count the absence from their original joining date when available. Exclude frozen and expired memberships. Use a neutral check-in message built from the saved member name and gym, with D-33 recipient checks.
+
+## 7 December 2026 · A5 Owner summary scheduling
+
+Daily summaries default off. The Owner saves the destination and local send time on this installation. Restore preserves the current installation's setting so an older backup cannot re-enable summaries or redirect them. The message contains only aggregate counts and amounts. Once queued, it waits through quiet hours and uses the shared daily cap. The main process rechecks the current Owner setting before send or retry.

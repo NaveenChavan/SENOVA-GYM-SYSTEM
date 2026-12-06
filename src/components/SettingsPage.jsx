@@ -28,6 +28,7 @@ const SettingsPage = () => {
     personalPlans: ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
     faceMatchThreshold: 0.5,
     whatsappDailyCap: 150,
+    ownerDailySummary: { enabled: false, phone: "", at: "18:00" },
   });
 
   const [newPlan, setNewPlan] = useState({ name: "", days: "30", price: "" });
@@ -156,6 +157,7 @@ const SettingsPage = () => {
           ? Number(settings.faceMatchThreshold)
           : 0.5,
         whatsappDailyCap: Number(settings.whatsappDailyCap) > 0 ? Number(settings.whatsappDailyCap) : 150,
+        ownerDailySummary: settings.ownerDailySummary || { enabled: false, phone: "", at: "18:00" },
       });
     }
   }, [settings]);
@@ -190,11 +192,16 @@ const SettingsPage = () => {
             showToast("Gym Profile Configuration Saved Successfully!", "success");
             // Refresh centralized store so all pages get updated settings
             refreshAll();
-          }
+          } else showToast(arg.error || "Could not save settings.", "error");
         },
       );
     }
   };
+
+  const updateOwnerSummary = (values) => setGymConfig((current) => ({
+    ...current,
+    ownerDailySummary: { ...current.ownerDailySummary, ...values },
+  }));
 
   const addPlan = () => {
     const name = newPlan.name.trim();
@@ -387,6 +394,27 @@ const SettingsPage = () => {
             />
           </div>
         </div>
+
+        <section className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={gymConfig.ownerDailySummary.enabled}
+              onChange={(event) => updateOwnerSummary({ enabled: event.target.checked })} />
+            Send an Owner daily summary by WhatsApp
+          </label>
+          {gymConfig.ownerDailySummary.enabled && <div className="flex flex-wrap gap-3">
+            <label className="text-sm">Owner’s mobile number
+              <input type="tel" value={gymConfig.ownerDailySummary.phone}
+                onChange={(event) => updateOwnerSummary({ phone: event.target.value })}
+                className="block rounded-lg border border-slate-200 p-2" />
+            </label>
+            <label className="text-sm">Send after
+              <input type="time" value={gymConfig.ownerDailySummary.at}
+                onChange={(event) => updateOwnerSummary({ at: event.target.value })}
+                className="block rounded-lg border border-slate-200 p-2" />
+            </label>
+            <p className="w-full text-xs text-slate-600">Uses local time. Queued summaries wait until quiet hours end.</p>
+          </div>}
+        </section>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
           {/* STANDARD PLAN MANAGER CONTAINER */}
