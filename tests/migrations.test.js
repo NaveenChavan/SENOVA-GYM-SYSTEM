@@ -290,7 +290,7 @@ test("migration list is validated: sequential from 1, unique, with an up functio
 test("a database newer than the app refuses to run (no silent downgrade)", () => {
   const { db, cleanup } = newDb();
   try {
-    db.pragma("user_version = 9");
+    db.pragma(`user_version = ${LATEST_SCHEMA_VERSION + 1}`);
     assert.throws(() => runMigrations(db), /newer/i);
     assert.equal(currentVersion(db), 9);
   } finally {

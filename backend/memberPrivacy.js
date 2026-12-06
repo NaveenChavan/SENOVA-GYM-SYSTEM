@@ -20,6 +20,7 @@ function eraseMember(db, memberId, actorRole) {
     db.prepare(`UPDATE message_log SET memberName = NULL, phone = NULL, body = NULL, error = NULL,
       status = CASE WHEN status = 'queued' THEN 'erased' ELSE status END WHERE memberId = ?`).run(memberId);
     db.prepare("DELETE FROM reminder_log WHERE memberId = ?").run(memberId);
+    db.prepare("DELETE FROM enquiries WHERE convertedMemberId = ?").run(memberId);
     db.prepare("DELETE FROM members WHERE id = ?").run(memberId);
     appendAudit(db, { action: "member.erase", entityType: "member", entityId: memberId, actorRole });
     return true;

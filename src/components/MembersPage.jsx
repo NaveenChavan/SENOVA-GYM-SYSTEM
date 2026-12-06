@@ -30,7 +30,7 @@ const emptyForm = (plans) => ({
 const expiryFor = (plans, planName, joinDate) =>
   addDays(joinDate || localDateStr(), planDays(plans, planName));
 
-const MembersPage = () => {
+const MembersPage = ({ enquiry, onEnquiryConverted }) => {
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const trainers = useGymStore((state) => state.trainers);
@@ -43,7 +43,10 @@ const MembersPage = () => {
   }), [settings]);
   const trainersList = trainers;
 
-  const [formData, setFormData] = useState(() => emptyForm(gymConfig.gymPlans));
+  const [formData, setFormData] = useState(() => ({
+    ...emptyForm(gymConfig.gymPlans),
+    ...(enquiry ? { name: enquiry.name, phone: enquiry.phone } : {}),
+  }));
   const [receipt, setReceipt] = useState(null);
 
   // DEFECT 2 fix: the face descriptor is computed as soon as a photo is
@@ -122,6 +125,7 @@ const MembersPage = () => {
         setFormData(emptyForm(currentConfig.gymPlans));
         setFaceDescriptor(null);
         setFaceDescriptorState("idle");
+        if (enquiry) onEnquiryConverted();
 
         // Refresh centralized store so all pages update
         refreshAll();
@@ -139,7 +143,7 @@ const MembersPage = () => {
           handleAddResponse,
         );
     };
-  }, [refreshAll]);
+  }, [enquiry, onEnquiryConverted, refreshAll]);
 
   // Real outcome of the WhatsApp bill (queued vs not sent), reported by main.js.
   useEffect(() => {
@@ -226,6 +230,7 @@ const MembersPage = () => {
       joinTime: joinTime,
       expiryDate: expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate),
       faceDescriptor: formData.consentGranted && faceDescriptorState === "ready" ? faceDescriptor : null,
+      ...(enquiry ? { enquiryId: enquiry.id } : {}),
     };
     if (windowElectron) {
       pendingRequestIdRef.current = ++requestIdCounterRef.current;
@@ -236,6 +241,7 @@ const MembersPage = () => {
   return (
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
       {receipt && <PaymentReceiptDialog no={receipt} onClose={() => setReceipt(null)} />}
+      {enquiry && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">Registering from an enquiry. To correct the name or phone, edit the enquiry first.</p>}
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
           <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
@@ -270,6 +276,7 @@ const MembersPage = () => {
                   type="text"
                   name="name"
                   value={formData.name}
+                  readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold"
                 />
@@ -282,6 +289,7 @@ const MembersPage = () => {
                   type="tel"
                   name="phone"
                   value={formData.phone}
+                  readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wide"
                 />

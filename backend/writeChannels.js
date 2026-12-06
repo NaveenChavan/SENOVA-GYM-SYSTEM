@@ -49,6 +49,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "preview-member-import": "member.import",
   "commit-member-import": "member.import",
   "save-payment-receipt": "receipt.export",
+  "save-enquiry": "enquiry.save",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
@@ -65,6 +66,7 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "get-message-log",
   "get-report-summary",
   "get-churn-radar",
+  "get-enquiries",
   "get-report-pending-payments",
   "get-report-expiring-members",
   "get-report-attendance-range",

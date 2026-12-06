@@ -21,8 +21,9 @@ const appendOnlyHistory = require("./004_append_only_history.js");
 const appUsers = require("./005_app_users.js");
 const receipts = require("./006_receipts.js");
 const messageRecipient = require("./007_message_recipient.js");
+const enquiries = require("./008_enquiries.js");
 
-const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient];
+const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient, enquiries];
 
 /** Result of SQLite's `PRAGMA user_version` (0 for an unversioned/legacy DB). */
 function currentVersion(db) {

@@ -9,6 +9,7 @@ import SettingsPage from "./components/SettingsPage";
 import TrainerDashboard from "./components/TrainerDashboard";
 import AttendancePage from "./components/AttendancePage";
 import ReportsPage from "./components/ReportsPage";
+import EnquiriesPage from "./components/EnquiriesPage";
 import OnboardingWizard from "./components/OnboardingWizard";
 import DataWarningsBanner from "./components/ui/DataWarningsBanner";
 import LicenseBanner from "./components/ui/LicenseBanner";
@@ -24,6 +25,8 @@ function App() {
   // MembersList. Kept in App (not MembersList's own state) so it renders as
   // its own page instead of expanding inline within the members table.
   const [profileMemberId, setProfileMemberId] = useState(null);
+  const [enquiry, setEnquiry] = useState(null);
+  const clearEnquiry = useCallback(() => setEnquiry(null), []);
 
   // Subscribe to store
   const settings = useGymStore((state) => state.settings);
@@ -40,6 +43,7 @@ function App() {
     setIsInitialized(false);
     setActiveTab("members");
     setProfileMemberId(null);
+    setEnquiry(null);
     if (next) refreshAll();
   }, [setRole, refreshAll]);
 
@@ -111,6 +115,7 @@ function App() {
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setProfileMemberId(null);
+          setEnquiry(null);
           setActiveTab(tab);
         }}
       />
@@ -118,7 +123,12 @@ function App() {
       <div className="pl-64 min-h-screen bg-[#F8FAFC]">
         <LicenseBanner />
         <DataWarningsBanner />
-        {activeTab === "members" && <MembersPage />}
+        {activeTab === "members" && <MembersPage enquiry={enquiry} onEnquiryConverted={clearEnquiry} />}
+
+        {activeTab === "enquiries" && <EnquiriesPage onConvert={(entry) => {
+          setEnquiry(entry);
+          setActiveTab("members");
+        }} />}
 
         {activeTab === "membersList" && (
           profileMemberId ? (

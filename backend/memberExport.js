@@ -12,6 +12,7 @@ function readMemberExport(db, memberId, now = new Date()) {
       payments: db.prepare("SELECT * FROM payments WHERE memberId = ? ORDER BY paidOn, id").all(memberId),
       messages: db.prepare("SELECT * FROM message_log WHERE memberId = ? ORDER BY id").all(memberId),
       reminders: db.prepare("SELECT * FROM reminder_log WHERE memberId = ? ORDER BY id").all(memberId),
+      enquiries: db.prepare("SELECT * FROM enquiries WHERE convertedMemberId = ? ORDER BY id").all(memberId),
       audit: db.prepare("SELECT * FROM audit_log WHERE entityType = 'member' AND entityId = ? ORDER BY id").all(String(memberId)),
     };
   })();
@@ -20,7 +21,7 @@ function readMemberExport(db, memberId, now = new Date()) {
 function memberExportHtml(data) {
   const { photo, faceDescriptor, ...profile } = data.member;
   const sections = [["Member details", profile], ["Attendance", data.attendance], ["Payments", data.payments],
-    ["Messages", data.messages], ["Reminders", data.reminders], ["Audit history", data.audit]];
+    ["Messages", data.messages], ["Reminders", data.reminders], ["Enquiries", data.enquiries || []], ["Audit history", data.audit]];
   const content = sections.map(([label, records]) => `<section><h2>${label}</h2>
     <pre>${escapeHtml(JSON.stringify(records, null, 2))}</pre></section>`).join("");
   return `<!doctype html><html><head><meta charset="utf-8">

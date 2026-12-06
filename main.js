@@ -43,6 +43,7 @@ const { readSpreadsheet, previewImport, commitImport } = require("./backend/memb
 const { readReceipt, receiptHtml } = require("./backend/receipts.js");
 const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
 const { readChurnRadar } = require("./backend/churnRadar.js");
+const { readEnquiries, saveEnquiry, convertEnquiry } = require("./backend/enquiries.js");
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
@@ -773,17 +774,9 @@ ipcMain.on("add-member", (event, rawData) => {
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = checked.value;
-  const { phone } = memberData;
-  const { faceDescriptor, joinTime, consentGranted } = rawData;
+  const { faceDescriptor, joinTime, consentGranted, enquiryId } = rawData;
 
   try {
-    // Prevent duplicate mobile numbers before database insert. The whole
-    // gym.db file is encrypted now, so plain equality lookups work fine.
-    const owner = phoneRules.findPhoneOwner(db, phone);
-    if (owner) {
-      return event.reply("add-member-response", { success: false, error: owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
-    }
-
     // faceDescriptor arrives pre-computed by the renderer at photo-save time
     // (computeDescriptorFromDataUrl in MembersPage) — a 128-length number[] or
     // null when no face was detectable in the registered photo. Stored as
@@ -793,12 +786,40 @@ ipcMain.on("add-member", (event, rawData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
-    const registered = ledger.registerMember(db, { ...memberData, joinTime, consentGranted, descriptorJson }, localDateStr(), undefined, { details: true });
+    const register = (details) => {
+      const owner = phoneRules.findPhoneOwner(db, details.phone);
+      if (owner) {
+        throw new Error(owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.`);
+      }
+      return ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson },
+        localDateStr(), undefined, { details: true });
+    };
+    const registered = enquiryId == null ? register(memberData) : convertEnquiry(db, enquiryId, register);
     event.reply("add-member-response", { success: true, ...registered });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
     event.reply("add-member-response", { success: false, error: err.message });
+  }
+});
+
+ipcMain.handle("get-enquiries", () => {
+  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+  try {
+    return { success: true, data: readEnquiries(db) };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle("save-enquiry", (_event, payload) => {
+  const denied = guardWrite("enquiry.save");
+  if (denied) return { success: false, error: denied.error };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+  try {
+    return { success: true, id: saveEnquiry(db, payload) };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 });
 

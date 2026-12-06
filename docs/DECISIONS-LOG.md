@@ -57,3 +57,7 @@ Compare the latest seven calendar days against the weekly average of the precedi
 ## 7 December 2026 · A5 Owner summary scheduling
 
 Daily summaries default off. The Owner saves the destination and local send time on this installation. Restore preserves the current installation's setting so an older backup cannot re-enable summaries or redirect them. The message contains only aggregate counts and amounts. Once queued, it waits through quiet hours and uses the shared daily cap. The main process rechecks the current Owner setting before send or retry.
+
+## 7 December 2026 · A5 enquiry conversion
+
+Keep new, contacted, closed, and converted states. Registration copies the enquiry’s saved name and phone under the same write transaction as the member, any payment and receipt, and the conversion link. To correct contact details, edit the enquiry before conversion. Include linked enquiries in member data exports and erase them with that member.

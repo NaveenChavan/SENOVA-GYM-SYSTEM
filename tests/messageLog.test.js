@@ -217,7 +217,7 @@ test("D-33 migration preserves prior queue history but requires a fresh verified
     member.id, "919000000010", "Old fixture text", "2026-12-07T08:00:00.000Z",
   );
   let snapshots = 0;
-  assert.equal(runMigrations(db, { snapshot() { snapshots += 1; } }).version, 7);
+  assert.equal(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 7), snapshot() { snapshots += 1; } }).version, 7);
   assert.equal(snapshots, 1);
   const old = messageLog.nextQueued(db);
   assert.equal(old.recipientVerified, 0);
@@ -231,7 +231,7 @@ test("D-33 migration preserves prior queue history but requires a fresh verified
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "919000000010@c.us");
   assert.match(calls[0][1], /MEMBERSHIP INVOICE/);
-  assert.deepEqual(runMigrations(db).ran, []);
+  assert.deepEqual(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 7) }).ran, []);
 });
 
 test("churn outreach uses the saved name and excludes balances from the check-in message", (t) => {

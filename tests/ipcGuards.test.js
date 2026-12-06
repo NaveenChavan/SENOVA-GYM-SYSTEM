@@ -152,7 +152,7 @@ test("preload role event callbacks receive payloads without Electron event capab
 
 test("guard classification: every guarded action is named and read-only exceptions still check roles", () => {
   const actions = Object.values(GUARDED_CHANNELS);
-  assert.equal(actions.length, 37);
+  assert.equal(actions.length, 38);
   for (const action of actions) assert.ok(typeof action === "string" && action.length > 0);
 
   for (const allowed of ["mark-attendance", "save-face-descriptor", "restore-backup", "create-backup", "activate-license"]) {
@@ -232,7 +232,7 @@ test("analyzer: a classified channel with no registration is reported", () => {
 test("analyzer: the real main.js has every channel classified and every guard first", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
   const handlers = splitHandlers(source);
-  assert.equal(handlers.length, 59, "update the channel lists when adding an IPC handler");
+  assert.equal(handlers.length, 61, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });
 

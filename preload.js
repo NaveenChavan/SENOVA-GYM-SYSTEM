@@ -163,6 +163,8 @@ const INVOKE_CHANNELS = new Set([
   "commit-member-import",
   "save-payment-receipt",
   "get-churn-radar",
+  "get-enquiries",
+  "save-enquiry",
 ]);
 
 function assertAllowed(set, channel, method) {

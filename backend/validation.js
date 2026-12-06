@@ -5,7 +5,7 @@
  * Each validator returns { error } or { value } with cleaned values.
  */
 const { parseAmount } = require("../shared/money.js");
-const { isDateStr } = require("../shared/dates.js");
+const { addDays, isDateStr } = require("../shared/dates.js");
 const { indianMobileDigits } = require("../shared/phone.js");
 
 const NAME_RE = /^[A-Za-z][A-Za-z\s.-]*$/;
@@ -127,4 +127,15 @@ function validateTrainerInput(data) {
   ]);
 }
 
-module.exports = { validateMemberInput, validateRenewalInput, validateTrainerInput, SPECIALIZATIONS };
+function validateEnquiryInput(data) {
+  const { name, phone, source, notes, nextFollowUp, status = "new" } = data || {};
+  if (!["new", "contacted", "closed"].includes(status)) return { error: "Choose a valid enquiry status." };
+  const followUp = cleanDate(nextFollowUp, "Follow-up date", false);
+  if (followUp.value && addDays(followUp.value, 0) !== followUp.value) return { error: "Enter a valid follow-up date." };
+  return collect([
+    ["name", cleanName(name)], ["phone", cleanPhone(phone)], ["source", cleanText(source, "Source", 80)],
+    ["notes", cleanText(notes, "Notes", 500)], ["nextFollowUp", followUp], ["status", { value: status }],
+  ]);
+}
+
+module.exports = { validateMemberInput, validateRenewalInput, validateTrainerInput, validateEnquiryInput, SPECIALIZATIONS };

@@ -16,6 +16,12 @@ const Sidebar = ({ activeTab, setActiveTab, role, onLock }) => {
       icon: "📇",
     },
     {
+      id: "enquiries",
+      label: "Enquiries",
+      subLabel: "Member follow-ups",
+      icon: "📋",
+    },
+    {
       id: "trainer",
       label: "Trainer Dashboard",
       subLabel: "Trainer Management",
@@ -54,7 +60,7 @@ const Sidebar = ({ activeTab, setActiveTab, role, onLock }) => {
   ];
 
   return (
-    <div className="w-64 h-screen bg-white border-r border-slate-200/80 flex flex-col justify-between p-4 fixed left-0 top-0 select-none font-sans text-slate-700 shadow-sm">
+    <div className="w-64 h-screen overflow-y-auto bg-white border-r border-slate-200/80 flex flex-col justify-between p-4 fixed left-0 top-0 select-none font-sans text-slate-700 shadow-sm">
       <div className="space-y-6">
         {/* BRANDING: SENOVA Digital Labs Header Block */}
         <div className="flex flex-col space-y-1 px-3 py-4 border-b border-slate-100">
