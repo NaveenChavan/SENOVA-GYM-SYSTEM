@@ -5,3 +5,15 @@
 - On the test PC, open a member’s JSON and PDF exports. Confirm the JSON includes the photo and matching measurements when present, and check that the PDF is readable across page breaks.
 - Review how the gym handles erasure requests for records still present in older backups or exports. Erasure applies to the active database.
 - Test phone capture on a private staff network or phone hotspot. It uses unencrypted HTTP. Check that it starts off, that only an Owner can enable it, and that a session closes after five incorrect codes. Encryption is deferred because WebCrypto is unavailable over ordinary HTTP and self-signed HTTPS interrupts phone capture. Revisit with an approved JavaScript cryptography library.
+
+## GitHub push
+
+On 7 December 2026, both authorized pushes to the verified `NaveenChavan/SENOVA-GYM-SYSTEM` origin exited 128. Run these in an authenticated Git session when ready:
+
+```text
+git push origin fix/production-hardening integration/full-build
+fatal: could not read Username for 'https://github.com': terminal prompts disabled
+
+git push origin --tags
+fatal: could not read Username for 'https://github.com': terminal prompts disabled
+```
