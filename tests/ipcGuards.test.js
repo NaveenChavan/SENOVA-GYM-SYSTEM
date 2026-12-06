@@ -373,3 +373,33 @@ test("the kiosk checks in only a valid face profile and exposes a limited result
   assert.match(fs.readFileSync(path.join(__dirname, "../preload-kiosk.js"), "utf8"), /exposeInMainWorld\("attendanceKiosk"/);
   assert.ok(require("../package.json").build.files.includes("preload-kiosk.js"));
 });
+
+test("kiosk authorization requires the live window's top-level frame", () => {
+  const { isWindowMainFrame } = require("../backend/attendance.js");
+  const mainFrame = {};
+  const contents = { mainFrame };
+  const win = { isDestroyed: () => false, webContents: contents };
+  assert.equal(isWindowMainFrame(win, { sender: contents, senderFrame: mainFrame }), true);
+  assert.equal(isWindowMainFrame(win, { sender: contents, senderFrame: {} }), false);
+  assert.equal(isWindowMainFrame(win, { sender: contents, senderFrame: null }), false);
+  assert.equal(isWindowMainFrame({ ...win, isDestroyed: () => true }, { sender: contents, senderFrame: mainFrame }), false);
+});
+
+test("kiosk face data includes only saved descriptor IDs, arrays and the threshold", async (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { runMigrations } = require("../backend/migrations/index.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const member = insertMember(db);
+  const descriptor = Array(128).fill(0.02);
+  db.prepare("UPDATE members SET photo = ?, faceDescriptor = ? WHERE id = ?").run("fixture photo", JSON.stringify(descriptor), member.id);
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "get-kiosk-face-data");
+  const handler = loadHandler(block.code, {
+    isKioskSender: () => true, db, membersQuery: require("../backend/membersQuery.js"), readSettingsObject: () => ({ faceMatchThreshold: 0.47 }),
+  });
+  const result = await handler({});
+  assert.deepEqual(Object.keys(result).sort(), ["descriptors", "success", "threshold"]);
+  assert.deepEqual(result.descriptors, [{ id: member.id, descriptor }]);
+  assert.equal(result.threshold, 0.47);
+});

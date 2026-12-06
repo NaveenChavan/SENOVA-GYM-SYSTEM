@@ -46,7 +46,7 @@ const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
 const { readChurnRadar } = require("./backend/churnRadar.js");
 const { readEnquiries, saveEnquiry, convertEnquiry } = require("./backend/enquiries.js");
 const { recordMeasurement, readMemberProgress, progressCardHtml } = require("./backend/memberProgress.js");
-const { recordAttendance } = require("./backend/attendance.js");
+const { recordAttendance, isWindowMainFrame } = require("./backend/attendance.js");
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
@@ -1124,13 +1124,13 @@ ipcMain.on("mark-attendance", (event, payload) => {
 let kioskWindow = null;
 
 function isKioskSender(event) {
-  return Boolean(kioskWindow && !kioskWindow.isDestroyed() && event?.sender === kioskWindow.webContents);
+  return isWindowMainFrame(kioskWindow, event);
 }
 
 ipcMain.handle("start-attendance-kiosk", (event) => {
   const denied = guardWrite("attendance.kioskEnter");
   if (denied) return { success: false, error: denied.error };
-  if (event.sender !== mainWindow?.webContents) return { success: false, error: "Open the kiosk from the attendance screen." };
+  if (!isWindowMainFrame(mainWindow, event)) return { success: false, error: "Open the kiosk from the attendance screen." };
   if (kioskWindow || restoringDatabase || erasingMember) return { success: false, error: "The kiosk is unavailable during the current operation." };
   try {
     const window = new BrowserWindow({

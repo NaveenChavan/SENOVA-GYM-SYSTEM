@@ -22,4 +22,9 @@ function recordAttendance(db, { memberId, source, now = new Date() }) {
   }).immediate();
 }
 
-module.exports = { recordAttendance };
+function isWindowMainFrame(window, event) {
+  return Boolean(window && !window.isDestroyed() && event?.sender === window.webContents
+    && event.senderFrame && event.senderFrame === window.webContents.mainFrame);
+}
+
+module.exports = { recordAttendance, isWindowMainFrame };

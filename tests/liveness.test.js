@@ -73,3 +73,25 @@ test("a good challenge cannot authorize a different person or an interrupted sca
   });
   assert.equal(stopped.reason, "cancelled");
 });
+
+test("a late final frame or an extra person cannot reuse an otherwise completed challenge", async () => {
+  const { runLivenessCheck } = require("../shared/liveness.js");
+  const open = { leftEar: 0.3, rightEar: 0.3, yaw: 0 };
+  const shut = { ...open, leftEar: 0.1, rightEar: 0.1 };
+  for (const finalReason of ["multiple", "challenge"]) {
+    const measurements = [open, shut, open, shut, open, open];
+    let time = 0;
+    let matchCalls = 0;
+    const result = await runLivenessCheck({
+      async capture() {
+        const metrics = measurements.shift();
+        if (measurements.length === 0 && finalReason === "challenge") time = 12_500;
+        return { count: measurements.length === 0 && finalReason === "multiple" ? 2 : 1, metrics, descriptor: "fixture" };
+      },
+      match(label) { matchCalls += 1; return { matched: true, label }; },
+      now: () => (time += 100), pause: async () => {}, active: () => true, random: () => 0,
+    });
+    assert.deepEqual(result, { reason: finalReason });
+    assert.equal(matchCalls, 1);
+  }
+});
