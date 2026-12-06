@@ -84,7 +84,11 @@ Kiosk mode, liveness (blink x2 / head turn, landmark-based), peak-hours report. 
 Provider interface, `whatsappWeb` wrapping the existing queue, `whatsappCloud` stub (`NotConfigured`), template registry en/hi/kn (hi/kn are DRAFTS needing native review), quiet hours defer (not drop), opt-out.
 
 ### A8 — Cloud clients (mock | local | live switch)
+A8-T0 precedes all cloud upload work. Write backup format v2 with `backup_meta`, and verify each file after writing with an integrity check, member and payment counts, and the payment sum. Delete a file that fails verification and show a red Backup health banner. Follow ARCHITECTURE.md §9.
+
 Per ARCHITECTURE.md §7.4–7.6 and D-08..D-15: Google loopback+PKCE login, session in safeStorage, machineHash, lease verify + state machine with a fake clock, license banner, cloud backup upload/list/restore UI, updater wiring (`generic`), opt-in telemetry. Behind `features.cloud` flag (default OFF). The Google client id comes from config; never hard-code.
+
+Owner PIN recovery is required before pilot. Implement Google re-authentication in A8. The app must verify signed, machine-bound offline reset codes with a 24-hour validity period. Generate these codes in the B2 owner tool.
 
 ### A9 — Hardening, performance, packaging
 `scripts/seed.js` (2,000 members / 200k attendance / 100k payments) and measured timings in `docs/PERF.md` (state that they are Linux numbers); indexes; pagination; electron-builder/NSIS config final, icon placeholder + OWNER-TODO; privacy policy + EULA placeholder screens; docs refreshed (README claims must be true). You cannot build the Windows installer here: validate the config statically and mark the build UNVERIFIED.
@@ -94,6 +98,8 @@ Exactly as ARCHITECTURE.md §8 and §10: B0 scaffold + `openapi.yaml` FIRST + ge
 
 ### C1–C2 — Integration and security (automated parts)
 C1: scripted end-to-end tests of the app's cloud client against `wrangler dev` (activate trial, 40 fake days offline → grace → read-only, renewal, machine limit #3 refused, revoked, clock rollback, cloud backup round trip into a second temp profile). C2: IPC allow-list diff, SQL-parameter audit, secret scan, `npm audit` triage, Worker auth/rate-limit tests, backups downloadable only by the owning account, no PII in logs. Real Google login is manual: list it in OWNER-TODO.
+
+Cross-check D-33 on every message-sending or monetary mutation handler in C2.
 
 ## 6. Final deliverables
 - All work committed on `integration/full-build` with tags `m-A1 … m-C2`.

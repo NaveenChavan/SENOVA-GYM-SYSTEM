@@ -41,6 +41,7 @@ const { readMemberExport, memberExportHtml } = require("./backend/memberExport.j
 const { eraseMember } = require("./backend/memberPrivacy.js");
 const { readSpreadsheet, previewImport, commitImport } = require("./backend/memberImport.js");
 const { readReceipt, receiptHtml } = require("./backend/receipts.js");
+const { duesAge, readDailyClosing } = require("./backend/duesReport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo } = require("./backend/restore.js");
@@ -1789,12 +1790,16 @@ ipcMain.on("get-report-pending-payments", (event, filters) => {
     const today = localDateStr();
     const rows = db
       .prepare(
-        `SELECT id, name, phone, plan, amountPaid, amountPending, expiryDate, status, assignedTrainerId FROM members ${whereClause} ORDER BY CAST(amountPending AS REAL) DESC`,
+        `SELECT id, name, phone, plan, amountPaid, amountPending, expiryDate, status, assignedTrainerId, remindersEnabled
+         FROM members ${whereClause} ORDER BY CAST(amountPending AS REAL) DESC`,
       )
       .all(...params)
-      .map((member) => ({ ...member, status: memberStatus(member, today) }))
+      .map((member) => ({ ...member, status: memberStatus(member, today), age: duesAge(member.expiryDate, today) }))
       .filter((member) => !filters?.status || member.status === filters.status);
-    event.reply("get-report-pending-payments-response", { success: true, data: rows });
+    const todayCollection = readDailyClosing(db, today);
+    const selectedDate = filters?.closingDate || today;
+    const closing = selectedDate === today ? todayCollection : readDailyClosing(db, selectedDate);
+    event.reply("get-report-pending-payments-response", { success: true, data: rows, todayCollection, closing });
   } catch (err) {
     event.reply("get-report-pending-payments-response", { success: false, error: err.message });
   }

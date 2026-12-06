@@ -8,7 +8,7 @@ import TrainerReport from "./reports/TrainerReport";
 import ReportSummaryCards from "./reports/ReportSummaryCards";
 
 const reportTabs = [
-  { id: "pending", label: "Pending Payments", icon: "💰" },
+  { id: "pending", label: "Dues and Daily Closing", icon: "💰" },
   { id: "expiring", label: "Expiring Members", icon: "⏰" },
   { id: "attendance", label: "Attendance", icon: "📋" },
   { id: "revenue", label: "Revenue Snapshot", icon: "📈" },

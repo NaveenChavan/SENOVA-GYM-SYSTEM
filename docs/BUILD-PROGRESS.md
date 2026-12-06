@@ -31,4 +31,6 @@ Working branch `integration/full-build`. All work is local.
 
 | A4 | Integration CI triggers | `af9c73b` | YAML checked. Lint clean. Tests 263 passed, 0 failed. Build 9.92 s. IPC guard check 58 handlers, 37 guarded. | Both authorized pushes exited 128 after origin verification. See [owner follow-up](OWNER-TODO.md#github-push). Next is A4-T4. |
 
+| A4 | T4, dues dashboard and ledger closing | `A4-T4: report dues aging and daily closing` | Lint clean. Tests 265 passed, 0 failed. Build 10.57 s. IPC guard check 58 handlers, 37 guarded. | A4-T5, milestone review and gates. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
