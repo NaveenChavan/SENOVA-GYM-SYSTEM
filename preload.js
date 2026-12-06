@@ -145,6 +145,8 @@ const INVOKE_CHANNELS = new Set([
   "get-license-status",
   "activate-license",
   "get-log-path",
+  "correct-collected",
+  "correct-pending",
 ]);
 
 function assertAllowed(set, channel, method) {

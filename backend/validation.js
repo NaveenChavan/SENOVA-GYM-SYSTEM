@@ -85,14 +85,14 @@ function validateMemberInput(data, { isNew }) {
     ["sex", cleanText(d.sex, "Sex", 20)],
     ["plan", cleanText(d.plan, "Plan", 100, isNew)],
     ["paymentMode", cleanText(d.paymentMode, "Payment mode", 30)],
-    ["amountPaid", cleanAmount(d.amountPaid, "Amount paid")],
-    ["amountPending", cleanAmount(d.amountPending, "Amount pending")],
     ["joinDate", cleanDate(d.joinDate, "Joining date", isNew)],
     ["expiryDate", cleanDate(d.expiryDate, "Expiry date", isNew)],
     ["assignedTrainerId", cleanTrainerId(d.assignedTrainerId)],
     ["photo", cleanPhoto(d.photo)],
   ];
-  if (!isNew) {
+  if (isNew) {
+    checks.push(["amountPaid", cleanAmount(d.amountPaid, "Amount paid")], ["amountPending", cleanAmount(d.amountPending, "Amount pending")]);
+  } else {
     const status = d.status === undefined ? "Active" : d.status;
     checks.push(["status", MEMBER_STATUSES.includes(status) ? { value: status } : { error: "Invalid status." }]);
   }

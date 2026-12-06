@@ -600,6 +600,7 @@ const MembersList = ({ onViewProfile }) => {
                   </div>
                 )}
               </div>
+              <p className="text-xs font-bold text-slate-700">Existing pending dues of ₹{renewMember.amountPending ?? 0} will carry forward.</p>
             </div>
 
             {/* Renewal Form */}
@@ -668,7 +669,7 @@ const MembersList = ({ onViewProfile }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Pending (₹)</label>
+                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">New Unpaid Amount (₹)</label>
                   <input
                     type="number"
                     value={renewForm.amountPending}

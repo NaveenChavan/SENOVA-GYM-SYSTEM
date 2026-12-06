@@ -3,6 +3,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import CollectDuesModal from "./CollectDuesModal";
+import BalanceCorrectionModal from "./BalanceCorrectionModal";
 import useMemberPhoto from "../hooks/useMemberPhoto";
 import { localDateStr, addDays, isExpired, daysRemaining } from "../../shared/dates.js";
 import { normalizePlans, planDays } from "../../shared/plans.js";
@@ -54,6 +55,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
   const [editForm, setEditForm] = useState({});
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
   const [isDuesOpen, setIsDuesOpen] = useState(false);
+  const [correction, setCorrection] = useState(null);
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
   const pendingUpdateRef = useRef(false);
 
@@ -173,8 +175,6 @@ const MemberProfilePage = ({ memberId, onBack }) => {
         sex: editForm.sex,
         plan: editForm.plan,
         paymentMode: editForm.paymentMode,
-        amountPaid: editForm.amountPaid,
-        amountPending: editForm.amountPending,
         status: editForm.status,
         assignedTrainerId: editForm.assignedTrainerId || "None",
         joinDate: editForm.joinDate || null,
@@ -211,6 +211,13 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                 💰 Collect Dues
               </button>
             )}
+            {/* A1 has no roles yet. A2 enforces Owner access to both corrections. */}
+            <button type="button" onClick={() => setCorrection("collected")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">
+              Correct collected amount
+            </button>
+            <button type="button" onClick={() => setCorrection("pending")} className="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl">
+              Waive or correct pending
+            </button>
             <button
               type="button"
               onClick={startEdit}
@@ -476,24 +483,12 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                 </div>
 
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Paid (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editForm.amountPaid || ""}
-                    onChange={(e) => setEditForm({ ...editForm, amountPaid: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
-                  />
+                  <span className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Paid (₹)</span>
+                  <span className="text-sm font-bold font-mono">₹{member.amountPaid ?? 0}</span>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Pending (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={editForm.amountPending || ""}
-                    onChange={(e) => setEditForm({ ...editForm, amountPending: e.target.value })}
-                    className="w-full bg-slate-50 border border-rose-200 rounded-xl px-4 py-2.5 text-sm font-bold font-mono text-rose-600 focus:outline-none focus:border-rose-400"
-                  />
+                  <span className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Pending (₹)</span>
+                  <span className="text-sm font-bold font-mono text-rose-600">₹{member.amountPending ?? 0}</span>
                 </div>
               </div>
             ) : (
@@ -582,6 +577,9 @@ const MemberProfilePage = ({ memberId, onBack }) => {
           }}
           onClose={() => setIsCaptureOpen(false)}
         />
+      )}
+      {correction && (
+        <BalanceCorrectionModal kind={correction} member={member} onClose={() => setCorrection(null)} onDone={() => { setCorrection(null); refreshAll(); }} />
       )}
     </div>
   );

@@ -706,23 +706,7 @@ ipcMain.on("add-member", (event, rawData) => {
   const checked = validateMemberInput(rawData, { isNew: true });
   if (checked.error) return event.reply("add-member-response", { success: false, error: checked.error });
   const memberData = { ...rawData, ...checked.value };
-  const {
-    name,
-    phone,
-    age,
-    sex,
-    plan,
-    paymentMode,
-    amountPaid,
-    amountPending,
-    joinDate,
-    joinTime,
-    expiryDate,
-    assignedTrainerId,
-    photo,
-    faceDescriptor,
-    remindersEnabled,
-  } = memberData;
+  const { phone, faceDescriptor } = memberData;
 
   try {
     // Prevent duplicate mobile numbers before database insert. The whole
@@ -741,31 +725,8 @@ ipcMain.on("add-member", (event, rawData) => {
         ? JSON.stringify(faceDescriptor)
         : null;
 
-    const query = `INSERT INTO members (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate, assignedTrainerId, photo, faceDescriptor, remindersEnabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-    // Member row + its registration payment are one atomic unit.
-    const info = db.transaction(() => {
-      const result = db.prepare(query).run(
-        name,
-        phone,
-        age,
-        sex,
-        plan,
-        paymentMode,
-        amountPaid,
-        amountPending,
-        joinDate,
-        joinTime || null,
-        expiryDate,
-        assignedTrainerId || "None",
-        photo || null,
-        descriptorJson,
-        remindersEnabled === 0 ? 0 : 1, // manual registration defaults to on
-      );
-      ledger.recordRegistrationPayment(db, memberData, result.lastInsertRowid, localDateStr());
-      return result;
-    })();
-
-    event.reply("add-member-response", { success: true, id: info.lastInsertRowid });
+    const id = ledger.registerMember(db, { ...memberData, descriptorJson }, localDateStr());
+    event.reply("add-member-response", { success: true, id });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
@@ -778,30 +739,23 @@ ipcMain.on("update-member", (event, rawPayload) => {
   const denied = guardWrite("member.update");
   if (denied) return event.reply("update-member-response", { success: false, error: denied.error });
   const checked = validateMemberInput(rawPayload, { isNew: false });
-  if (checked.error || !Number.isInteger(Number(rawPayload.id))) {
+  if (checked.error || !Number.isInteger(Number(rawPayload?.id))) {
     return event.reply("update-member-response", { success: false, error: checked.error || "Invalid member." });
   }
-  const payload = { ...rawPayload, ...checked.value };
+  const { id, joinTime, photoChanged, faceDescriptor, remindersEnabled } = rawPayload;
   const {
-    id,
     name,
     phone,
     age,
     sex,
     plan,
     paymentMode,
-    amountPaid,
-    amountPending,
     status,
     assignedTrainerId,
     joinDate,
-    joinTime,
     expiryDate,
     photo,
-    photoChanged,
-    faceDescriptor,
-    remindersEnabled,
-  } = payload;
+  } = checked.value;
 
   try {
     // Prevent duplicate phone on edit (exclude current member).
@@ -828,8 +782,8 @@ ipcMain.on("update-member", (event, rawPayload) => {
         : null;
 
     const query = touchesPhoto
-      ? `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled), photo=?, faceDescriptor=? WHERE id=?`
-      : `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, amountPaid=?, amountPending=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled) WHERE id=?`;
+      ? `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled), photo=?, faceDescriptor=? WHERE id=?`
+      : `UPDATE members SET name=?, phone=?, age=?, sex=?, plan=?, paymentMode=?, status=?, assignedTrainerId=?, joinDate=COALESCE(?, joinDate), joinTime=COALESCE(?, joinTime), expiryDate=COALESCE(?, expiryDate), remindersEnabled=COALESCE(?, remindersEnabled) WHERE id=?`;
 
     const params = [
       name,
@@ -838,8 +792,6 @@ ipcMain.on("update-member", (event, rawPayload) => {
       sex,
       plan,
       paymentMode,
-      amountPaid,
-      amountPending,
       status,
       assignedTrainerId || "None",
       joinDate || null,
@@ -890,6 +842,30 @@ ipcMain.on("record-payment", (event, payload) => {
     broadcastMembersList();
   } catch (err) {
     event.reply("record-payment-response", { success: false, error: err.message });
+  }
+});
+
+ipcMain.handle("correct-collected", (_event, payload) => {
+  const denied = guardWrite("payment.adjust");
+  if (denied) return { success: false, error: denied.error };
+  try {
+    ledger.correctCollected(db, payload || {}, localDateStr());
+    broadcastMembersList();
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle("correct-pending", (_event, payload) => {
+  const denied = guardWrite("payment.pendingCorrect");
+  if (denied) return { success: false, error: denied.error };
+  try {
+    ledger.correctPending(db, payload || {});
+    broadcastMembersList();
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 });
 

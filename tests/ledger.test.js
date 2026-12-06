@@ -6,11 +6,12 @@ const Database = require("better-sqlite3-multiple-ciphers");
 const ledger = require("../backend/ledger.js");
 const { snapshotBeforeMigration } = require("../backend/snapshot.js");
 const { pendingSchemaChange } = require("../backend/schema.js");
+const { runMigrations } = require("../backend/migrations/index.js");
 const { makeTempDb, insertMember } = require("./helpers.js");
 
 function setup() {
   const t = makeTempDb();
-  ledger.ensureLedgerSchema(t.db);
+  runMigrations(t.db);
   return t;
 }
 
@@ -39,6 +40,50 @@ test("renew with unknown member returns false and writes nothing", () => {
   assert.equal(ledger.renewMember(db, { id: 999, plan: "Monthly", amountPaid: 500, amountPending: 0, expiryDate: "2025-03-01" }, "2025-02-01"), false);
   assert.equal(ledger.totalRevenue(db), 0);
   cleanup();
+});
+
+test("renewal carries old dues, sets cycle start and preserves member since", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = addMemberWithRegistration(db, { amountPaid: 800, amountPending: 500 }, "2025-01-01");
+  db.prepare("UPDATE members SET memberSince = ? WHERE id = ?").run("2025-01-01", member.id);
+  assert.ok(ledger.renewMember(db, { id: member.id, plan: "Monthly", paymentMode: "UPI", amountPaid: 1000,
+    amountPending: 200, expiryDate: "2025-03-01", startDate: "2025-02-01" }, "2025-02-01"));
+  assert.deepEqual(db.prepare("SELECT amountPending, memberSince, cycleStart FROM members").get(), {
+    amountPending: 700, memberSince: "2025-01-01", cycleStart: "2025-02-01",
+  });
+  assert.equal(ledger.totalRevenue(db), 1800);
+});
+
+test("collected and pending corrections change only their own money fields and audit each reason", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = addMemberWithRegistration(db, { amountPaid: 1000, amountPending: 500 }, "2025-01-01");
+  const row = () => db.prepare("SELECT amountPaid, amountPending FROM members").get();
+  assert.ok(ledger.correctCollected(db, { memberId: member.id, amount: -300, reason: "Duplicate collection" }, "2025-02-01"));
+  assert.deepEqual(row(), { amountPaid: 700, amountPending: 500 });
+  assert.equal(ledger.totalRevenue(db), 700);
+  assert.ok(ledger.correctPending(db, { memberId: member.id, pending: 0, reason: "Waived" }));
+  assert.deepEqual(row(), { amountPaid: 700, amountPending: 0 });
+  assert.deepEqual(db.prepare("SELECT type, amount FROM payments ORDER BY id").all(), [
+    { type: "registration", amount: 1000 }, { type: "adjustment", amount: -300 },
+  ]);
+  assert.deepEqual(db.prepare("SELECT action, actorRole, reason, beforeJson, afterJson FROM audit_log ORDER BY id").all(), [
+    { action: "payment.adjust", actorRole: "unassigned", reason: "Duplicate collection", beforeJson: '{"amountPaid":1000,"amountPending":500}', afterJson: '{"amountPaid":700,"amountPending":500}' },
+    { action: "payment.pendingCorrect", actorRole: "unassigned", reason: "Waived", beforeJson: '{"amountPaid":700,"amountPending":500}', afterJson: '{"amountPaid":700,"amountPending":0}' },
+  ]);
+});
+
+test("invalid corrections and audit write errors leave the ledger and balances unchanged", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const member = addMemberWithRegistration(db, { amountPaid: 500, amountPending: 300 }, "2025-01-01");
+  assert.throws(() => ledger.correctCollected(db, { memberId: member.id, amount: -100, reason: " " }, "2025-01-02"), /reason/i);
+  assert.throws(() => ledger.correctPending(db, { memberId: member.id, pending: "", reason: "Waive" }), /pending/i);
+  db.exec("CREATE TRIGGER synthetic_audit_error BEFORE INSERT ON audit_log BEGIN SELECT RAISE(ABORT, 'fixture audit failure'); END");
+  assert.throws(() => ledger.correctCollected(db, { memberId: member.id, amount: 100, reason: "Correction" }, "2025-01-02"), /fixture audit failure/);
+  assert.deepEqual(db.prepare("SELECT amountPaid, amountPending FROM members").get(), { amountPaid: 500, amountPending: 300 });
+  assert.equal(ledger.totalRevenue(db), 500);
 });
 
 test("renew rejects negative or non-finite amounts", () => {
@@ -94,6 +139,21 @@ test("registration with zero paid writes no payment row; future joinDate counts 
   assert.equal(ledger.registrationPaidOn("2025-01-10", "2025-01-15"), "2025-01-10");
   assert.equal(ledger.registrationPaidOn("", "2025-01-15"), "2025-01-15");
   cleanup();
+});
+
+test("registration stores the original cycle dates and rolls back the member if posting fails", (t) => {
+  const { db, cleanup } = setup();
+  t.after(cleanup);
+  const first = { name: "Fixture", phone: "9000000001", age: null, sex: "", plan: "Monthly",
+    paymentMode: "Cash", amountPaid: 500, amountPending: 100, joinDate: "2025-01-01", expiryDate: "2025-02-01", descriptorJson: null };
+  const id = ledger.registerMember(db, first, "2025-01-01");
+  assert.deepEqual(db.prepare("SELECT memberSince, cycleStart FROM members WHERE id = ?").get(id), {
+    memberSince: "2025-01-01", cycleStart: "2025-01-01",
+  });
+  db.exec("CREATE TRIGGER synthetic_post_error BEFORE INSERT ON payments BEGIN SELECT RAISE(ABORT, 'fixture posting failure'); END");
+  assert.throws(() => ledger.registerMember(db, { ...first, phone: "9000000002" }, "2025-01-01"), /fixture posting failure/);
+  assert.equal(db.prepare("SELECT COUNT(*) FROM members").pluck().get(), 1);
+  assert.equal(ledger.totalRevenue(db), 500);
 });
 
 test("migration: one 'migrated' row per paying member, dated joinDate, idempotent", () => {

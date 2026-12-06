@@ -1,7 +1,7 @@
 /**
  * Payment ledger. Every rupee received is one immutable row in `payments`.
  * Revenue is always SUM(payments.amount); members.amountPaid / amountPending
- * only describe the member's CURRENT cycle and may be overwritten freely.
+ * are caches controlled by this module. Pending dues carry across cycles.
  *
  * `memberName` and `plan` are snapshots so rows survive member deletion and
  * renewals onto a different plan. Nothing here deletes from `payments`.
@@ -9,6 +9,7 @@
  * Every function takes the better-sqlite3 handle, so tests can pass a temp DB.
  */
 const { parseAmount } = require("../shared/money.js");
+const { appendAudit } = require("./audit.js");
 
 const MIGRATION_FLAG = "paymentsMigrated";
 
@@ -57,6 +58,24 @@ function recordRegistrationPayment(db, member, memberId, today) {
   });
 }
 
+/** Register a validated member and post the opening payment atomically. */
+function registerMember(db, member, today) {
+  const { name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime,
+    expiryDate, assignedTrainerId, photo, descriptorJson, remindersEnabled } = member;
+  return db.transaction(() => {
+    const { lastInsertRowid: id } = db.prepare(`INSERT INTO members
+      (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate,
+        assignedTrainerId, photo, faceDescriptor, remindersEnabled, memberSince, cycleStart)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime || null,
+        expiryDate, assignedTrainerId || "None", photo || null, descriptorJson, remindersEnabled === 0 ? 0 : 1,
+        joinDate, joinDate,
+      );
+    recordRegistrationPayment(db, member, id, today);
+    return id;
+  })();
+}
+
 /**
  * Renewal: overwrite the member's current-cycle fields (as before) and add a
  * payment row. Returns false when the member does not exist.
@@ -68,11 +87,13 @@ function renewMember(db, payload, today) {
   if (amountPaid === null || amountPending === null) throw new Error("Amounts must be zero or positive numbers.");
 
   const run = db.transaction(() => {
-    const member = db.prepare(`SELECT id, name FROM members WHERE id = ?`).get(id);
+    const member = db.prepare(`SELECT id, name, amountPending FROM members WHERE id = ?`).get(id);
     if (!member) return false;
+    const cycleStart = startDate || expiryDate;
+    const carriedPending = roundMoney(Number(member.amountPending || 0) + amountPending);
     db.prepare(
-      `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, notes=?, status='Active' WHERE id=?`,
-    ).run(plan, paymentMode, amountPaid, amountPending, expiryDate, startDate || expiryDate, notes || null, id);
+      `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, cycleStart=?, notes=? WHERE id=?`,
+    ).run(plan, paymentMode, amountPaid, carriedPending, expiryDate, cycleStart, cycleStart, notes || null, id);
     if (amountPaid > 0) {
       insertPayment(db, {
         memberId: id,
@@ -87,6 +108,58 @@ function renewMember(db, payload, today) {
     return true;
   });
   return run();
+}
+
+function roundMoney(amount) {
+  const cents = Math.round(Math.abs(amount) * 100);
+  if (!Number.isSafeInteger(cents)) throw new Error("The amount is outside the supported range.");
+  return Math.sign(amount) * cents / 100;
+}
+
+function correctionReason(reason) {
+  const cleaned = typeof reason === "string" ? reason.trim() : "";
+  if (!cleaned || cleaned.length > 300) throw new Error("Enter a reason of up to 300 characters.");
+  return cleaned;
+}
+
+function correctionMember(db, id) {
+  const member = db.prepare("SELECT name, plan, amountPaid, amountPending FROM members WHERE id = ?").get(id);
+  if (!member) throw new Error("Member not found.");
+  return member;
+}
+
+/** Correct money already received. Pending dues are unaffected. */
+function correctCollected(db, { memberId, amount, reason }, today, actorRole) {
+  const explanation = correctionReason(reason);
+  if (typeof amount !== "number" && typeof amount !== "string") throw new Error("Enter a non-zero adjustment amount.");
+  const delta = roundMoney(Number(amount));
+  if (!delta) throw new Error("Enter a non-zero adjustment amount.");
+  return db.transaction(() => {
+    const { name, plan, ...before } = correctionMember(db, memberId);
+    const after = { ...before, amountPaid: roundMoney(Number(before.amountPaid || 0) + delta) };
+    db.prepare("UPDATE members SET amountPaid = ? WHERE id = ?").run(after.amountPaid, memberId);
+    insertPayment(db, { memberId, memberName: name, amount: delta, type: "adjustment", paidOn: today, plan });
+    appendAudit(db, { action: "payment.adjust", entityType: "member", entityId: memberId, before, after, reason: explanation, actorRole });
+    return after;
+  })();
+}
+
+/** Change outstanding dues without recording a payment. */
+function correctPending(db, { memberId, pending, reason }, actorRole) {
+  const explanation = correctionReason(reason);
+  const entered = typeof pending === "number" || (typeof pending === "string" && pending.trim());
+  if (!entered || Number(pending) < 0) {
+    throw new Error("Enter the new non-negative pending amount.");
+  }
+  const amountPending = roundMoney(Number(pending));
+  return db.transaction(() => {
+    const { amountPaid, amountPending: oldPending } = correctionMember(db, memberId);
+    const before = { amountPaid, amountPending: oldPending };
+    const after = { amountPaid, amountPending };
+    db.prepare("UPDATE members SET amountPending = ? WHERE id = ?").run(amountPending, memberId);
+    appendAudit(db, { action: "payment.pendingCorrect", entityType: "member", entityId: memberId, before, after, reason: explanation, actorRole });
+    return after;
+  })();
 }
 
 /**
@@ -206,8 +279,11 @@ module.exports = {
   insertPayment,
   registrationPaidOn,
   recordRegistrationPayment,
+  registerMember,
   renewMember,
   collectDues,
+  correctCollected,
+  correctPending,
   migrateMembersToLedger,
   needsLedgerMigration,
   totalRevenue,

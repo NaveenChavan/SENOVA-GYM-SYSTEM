@@ -56,6 +56,13 @@ test("age is optional; update does not require dates or plan but validates statu
   assert.match(validateMemberInput({ ...good, status: "Deleted" }, { isNew: false }).error, /status/);
 });
 
+test("profile validation strips money fields even when the caller supplies them", () => {
+  const update = validateMemberInput({ ...good, amountPaid: -100, amountPending: "bogus" }, { isNew: false });
+  assert.equal(update.error, undefined);
+  assert.equal(Object.hasOwn(update.value, "amountPaid"), false);
+  assert.equal(Object.hasOwn(update.value, "amountPending"), false);
+});
+
 test("renewal validation", () => {
   const ok = validateRenewalInput({ plan: "Monthly", amountPaid: "500", amountPending: "", expiryDate: "2025-03-01", startDate: "2025-02-01" });
   assert.equal(ok.error, undefined);
