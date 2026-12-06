@@ -102,6 +102,25 @@ test("phone capture defaults off and its handler never starts the camera server"
   assert.equal(result.error, PHONE_CAPTURE_OFF_MESSAGE);
 });
 
+test("the camera handler closes a session that finishes starting after capture was disabled", async () => {
+  const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("../shared/photoConsent.js");
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "start-camera-session");
+  const stopped = [];
+  let allowed = true;
+  const handler = loadHandler(block.code, {
+    guardWrite: () => null, roleSession: { getRole: () => "owner" },
+    readSettingsObject: () => ({ allowPhonePhotoCapture: allowed }), phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE,
+    cameraServer: {
+      async startSession() { allowed = false; return { sessionId: "fixture-session" }; },
+      async stopSession(id) { stopped.push(id); },
+    },
+  });
+  const result = await handler({}, { consentGranted: true });
+  assert.equal(result.error, PHONE_CAPTURE_OFF_MESSAGE);
+  assert.deepEqual(stopped, ["fixture-session"]);
+  assert.equal(result.sessionId, undefined);
+});
+
 test("backup rechecks Owner authorization after the file picker changes the active session", async () => {
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "create-backup");
   let role = "owner";

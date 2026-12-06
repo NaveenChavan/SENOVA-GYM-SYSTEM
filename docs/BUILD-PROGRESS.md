@@ -20,6 +20,7 @@ Working branch `integration/full-build`. All work is local.
 | A3 | T3, Owner-only JSON and PDF member export | `69da816` | Lint clean. Tests 235 passed, 0 failed. Build 5.88 s. IPC guard check 53 handlers, 32 guarded. | A3-T4, audited member erasure. |
 | A3 | T4, transactional erasure | `b886d0a` | Lint clean. Tests 237 passed, 0 failed. Build 5.57 s. IPC guard check 54 handlers, 33 guarded. | A3-T5, validate and save the gym UPI address. |
 | A3 | T5, UPI address setting | `f64517f` | Lint clean. Tests 238 passed, 0 failed. Build 5.50 s. IPC guard check 54 handlers, 33 guarded. | A3-T6, apply D-31 phone capture hardening. |
-| A3 | T6, opt-in phone photo capture | `A3-T6: harden opt-in phone photo capture` | Lint clean. Tests 243 passed, 0 failed. Build 5.77 s. IPC guard check 54 handlers, 33 guarded. Local phone HTTP route fixture passed. | A3-T7, review and tag the milestone. |
+| A3 | T6, opt-in phone photo capture | `ef0d637` | Lint clean. Tests 243 passed, 0 failed. Build 5.77 s. IPC guard check 54 handlers, 33 guarded. Local phone HTTP route fixture passed. | A3-T7, review and tag the milestone. |
+| A3 | T7, privacy review and milestone gates | `m-A3` | Lint clean. Tests 246 passed, 0 failed. Build 5.70 s. IPC guard check 54 handlers, 33 guarded. [A3 report](reports/A3.md) | A4-T1, preview and commit spreadsheet imports. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

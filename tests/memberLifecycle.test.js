@@ -64,3 +64,13 @@ test("deletion audits the before-state without face data and preserves ledger hi
   assert.equal(Object.hasOwn(before, "faceDescriptor"), false);
   assert.equal(Object.hasOwn(before, "phone"), false);
 });
+
+test("an unconsented photo retake leaves existing member data and consent unchanged", (t) => {
+  const { db, member } = fixture(t);
+  db.prepare("UPDATE members SET photo = 'old-photo', consentAt = '2025-01-01T00:00:00.000Z', consentVersion = 'fixture' WHERE id = ?").run(member.id);
+  const edit = { ...member, age: null, sex: "", assignedTrainerId: "None", photoChanged: true, photo: "replacement-photo" };
+  assert.throws(() => members().updateMember(db, edit), /consent/i);
+  assert.deepEqual(db.prepare("SELECT photo, consentAt, consentVersion FROM members WHERE id = ?").get(member.id), {
+    photo: "old-photo", consentAt: "2025-01-01T00:00:00.000Z", consentVersion: "fixture",
+  });
+});

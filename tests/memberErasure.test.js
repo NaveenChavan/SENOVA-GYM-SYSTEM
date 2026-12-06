@@ -4,6 +4,7 @@ const { makeTempDb, insertMember } = require("./helpers.js");
 const { runMigrations } = require("../backend/migrations/index.js");
 const { recordRegistrationPayment, totalRevenue } = require("../backend/ledger.js");
 const { eraseMember } = require("../backend/memberPrivacy.js");
+const { retryMessage } = require("../backend/messageLog.js");
 
 function fixture(t) {
   const { db, cleanup } = makeTempDb();
@@ -45,4 +46,13 @@ test("a failed erasure restores the original data and ledger update trigger", (t
   assert.equal(db.prepare("SELECT name FROM members WHERE id = ?").pluck().get(member.id), member.name);
   assert.equal(db.prepare("SELECT memberName FROM payments WHERE memberId = ?").pluck().get(member.id), member.name);
   assert.throws(() => db.exec("UPDATE payments SET amount = 0"), /append-only/);
+});
+
+test("erasure removes the body of a previous failed message so it cannot be retried", (t) => {
+  const { db, member } = fixture(t);
+  db.prepare("UPDATE message_log SET status = 'failed' WHERE memberId = ?").run(member.id);
+  const id = db.prepare("SELECT id FROM message_log WHERE memberId = ?").pluck().get(member.id);
+  eraseMember(db, member.id, "owner");
+  assert.equal(retryMessage(db, id), false);
+  assert.equal(db.prepare("SELECT body FROM message_log WHERE id = ?").pluck().get(id), null);
 });
