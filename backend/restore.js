@@ -6,7 +6,7 @@ const { appendAudit } = require("./audit.js");
 const { runMigrations } = require("./migrations/index.js");
 const { snapshotDatabase } = require("./snapshot.js");
 
-const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary"];
+const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary", "localBackupHealth"];
 
 function totalChanges(db) {
   return db.prepare("SELECT total_changes()").pluck().get();

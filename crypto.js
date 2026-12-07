@@ -16,12 +16,17 @@ class KeyStorageUnavailableError extends Error {
   }
 }
 
+function inspectSafeStorage(safeStorage) {
+  const available = safeStorage.isEncryptionAvailable();
+  const basicText = available && safeStorage.getSelectedStorageBackend?.() === "basic_text";
+  return { osProtected: available && !basicText, basicText };
+}
+
 function createKeyCustody({ app, safeStorage, warn = console.warn } = require("electron")) {
   if (!app.isReady()) throw new Error("Database key storage must be checked after Electron is ready.");
   const keyPath = path.join(app.getPath("userData"), "enc.key");
   const stagedPath = `${keyPath}.pending`;
-  const available = safeStorage.isEncryptionAvailable();
-  const basicText = available && safeStorage.getSelectedStorageBackend?.() === "basic_text";
+  const { osProtected, basicText } = inspectSafeStorage(safeStorage);
 
   function readKey(file) {
     if (!fs.existsSync(file)) return null;
@@ -32,7 +37,7 @@ function createKeyCustody({ app, safeStorage, warn = console.warn } = require("e
 
   return {
     decide(hasDb) {
-      return decideKeyMode({ isPackaged: app.isPackaged, safeStorageAvailable: available && !basicText, hasKeyFile: fs.existsSync(keyPath), hasDb });
+      return decideKeyMode({ isPackaged: app.isPackaged, safeStorageAvailable: osProtected, hasKeyFile: fs.existsSync(keyPath), hasDb });
     },
     readOsKey: () => readKey(keyPath),
     readStagedKey: () => readKey(stagedPath),
@@ -61,4 +66,4 @@ function createKeyCustody({ app, safeStorage, warn = console.warn } = require("e
   };
 }
 
-module.exports = { createKeyCustody, KeyStorageUnavailableError };
+module.exports = { createKeyCustody, KeyStorageUnavailableError, inspectSafeStorage };

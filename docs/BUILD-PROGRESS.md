@@ -61,4 +61,6 @@ Working branch `integration/full-build`. All work is local.
 
 | A7 | T4, messaging milestone review | `m-A7` | Lint clean. Tests 308 passed, 0 failed. Build 11.61 s. IPC guard check 68 handlers, 43 guarded. [A7 report](reports/A7.md) | A8-T0, verified local backup v2 and health card before cloud uploads. |
 
+| A8 | T0, verified local backup v2 and backup health | `A8-T0: verify encrypted backups before publication` | Lint clean. Tests 313 passed, 0 failed. Build 6.33 s. IPC guard check 69 handlers, 44 guarded. Temporary fixtures passed for fail cleanup, legacy restores, metadata, and the read-only drill. | A8-T1, machine-bound lease and offline licensing. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

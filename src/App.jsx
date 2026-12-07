@@ -123,6 +123,11 @@ function App() {
       <div className="pl-64 min-h-screen bg-[#F8FAFC]">
         <LicenseBanner />
         <DataWarningsBanner />
+        {role === "owner" && settings.backupHealth?.result === "failed" && (
+          <div role="alert" className="border-b border-rose-200 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-800">
+            The last backup attempt failed. Open Backup health in Settings for the last verified backup.
+          </div>
+        )}
         {activeTab === "members" && <MembersPage enquiry={enquiry} onEnquiryConverted={clearEnquiry} />}
 
         {activeTab === "enquiries" && <EnquiriesPage onConvert={(entry) => {

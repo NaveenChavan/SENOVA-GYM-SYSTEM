@@ -11,7 +11,7 @@ const hindi = {
   welcome: (v) => `नमस्ते ${v.name}, ${v.gymName} में आपका स्वागत है। किसी भी मदद के लिए रिसेप्शन से संपर्क करें।`,
   churn: (v) => `नमस्ते ${v.name}, ${v.gymName} की ओर से शुभकामनाएँ। जिम में अपनी अगली मुलाक़ात की योजना बनाने में मदद चाहिए, तो हमें जवाब भेजें।`,
   owner_summary: (v) => summary(v, ["मालिक के लिए दैनिक सारांश", "हाज़िरी", "शुद्ध वसूली", "कल समाप्त होने वाली सदस्यताएँ", "बकाया", "बैकअप"],
-    { failed: "पिछला स्वचालित बैकअप विफल रहा", off: "स्वचालित बैकअप बंद है", never: "कोई स्वचालित बैकअप दर्ज नहीं है" }),
+    { failed: "पिछला बैकअप प्रयास विफल रहा", never: "कोई सत्यापित बैकअप दर्ज नहीं है" }),
 };
 
 const kannada = {
@@ -23,7 +23,7 @@ const kannada = {
   welcome: (v) => `ನಮಸ್ಕಾರ ${v.name}, ${v.gymName}ಗೆ ಸ್ವಾಗತ. ಸಹಾಯಕ್ಕಾಗಿ ಸ್ವಾಗತ ಕೌಂಟರ್ ಸಂಪರ್ಕಿಸಿ.`,
   churn: (v) => `ನಮಸ್ಕಾರ ${v.name}, ಇದು ${v.gymName}. ನಿಮ್ಮ ಮುಂದಿನ ಭೇಟಿಗೆ ಸಹಾಯ ಬೇಕಿದ್ದರೆ ದಯವಿಟ್ಟು ಪ್ರತ್ಯುತ್ತರಿಸಿ.`,
   owner_summary: (v) => summary(v, ["ಮಾಲೀಕರ ದೈನಂದಿನ ಸಾರಾಂಶ", "ಹಾಜರಾತಿ", "ನಿವ್ವಳ ಸಂಗ್ರಹ", "ನಾಳೆ ಮುಗಿಯುವ ಸದಸ್ಯತ್ವಗಳು", "ಬಾಕಿ", "ಬ್ಯಾಕಪ್"],
-    { failed: "ಕೊನೆಯ ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ವಿಫಲವಾಗಿದೆ", off: "ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ", never: "ಸ್ವಯಂಚಾಲಿತ ಬ್ಯಾಕಪ್ ದಾಖಲಾಗಿಲ್ಲ" }),
+    { failed: "ಕೊನೆಯ ಬ್ಯಾಕಪ್ ಪ್ರಯತ್ನ ವಿಫಲವಾಗಿದೆ", never: "ಪರಿಶೀಲಿಸಿದ ಬ್ಯಾಕಪ್ ದಾಖಲಾಗಿಲ್ಲ" }),
 };
 
 const english = {
@@ -35,7 +35,7 @@ const english = {
   welcome: (v) => `Hi ${v.name}, welcome to ${v.gymName}. Ask the front desk if you’d like help getting started.`,
   churn: (v) => buildChurnMessage(v.name, v.gymName),
   owner_summary: (v) => summary(v, ["Owner daily summary", "Check-ins", "Net collection", "Expiring tomorrow", "Pending dues", "Backup"],
-    { failed: "Last automatic backup failed", off: "Automatic backup is off", never: "No automatic backup recorded" }),
+    { failed: "Last backup attempt failed", never: "No verified local backup recorded" }),
 };
 
 function summary(v, labels, backupStatus) {

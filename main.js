@@ -50,9 +50,10 @@ const { recordAttendance, isWindowMainFrame } = require("./backend/attendance.js
 const { writeDocumentExport } = require("./backend/documentExport.js");
 const { normalizePlans } = require("./shared/plans.js");
 const backup = require("./backend/backup.js");
+const { readBackupHealth, recordBackupHealth } = require("./backend/backupHealth.js");
 const { quiesceRestoreWriters, finalizeRestoreCandidate, createImportUndo, assertImportUndo, stageImportUndo } = require("./backend/restore.js");
 const { findBrowserExecutable, puppeteerChromePath } = require("./backend/chromePath.js");
-const { createKeyCustody } = require("./crypto.js");
+const { createKeyCustody, inspectSafeStorage } = require("./crypto.js");
 const { escapeHtml } = require("./shared/html.js");
 const { normalizeUpiVpa } = require("./shared/upi.js");
 const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("./shared/photoConsent.js");
@@ -1238,6 +1239,7 @@ const PROTECTED_SETTING_KEYS = new Set([
   "autoBackupFolder",
   "autoBackupLast",
   "autoBackupError",
+  "backupHealth",
 ]);
 ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
@@ -1305,7 +1307,10 @@ function broadcastSettings(targetEvent = null) {
       config[row.key] = row.value;
     }
   });
-  if (roleSession.getRole() === "owner") config.ownerDailySummary = readOwnerSummaryConfig(db);
+  if (roleSession.getRole() === "owner") {
+    config.ownerDailySummary = readOwnerSummaryConfig(db);
+    config.backupHealth = readBackupHealth(db);
+  }
   const payload = { success: true, data: config };
   if (targetEvent) targetEvent.reply("get-settings-response", payload);
   else if (mainWindow && !mainWindow.isDestroyed())
@@ -1630,9 +1635,22 @@ function getAutoBackupPassFile() {
 
 function readAutoBackupPassphrase() {
   try {
+    if (!inspectSafeStorage(safeStorage).osProtected) return null;
     return safeStorage.decryptString(fs.readFileSync(getAutoBackupPassFile()));
   } catch {
     return null;
+  }
+}
+
+function persistLocalBackupHealth(kind, error = null) {
+  try {
+    recordBackupHealth(db, {
+      kind, verified: !error, verificationFailed: error?.code === backup.VERIFICATION_FAILED,
+      actorRole: kind === "manual" ? roleSession.getRole() : undefined,
+    });
+    broadcastSettings();
+  } catch {
+    logger.error("[Backup] Could not record backup health.");
   }
 }
 
@@ -1648,14 +1666,19 @@ function runAutoBackupIfDue({ force = false } = {}) {
 
     const file = path.join(settings.autoBackupFolder, backup.backupFileName(AUTO_BACKUP_PREFIX));
     backup.createBackupFile(db, file, passphrase, getBackupWorkDir(), databaseKey);
-    backup.pruneBackups(settings.autoBackupFolder, AUTO_BACKUP_PREFIX, AUTO_BACKUP_KEEP);
     setSetting("autoBackupLast", today);
     setSetting("autoBackupError", "");
-    broadcastSettings();
+    persistLocalBackupHealth("automatic");
+    try {
+      backup.pruneBackups(settings.autoBackupFolder, AUTO_BACKUP_PREFIX, AUTO_BACKUP_KEEP);
+    } catch {
+      logger.warn("[Backup] Could not prune older automatic backups.");
+    }
     return { success: true, filePath: file };
   } catch (err) {
     logger.error("[AutoBackup] Failed:", err?.message || err);
-    try { setSetting("autoBackupError", err?.message || "Backup failed"); broadcastSettings(); } catch { /* DB unavailable */ }
+    try { setSetting("autoBackupError", err?.message || "Backup failed"); } catch { /* DB unavailable */ }
+    persistLocalBackupHealth("automatic", err);
     return { success: false, error: err?.message || "Backup failed" };
   }
 }
@@ -1668,17 +1691,45 @@ async function chooseFolder(title) {
 ipcMain.handle("create-backup", async (_event, payload) => {
   const denied = guardWrite("backup.create");
   if (denied) return { success: false, error: denied.error };
+  let attempted = false;
   try {
     backup.checkPassphrase(payload?.passphrase);
     const folder = await chooseFolder("Choose a folder for the backup file");
     if (!folder) return { success: false, canceled: true };
     const afterDialog = guardWrite("backup.create");
     if (afterDialog) return { success: false, error: afterDialog.error };
+    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
     const file = path.join(folder, backup.backupFileName());
+    attempted = true;
     backup.createBackupFile(db, file, payload.passphrase, getBackupWorkDir(), databaseKey);
+    persistLocalBackupHealth("manual");
     return { success: true, filePath: file };
   } catch (err) {
+    if (attempted) persistLocalBackupHealth("manual", err);
     return { success: false, error: err?.message || "Backup failed." };
+  }
+});
+
+async function chooseBackupFile(title) {
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title, properties: ["openFile"],
+    filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
+  });
+  return picked.canceled || !picked.filePaths[0] ? null : picked.filePaths[0];
+}
+
+ipcMain.handle("test-backup-recovery", async (_event, payload) => {
+  const denied = guardWrite("backup.restore");
+  if (denied) return { success: false, error: denied.error };
+  try {
+    backup.checkPassphrase(payload?.passphrase);
+    const file = await chooseBackupFile("Choose a backup to test");
+    if (!file) return { success: false, canceled: true };
+    const afterDialog = guardWrite("backup.restore");
+    if (afterDialog) return { success: false, error: afterDialog.error };
+    return { success: true, data: backup.testBackupRecovery(file, payload.passphrase, getBackupWorkDir()) };
+  } catch (err) {
+    return { success: false, error: err.message || "The backup could not be read." };
   }
 });
 
@@ -1713,15 +1764,11 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
       }
       restoredPath = stageImportUndo(db, undo, app.getPath("userData"));
     } else {
-      const picked = await dialog.showOpenDialog(mainWindow, {
-        title: "Choose a SENOVA backup file",
-        properties: ["openFile"],
-        filters: [{ name: "SENOVA backup", extensions: ["senovabackup"] }, { name: "All files", extensions: ["*"] }],
-      });
-      if (picked.canceled || !picked.filePaths[0]) return { success: false, canceled: true };
+      const file = await chooseBackupFile("Choose a SENOVA backup file");
+      if (!file) return { success: false, canceled: true };
       const afterDialog = guardWrite("backup.restore");
       if (afterDialog) return { success: false, error: afterDialog.error };
-      restoredPath = backup.prepareRestore(picked.filePaths[0], String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
+      restoredPath = backup.prepareRestore(file, String(payload?.passphrase ?? ""), databaseKey, app.getPath("userData"));
     }
     paused = true;
     await quiesceRestoreWriters({
@@ -1780,14 +1827,17 @@ ipcMain.handle("configure-auto-backup", async (_event, payload) => {
       broadcastSettings();
       return { success: true };
     }
-    if (!safeStorage.isEncryptionAvailable()) {
-      return { success: false, error: "Automatic backup needs the Windows credential store, which is not available here." };
+    if (!inspectSafeStorage(safeStorage).osProtected) {
+      return { success: false, error: "Automatic backup needs the operating system’s credential store. You can still create a manual backup." };
     }
     backup.checkPassphrase(payload.passphrase);
     const folder = await chooseFolder("Choose a folder for automatic daily backups");
     if (!folder) return { success: false, canceled: true };
     const afterDialog = guardWrite("backup.configure");
     if (afterDialog) return { success: false, error: afterDialog.error };
+    if (!inspectSafeStorage(safeStorage).osProtected || restoringDatabase || erasingMember) {
+      return { success: false, error: "Automatic backup could not be configured. Try again when protected storage and the database are available." };
+    }
     fs.writeFileSync(getAutoBackupPassFile(), safeStorage.encryptString(payload.passphrase));
     setSetting("autoBackupFolder", folder);
     setSetting("autoBackupEnabled", true);

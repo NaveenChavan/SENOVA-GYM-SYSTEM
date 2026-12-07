@@ -169,6 +169,7 @@ const INVOKE_CHANNELS = new Set([
   "add-member-measurement",
   "save-progress-card",
   "start-attendance-kiosk",
+  "test-backup-recovery",
 ]);
 
 function assertAllowed(set, channel, method) {

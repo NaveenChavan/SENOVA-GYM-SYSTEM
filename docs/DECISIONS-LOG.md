@@ -89,3 +89,7 @@ Use the Owner’s current language choice for new messages. Default to English a
 ## 7 December 2026 · A7 delivery policy
 
 The Owner controls quiet-hour boundaries and message types. Quiet hours hold queued automatic reminders and summaries for a later send. A disabled type cannot be sent or retried until it is enabled. Expiry reminders beyond the 30-day window fail instead of sending. Registration records the member’s WhatsApp preference before billing. The queue rechecks opt-outs, template switches, the cap, and the license immediately before delivery.
+
+## 8 December 2026 · A8 backup format v2
+
+Record source counts and the signed ledger sum. Reopen the passphrase-encrypted copy in the destination folder and check its integrity and metadata before publication. Delete the staged file on verification failure and keep any existing backup. Preserve legacy backup recovery with an integrity check. Show backup health from verified local attempts and audit failures. Preserve this installation’s backup health on restore and require an OS-backed credential store for unattended passphrases.

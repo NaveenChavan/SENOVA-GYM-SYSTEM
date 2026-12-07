@@ -306,7 +306,7 @@ Auth middleware on every `/v1` route except `/auth/google` and `/telemetry/crash
 | Layer | What | Where | When | Status |
 |---|---|---|---|---|
 | **L1 Safety snapshot** | `VACUUM INTO` copy before every migration/restore/import | `userData/backups/` | automatic | exists (`snapshot.js`) |
-| **L2 Local encrypted backup** | DB re-keyed with the owner's passphrase → `.senovabackup` | folder/USB chosen by owner | daily auto + manual | exists; add verify-after-write, versioned meta |
+| **L2 Local encrypted backup** | DB re-keyed with the owner's passphrase → `.senovabackup` | folder/USB chosen by owner | daily auto + manual | v2 and verify-after-write implemented in A8-T0 |
 | **L3 Cloud encrypted backup** | same file uploaded to R2 | Cloudflare R2 (private) | daily auto when online + licence active | new (A8 client, B3 server) |
 
 ### 9.2 File format v2
@@ -316,7 +316,7 @@ A SQLCipher database re-keyed with the passphrase, plus a table `backup_meta(key
 After creating any backup: open the copy with the passphrase, run `PRAGMA integrity_check` (must be `ok`), compare `memberCount/paymentCount/paymentSum` with the live DB. On mismatch: delete the file, mark the run FAILED, show a red banner, write `audit_log`. A backup that is not verified does not count as a backup.
 
 ### 9.4 Restore
-1. Owner confirms (owner-only, PIN). 2. Choose source: local file or cloud list (after Google sign-in). 3. Passphrase → `prepareRestore` (validate tables, `backup_meta`, schemaVersion ≤ app's; if lower → run migrations after swap). 4. Snapshot current DB (L1). 5. Stop scheduler/queue/auto-backup/WhatsApp. 6. Atomic swap, keep old as `.bak-<stamp>`. 7. Relaunch. 8. `audit_log('backup.restore')` (written into the restored DB).
+1. Owner confirms from an authenticated Owner session. 2. Choose a local file or a cloud backup after Google sign-in. 3. Open the copy with the passphrase and validate its integrity, tables, metadata when present, and schema version. 4. Stop scheduler, queue, auto-backup, and WhatsApp. 5. Migrate the staged copy, preserve local credentials, and append `backup.restore`. 6. Snapshot the current database and swap the validated copy atomically, keeping the previous database as `.bak-<stamp>`. 7. Relaunch.
 
 ### 9.5 Key management (declared, no exceptions)
 - The passphrase is chosen by the owner (min 8 chars; UI suggests a 4-word phrase) and **cannot be recovered by anyone**. The UI states this in plain words.

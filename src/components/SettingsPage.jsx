@@ -6,6 +6,7 @@ import PassphraseModal from "./PassphraseModal";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { phoneCaptureAllowed, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
+import { describeBackupHealth } from "../../shared/backupHealth.js";
 const windowElectron = window.electron || null;
 const templateLabels = {
   bill: "Registration bill", dues_reminder: "Dues reminder", reminder_upcoming: "Expiry approaching",
@@ -50,9 +51,16 @@ const SettingsPage = () => {
   const [waStatus, setWaStatus] = useState("INITIALIZING");
   const [isRelinking, setIsRelinking] = useState(false);
 
-  // Backup & restore: which passphrase prompt is open ("backup" | "restore" | "auto") and whether a call is running.
+  // Backup & restore: which passphrase prompt is open and whether a call is running.
   const [passphraseMode, setPassphraseMode] = useState(null);
   const [backupBusy, setBackupBusy] = useState(false);
+  const [backupTestResult, setBackupTestResult] = useState(null);
+  const backupHealth = describeBackupHealth(settings?.backupHealth);
+  const healthColor = {
+    green: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    amber: "border-amber-200 bg-amber-50 text-amber-800",
+    red: "border-rose-200 bg-rose-50 text-rose-800",
+  }[backupHealth.tone];
 
   useEffect(() => {
     if (!windowElectron) return;
@@ -142,6 +150,11 @@ const SettingsPage = () => {
       runBackupAction("restore-backup", { passphrase }, () => "Backup restored. The app is restarting…");
     } else if (passphraseMode === "auto") {
       runBackupAction("configure-auto-backup", { enabled: true, passphrase }, () => "Automatic daily backup is on.");
+    } else if (passphraseMode === "test") {
+      runBackupAction("test-backup-recovery", { passphrase }, ({ data }) => {
+        setBackupTestResult(data);
+        return "Backup recovery test passed.";
+      });
     }
   };
 
@@ -687,6 +700,20 @@ const SettingsPage = () => {
           The fallback key offers no reliable protection for stored data. A backup uses a passphrase
           you choose and can be restored on another PC. Keep the passphrase safe.
         </p>
+        <section className={`space-y-2 rounded-xl border p-4 ${healthColor}`}>
+          <h5 className="font-bold">Backup health</h5>
+          <p className="text-sm">{backupHealth.text}</p>
+          {settings?.backupHealth?.verifiedAt && <p className="text-sm">
+            Last verified {new Date(settings.backupHealth.verifiedAt).toLocaleString()}
+          </p>}
+          <p className="text-xs">Keep a copy on a USB drive each week and test recovery monthly.</p>
+          <button type="button" disabled={backupBusy} onClick={() => { setBackupTestResult(null); setPassphraseMode("test"); }}
+            className="rounded-lg border border-current px-3 py-2 text-sm font-semibold">Test backup recovery</button>
+          {backupTestResult && <p role="status" className="text-sm">
+            {backupTestResult.formatVersion === 1 ? "Legacy backup passed the integrity check." : "Backup integrity and totals verified."}
+            {" "}{backupTestResult.memberCount} members, {backupTestResult.paymentCount} payments, ₹{backupTestResult.paymentSum.toFixed(2)} in the ledger.
+          </p>}
+        </section>
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setPassphraseMode("backup")}
@@ -738,15 +765,16 @@ const SettingsPage = () => {
 
       {passphraseMode && (
         <PassphraseModal
-          title={passphraseMode === "restore" ? "Restore From Backup" : passphraseMode === "auto" ? "Automatic Backup" : "Create Backup"}
+          title={passphraseMode === "test" ? "Test backup recovery" : passphraseMode === "restore" ? "Restore From Backup"
+            : passphraseMode === "auto" ? "Automatic Backup" : "Create Backup"}
           description={
-            passphraseMode === "restore"
+            ["restore", "test"].includes(passphraseMode)
               ? "Enter the passphrase that was used when this backup was created, then pick the backup file."
               : passphraseMode === "auto"
-                ? "Choose a passphrase for the daily backups. You will then pick the folder. The passphrase is stored on this PC, protected by Windows."
+                ? "Choose a passphrase for the daily backups. Then pick a folder. The operating system’s credential store protects the passphrase on this PC."
                 : "Choose a passphrase to protect the backup file. You will then pick the folder to save it in."
           }
-          confirm={passphraseMode !== "restore"}
+          confirm={["backup", "auto"].includes(passphraseMode)}
           busy={backupBusy}
           onSubmit={handlePassphraseSubmit}
           onClose={() => setPassphraseMode(null)}

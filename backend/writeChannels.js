@@ -55,6 +55,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "start-attendance-kiosk": "attendance.kioskEnter",
   "mark-kiosk-attendance": "attendance.kioskMark",
   "close-attendance-kiosk": "attendance.kioskClose",
+  "test-backup-recovery": "backup.restore",
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
