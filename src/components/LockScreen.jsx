@@ -1,5 +1,101 @@
 import { useEffect, useState } from "react";
 
+const inputClass = "block w-full mt-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm";
+
+function PinRecoveryForm({ onCancel, reloadStatus }) {
+  const [info, setInfo] = useState(null);
+  const [method, setMethod] = useState("offline");
+  const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    window.electron.ipcRenderer.invoke("get-pin-recovery-info").then((result) => {
+      if (!active) return;
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+      setInfo(result);
+      if (!result.machineHash && result.googleAvailable) setMethod("google");
+    }).catch(() => { if (active) setError("Could not load PIN recovery. Try again."); });
+    return () => { active = false; };
+  }, []);
+
+  async function resetPin(event) {
+    event.preventDefault();
+    if (busy || !info) return;
+    setError("");
+    if (pin !== confirmation) return setError("The two PINs must match.");
+    setBusy(true);
+    try {
+      const ipc = window.electron.ipcRenderer;
+      const result = method === "google" ? await ipc.invoke("reset-owner-pin-google", pin)
+        : await ipc.invoke("reset-owner-pin-offline", { code, pin });
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+      setPin("");
+      setConfirmation("");
+      setCode("");
+      await reloadStatus();
+    } catch {
+      setError("Could not reset the Owner PIN. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const available = method === "google" ? info?.googleAvailable : Boolean(info?.machineHash);
+  return (
+    <form onSubmit={resetPin} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 shadow-sm space-y-5">
+      <h1 className="text-2xl font-black text-slate-900">Reset the Owner PIN</h1>
+      {info?.machineHash && info?.googleAvailable && (
+        <label className="block text-sm font-semibold text-slate-700">
+          Recovery method
+          <select className={inputClass} value={method} disabled={busy} onChange={(event) => { setMethod(event.target.value); setError(""); }}>
+            <option value="offline">Offline reset code</option>
+            <option value="google">Linked Google account</option>
+          </select>
+        </label>
+      )}
+      {info && !available && <p className="text-sm text-slate-600">PIN recovery is unavailable on this PC. Contact support.</p>}
+      {info?.machineHash && method === "offline" && (
+        <>
+          <p className="text-sm text-slate-600">Give this PC ID to support to request a one-time code valid for 24 hours.</p>
+          <code className="block break-all rounded-lg bg-slate-100 p-2 text-xs">{info.machineHash}</code>
+          <label className="block text-sm font-semibold text-slate-700">
+            Reset code
+            <textarea className={inputClass} value={code} onChange={(event) => setCode(event.target.value)} maxLength={16384} rows={2} spellCheck={false} required disabled={busy} />
+          </label>
+        </>
+      )}
+      {info?.googleAvailable && method === "google" && <p className="text-sm text-slate-600">Use the Google account already linked to this PC. If prompted to sign in again, sign out of that account in your browser first.</p>}
+      {available && (
+        <>
+          <label className="block text-sm font-semibold text-slate-700">
+            New Owner PIN (6 to 8 digits)
+            <input className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(event) => setPin(event.target.value)} pattern="[0-9]{6,8}" maxLength={8} required disabled={busy} />
+          </label>
+          <label className="block text-sm font-semibold text-slate-700">
+            Confirm new PIN
+            <input className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} pattern="[0-9]{6,8}" maxLength={8} required disabled={busy} />
+          </label>
+          <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-700 disabled:bg-slate-300 px-4 py-3 text-sm font-bold text-white">
+            {busy ? "Waiting for recovery…" : method === "google" ? "Sign in with Google and reset PIN" : "Reset PIN"}
+          </button>
+        </>
+      )}
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      <button type="button" onClick={onCancel} disabled={busy} className="text-sm font-bold text-blue-700">Back to sign-in</button>
+    </form>
+  );
+}
+
 export default function LockScreen({ status, reloadStatus }) {
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -41,7 +137,13 @@ export default function LockScreen({ status, reloadStatus }) {
     }
   }
 
-  const inputClass = "block w-full mt-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm";
+  if (showReset) {
+    return (
+      <main className="min-h-screen grid place-items-center bg-slate-100 p-6">
+        <PinRecoveryForm onCancel={() => setShowReset(false)} reloadStatus={reloadStatus} />
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen grid place-items-center bg-slate-100 p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 shadow-sm space-y-5">
@@ -71,9 +173,8 @@ export default function LockScreen({ status, reloadStatus }) {
           {needsSetup ? "Set PIN and continue" : "Unlock"}
         </button>
         {!needsSetup && status && (
-          <button type="button" className="text-sm font-bold text-blue-700" onClick={() => setShowReset(!showReset)}>Forgot your PIN?</button>
+          <button type="button" className="text-sm font-bold text-blue-700" onClick={() => { setPin(""); setError(""); setShowReset(true); }}>Forgot your PIN?</button>
         )}
-        {showReset && <p className="text-sm text-slate-600">Offline reset codes are pending. Contact support for help recovering the Owner PIN.</p>}
       </form>
     </main>
   );

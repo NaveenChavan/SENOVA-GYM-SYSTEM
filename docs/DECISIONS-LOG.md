@@ -105,3 +105,7 @@ Keep the feature off unless explicitly enabled. Restrict local mode to a loopbac
 ## 8 December 2026 · A8 desktop license activation
 
 Keep cloud activation off by default and disable mock transport in packaged builds. The offline input accepts new signed keys bound to this PC. Previously saved legacy keys remain readable when the cloud feature is off and no machine-bound grant exists. A known revocation survives restarts and takes priority over an offline key. Use the OS credential store for the Worker session. Preserve this profile’s account and entitlements when restoring data, and keep the license clock alongside the live database so an older backup cannot rewind it. The process-local mock requires signing in again after restart.
+
+## 8 December 2026 · A8 Owner PIN recovery
+
+Require either a currently valid, machine-bound Ed25519 reset code or fresh Google authentication for the previously linked account. Record offline code redemption with the PIN update and preserve redemption history on restore. The Google flow requests the signed authentication time, uses the Worker-verified claim, and discards the temporary session. B1 must provide the verified `account.authTime` claim, and B2 must issue offline codes. A pilot requires the offline reset drill and a configured public key. [Google OpenID Connect reference](https://developers.google.com/identity/openid-connect/reference)

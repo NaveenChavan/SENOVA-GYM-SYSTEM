@@ -162,6 +162,7 @@ test("restoring a modern archive preserves this profile's account and offline le
   for (const [db, label] of [[source.db, "local"], [candidate.db, "archive"]]) {
     db.prepare("INSERT INTO cloud_account VALUES (1, ?, ?, ?, ?)").run(label, `${label}@example.invalid`, label, label);
     db.prepare("INSERT INTO app_state VALUES ('offlineLease', ?)").run(label);
+    db.prepare("INSERT INTO app_state VALUES ('pinResetUsed', ?)").run(label);
   }
   const restoredPath = path.join(candidate.dir, "gym.db");
   candidate.db.close();
@@ -171,4 +172,5 @@ test("restoring a modern archive preserves this profile's account and offline le
   reopened.key(fixtureKey);
   assert.equal(reopened.prepare("SELECT accountId FROM cloud_account").pluck().get(), "local");
   assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'offlineLease'").pluck().get(), "local");
+  assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'pinResetUsed'").pluck().get(), "local");
 });

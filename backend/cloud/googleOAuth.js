@@ -5,7 +5,7 @@ const { createHash, randomBytes } = require("node:crypto");
 const ALLOW_MS = 3 * 60_000;
 const BROWSER_MESSAGE = "Return to SENOVA Gym to continue. You may close this tab.";
 
-async function googleSignIn({ clientId, openExternal, fetchImpl = fetch, timeoutMs = ALLOW_MS }) {
+async function googleSignIn({ clientId, openExternal, fetchImpl = fetch, timeoutMs = ALLOW_MS, freshAuthentication = false }) {
   if (typeof clientId !== "string" || !clientId.trim()) throw new Error("Google sign-in needs a desktop client ID.");
   const [state, nonce, verifier] = Array.from({ length: 3 }, () => randomBytes(32).toString("base64url"));
   const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -46,6 +46,9 @@ async function googleSignIn({ clientId, openExternal, fetchImpl = fetch, timeout
       client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "openid email profile",
       state, nonce, code_challenge: challenge, code_challenge_method: "S256", prompt: "select_account",
     }).toString();
+    if (freshAuthentication) {
+      authorize.searchParams.set("claims", JSON.stringify({ id_token: { auth_time: { essential: true } } }));
+    }
     timer = setTimeout(() => fail(new Error("Google sign-in timed out. Try again.")), timeoutMs);
     [code] = await Promise.all([callback, Promise.resolve().then(() => openExternal(authorize.href))]);
   } finally {

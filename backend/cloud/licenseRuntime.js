@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { appendAudit } = require("../audit.js");
+const { requireFreshGoogleAccount } = require("./pinRecovery.js");
 const { DAY_MS, verifyMachineLease, computeLeaseState } = require("./lease.js");
 
 function createLicenseClock({ dir, now = Date.now }) {
@@ -14,9 +15,9 @@ function createLicenseClock({ dir, now = Date.now }) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  return () => {
+  return (force = false) => {
     highWater = Math.max(now(), highWater, saved);
-    if (!saved || highWater - saved >= 60_000) {
+    if (!saved || highWater - saved >= 60_000 || (force && highWater > saved)) {
       const staged = path.join(dir, `license-clock-${randomUUID()}.pending`);
       try {
         fs.writeFileSync(staged, String(highWater), { mode: 0o600, flag: "wx" });
@@ -40,7 +41,7 @@ function createLicenseRuntime({
 }) {
   let clock;
   let machineHash;
-  const readClock = () => (clock ??= createLicenseClock({ dir, now }))();
+  const readClock = (force) => (clock ??= createLicenseClock({ dir, now }))(force);
   const machine = () => (machineHash ??= getMachineHash());
   const offlineKey = (db) => db.prepare("SELECT value FROM app_state WHERE key = 'offlineLease'").pluck().get();
 
@@ -164,7 +165,29 @@ function createLicenseRuntime({
     return true;
   }
 
-  return { status, activateOffline, signIn, refresh, machine, readClock };
+  function googleRecoveryAvailable(db) {
+    return Boolean(client && identify && readCloudAccount(db)?.accountId);
+  }
+
+  async function verifyGoogleRecovery(db, authorized) {
+    const expectedId = readCloudAccount(db)?.accountId;
+    if (!client || !identify || !expectedId) throw new Error("There is no Google account linked for PIN recovery.");
+    const startedAt = now();
+    const identity = await identify({ freshAuthentication: true });
+    if (!authorized(db)) throw new Error("Start recovery again from the locked Owner screen.");
+    const { account, sessionToken } = await client.google({ ...identity, machineHash: machine() });
+    try {
+      if (!authorized(db)) throw new Error("Start recovery again from the locked Owner screen.");
+      requireFreshGoogleAccount(account, { expectedId, startedAt, now: now() });
+    } finally {
+      if (sessionToken) void client.logout(sessionToken).catch(() => {});
+    }
+    return (source) => {
+      if (source !== db || readCloudAccount(source)?.accountId !== expectedId) throw new Error("The linked account changed. Try again.");
+    };
+  }
+
+  return { status, activateOffline, signIn, refresh, machine, readClock, googleRecoveryAvailable, verifyGoogleRecovery };
 }
 
 module.exports = { createLicenseRuntime, createLicenseClock, readCloudAccount };

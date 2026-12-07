@@ -34,7 +34,7 @@ function createMockCloud({ now = () => Date.now(), keyPair = generateKeyPairSync
       if (idToken !== identity.idToken || nonce !== identity.nonce) fail("INVALID_IDENTITY", "The mock identity did not match.", 401);
       const sessionToken = randomBytes(32).toString("base64url");
       sessions.set(sessionToken, now() + 90 * DAY_MS);
-      return { sessionToken, account: { ...account } };
+      return { sessionToken, account: { ...account, authTime: Math.floor(now() / 1000) } };
     },
     async logout(token) { authorize(token); sessions.delete(token); return {}; },
     async activate(token, { machineHash }) {

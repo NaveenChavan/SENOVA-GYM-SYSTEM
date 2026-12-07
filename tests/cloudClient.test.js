@@ -30,6 +30,7 @@ test("Google PKCE loopback sends just the ID token and nonce to the app", async 
   let authorization;
   const result = await googleSignIn({
     clientId: "test-client.apps.googleusercontent.com",
+    freshAuthentication: true,
     async openExternal(url) {
       authorization = new URL(url);
       const params = authorization.searchParams;
@@ -37,6 +38,7 @@ test("Google PKCE loopback sends just the ID token and nonce to the app", async 
       assert.equal(authorization.origin, "https://accounts.google.com");
       assert.equal(params.get("scope"), "openid email profile");
       assert.equal(params.get("code_challenge_method"), "S256");
+      assert.deepEqual(JSON.parse(params.get("claims")), { id_token: { auth_time: { essential: true } } });
       assert.equal(redirect.hostname, "127.0.0.1");
       redirect.searchParams.set("state", params.get("state"));
       redirect.searchParams.set("code", "fixture-code");

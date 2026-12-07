@@ -44,6 +44,8 @@ const GUARDED_CHANNELS = Object.freeze({
   "unlock-session": "session.unlock",
   "lock-session": "session.lock",
   "session-activity": "session.activity",
+  "reset-owner-pin-offline": "session.recoverOwner",
+  "reset-owner-pin-google": "session.recoverOwner",
   "set-staff-pin": "session.staffPin",
   "export-member-data": "member.export",
   "erase-member": "member.erase",
@@ -86,6 +88,7 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "request-whatsapp-status",
   "get-log-path",
   "get-role-status",
+  "get-pin-recovery-info",
   // renderer crash report — rate-limited and truncated in main.js, not a write
   "renderer-error",
 ]);

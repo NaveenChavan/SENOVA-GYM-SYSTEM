@@ -5,6 +5,8 @@ const FIRST_LOCKOUT_MS = 30_000;
 const MAX_LOCKOUT_MS = 24 * 60 * 60_000;
 const HASH_BYTES = 32;
 const PIN_FORMAT = /^\d{6,8}$/;
+const { appendAudit } = require("./audit.js");
+
 const LOCKOUT_KEY = "roleLockout";
 
 function validPin(pin) {
@@ -103,7 +105,22 @@ function createRoleSession({ getDb, now = () => Date.now(), idleMs = DEFAULT_IDL
     return { success: true };
   }
 
-  return { status, getRole, lock, setupOwner, unlock, setStaffPin, touch() { if (getRole()) lastActivity = now(); } };
+  function recoverOwnerPin(pin, authorize, method) {
+    if (getRole() || !user("owner")) return { success: false, error: "Start recovery from the locked Owner screen." };
+    if (!validPin(pin)) return { success: false, error: "Enter a new PIN of 6 to 8 digits." };
+    if (verifyPin(pin, user("staff"))) return { success: false, error: "Choose a PIN different from the Staff PIN." };
+    const db = getDb();
+    db.transaction(() => {
+      authorize(db);
+      storePin("owner", pin);
+      db.prepare("DELETE FROM app_state WHERE key = ?").run(LOCKOUT_KEY);
+      appendAudit(db, { action: "session.recoverOwner", entityType: "app_user", actorRole: "owner", after: { method } });
+    })();
+    activate("owner");
+    return { success: true };
+  }
+
+  return { status, getRole, lock, setupOwner, unlock, setStaffPin, recoverOwnerPin, touch() { if (getRole()) lastActivity = now(); } };
 }
 
 module.exports = { createRoleSession, DEFAULT_IDLE_MS };

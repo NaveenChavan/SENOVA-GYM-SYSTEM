@@ -1,7 +1,7 @@
 # Owner verification and inputs
 
 - Review the English, Hindi, and Kannada [member photo consent drafts](PRIVACY-DRAFT.md) with a lawyer and native-language reviewers. Confirm the handling of legacy photos, retention, and the export and erasure policy before a pilot.
-- Verify PIN setup, idle lock, explicit lock, Staff restrictions, and restore using a disposable Windows account. Arrange the owner-only offline reset-code check once the signed reset tool is implemented.
+- Verify PIN setup, idle lock, explicit lock, Staff restrictions, and restore using a disposable Windows account. Before pilot, configure the release verification public key and use the B2 owner tool to issue a signed offline reset code for that PC. Verify successful recovery while offline, refusal on a second PC, and refusal after reuse or expiry. Test Google PIN recovery with a real linked account once the Worker is available. Confirm account selection alone cannot reset the PIN, and that a fresh sign-in can.
 - On the test PC, open a member’s JSON and PDF exports. Confirm the JSON includes the photo and matching measurements when present, and check that the PDF is readable across page breaks.
 - Review backup and export retention with the gym. An erased member’s data can remain in existing backups until they expire. Confirm the handling of erasure requests when restoring those backups.
 - Ask native Hindi and Kannada speakers to review the WhatsApp billing, reminder, outreach, and summary drafts before selecting either language for a pilot.

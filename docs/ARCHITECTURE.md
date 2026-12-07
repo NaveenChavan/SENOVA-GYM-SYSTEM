@@ -246,6 +246,10 @@ Rules: clock never trusted backwards (store `lastSeen`, use `max(now, lastSeen)`
 7. Main calls `POST /v1/license/activate` → receives the signed lease → stores it; UI shows state.
 Failure UX: every step has a plain-language error (no internet, user closed browser, state mismatch, Google error). The app stays usable (D-09).
 
+For Owner PIN recovery, request the Google ID token’s `auth_time` claim. The Worker may return `account.authTime` as epoch seconds only after verifying the signed ID token. Main requires the already linked account ID and a fresh authentication time from the current attempt. Account selection alone cannot authorize a reset. The PIN recovery session is discarded instead of replacing the protected app session.
+
+Offline recovery uses the Ed25519 envelope `{v:1, kind:"owner-pin-reset", jti, machineHash, issuedAt, expiresAt}`. The ID is a random UUID v4 and the canonical UTC timestamps must be exactly 24 hours apart. Main checks the machine and current time, then redeems the ID in the same transaction that changes the Owner PIN, clears lockout, and writes the audit entry. A database restore preserves local PIN records and the local redemption history.
+
 ### 7.6 Update flow
 On start and every 24 h (if online and user not mid-action): check `latest.yml` on the chosen channel → download in background → verify signature/hash → prompt "Restart to update" at a quiet moment. Never update during an open registration/payment modal.
 
@@ -358,7 +362,7 @@ Legend: **Why** = reason for the task · **How (MUST)** = mandatory method · **
 
 #### A2 · Roles & PIN
 - **Why:** owner-only actions need real enforcement (D-07).
-- **How (MUST):** PIN via `crypto.scrypt` with per-install salt; main process holds `currentRole`; lock screen on start and after idle (default 10 min); Staff sees a reduced UI; owner-only handlers check role in main; 5 wrong PINs → 30 s lockout (doubling); PIN reset = Google re-auth (Stage C) or an offline reset code issued by the owner tool (machine-bound, 24 h).
+- **How (MUST):** PIN via `crypto.scrypt` with per-install salt; main process holds `currentRole`; lock screen on start and after idle (default 10 min); Staff sees a reduced UI; owner-only handlers check role in main; 5 wrong PINs → 30 s lockout (doubling); PIN reset = Google re-auth or a signed offline reset code issued by the B2 owner tool (machine-bound, one use per installation, 24 h).
 - **Done when:** staff cannot delete/adjust/restore even by calling IPC directly (test via IPC harness); PIN never stored in clear text; role resets on lock.
 
 #### A3 · Registration, search & privacy hygiene

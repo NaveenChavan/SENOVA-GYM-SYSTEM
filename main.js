@@ -36,6 +36,7 @@ const { createLicenseRuntime } = require("./backend/cloud/licenseRuntime.js");
 const { createHttpCloudClient } = require("./backend/cloud/client.js");
 const { createMockCloud } = require("./backend/cloud/mockCloud.js");
 const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
+const { validateResetCode, consumeResetCode } = require("./backend/cloud/pinRecovery.js");
 const { getMachineHash } = require("./backend/cloud/machine.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
 const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
@@ -1346,7 +1347,9 @@ function initializeLicenseRuntime(config) {
   return createLicenseRuntime({
     getDb: () => db, dir, getMachineHash, offlinePublicKey: LICENSE_PUBLIC_KEY_PEM,
     cloudPublicKey: mock?.publicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
-    identify: mock?.mockIdentity ?? (() => googleSignIn({ clientId: config.googleClientId, openExternal: (url) => shell.openExternal(url) })),
+    identify: mock?.mockIdentity ?? ((options) => googleSignIn({
+      ...options, clientId: config.googleClientId, openExternal: (url) => shell.openExternal(url),
+    })),
     sessions: createSessionStore({ dir, safeStorage }),
     legacyState: () => license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM),
   });
@@ -1403,6 +1406,57 @@ ipcMain.on("session-activity", () => {
   const denied = guardWrite("session.activity");
   if (denied) return;
   roleSession.touch();
+});
+
+function canRecoverOwner(event, revision, source) {
+  return isWindowMainFrame(mainWindow, event) && !roleSession.getRole()
+    && roleRevision === revision && source === db && db?.open && !restoringDatabase && !erasingMember
+    && !roleSession.status().needsSetup;
+}
+
+ipcMain.handle("get-pin-recovery-info", (event) => {
+  if (!canRecoverOwner(event, roleRevision, db)) return { success: false, error: "Start recovery from the locked Owner screen." };
+  let machineHash;
+  if (LICENSE_PUBLIC_KEY_PEM) {
+    try { machineHash = licenseRuntime.machine(); } catch { /* A recovery code requires a machine identity. */ }
+  }
+  return { success: true, machineHash, googleAvailable: licenseRuntime.googleRecoveryAvailable(db) };
+});
+
+ipcMain.handle("reset-owner-pin-offline", (event, payload) => {
+  const denied = guardWrite("session.recoverOwner");
+  if (denied) return { success: false, error: denied.error };
+  if (!canRecoverOwner(event, roleRevision, db)) return { success: false, error: "Start recovery from the locked Owner screen." };
+  try {
+    return roleSession.recoverOwnerPin(payload?.pin, (source) => {
+      const now = licenseRuntime.readClock(true);
+      const grant = validateResetCode(payload?.code, { publicKey: LICENSE_PUBLIC_KEY_PEM, machineHash: licenseRuntime.machine(), now });
+      consumeResetCode(source, grant, now);
+    }, "offline");
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("reset-owner-pin-google", async (event, pin) => {
+  const denied = guardWrite("session.recoverOwner");
+  if (denied) return { success: false, error: denied.error };
+  const revision = roleRevision;
+  if (!canRecoverOwner(event, revision, db)) return { success: false, error: "Start recovery from the locked Owner screen." };
+  if (typeof pin !== "string" || !/^\d{6,8}$/.test(pin)) return { success: false, error: "Enter a new PIN of 6 to 8 digits." };
+  if (cloudSignInPending) return { success: false, error: "A Google sign-in is already open." };
+  cloudSignInPending = true;
+  try {
+    const authorized = (source) => canRecoverOwner(event, revision, source);
+    const source = db;
+    const verify = await licenseRuntime.verifyGoogleRecovery(source, authorized);
+    if (!authorized(source)) return { success: false, error: "Start recovery again from the locked Owner screen." };
+    return roleSession.recoverOwnerPin(pin, verify, "google");
+  } catch (error) {
+    return { success: false, error: error.message };
+  } finally {
+    cloudSignInPending = false;
+  }
 });
 
 ipcMain.handle("set-staff-pin", (_event, pin) => {

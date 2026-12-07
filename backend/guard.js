@@ -18,7 +18,7 @@ const OWNER_ACTIONS = new Set(["member.delete", "member.erase", "member.export",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
   "license.activate", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export", "attendance.kioskEnter"]);
-const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity"]);
+const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity", "session.recoverOwner"]);
 const KIOSK_ACTIONS = new Set(["attendance.kioskMark", "attendance.kioskClose"]);
 
 function createWriteGuard({ isReadOnly, getRole = () => "owner", isKioskSender = () => false } = {}) {

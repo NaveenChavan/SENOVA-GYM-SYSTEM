@@ -67,6 +67,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A8 | T2, cloud API client, PKCE and protected sessions | `cba393b` | Lint clean. Tests 322 passed, 0 failed. Build 6.93 s. IPC guard check 69 handlers, 44 guarded. Stub OAuth loopback and signed mock grants passed. | A8-T3, connect the license and Owner PIN recovery flows. |
 
-| A8 | T3, desktop activation and daily lease refresh | `A8-T3: activate and refresh machine-bound licenses` | Lint clean. Tests 326 passed, 0 failed. Build 6.60 s. IPC guard check 71 handlers, 46 guarded. Tested mock activation, revocation, clock rollback, and restore preservation. | A8-T4, Owner PIN recovery. |
+| A8 | T3, desktop activation and daily lease refresh | `34e203a` | Lint clean. Tests 326 passed, 0 failed. Build 6.60 s. IPC guard check 71 handlers, 46 guarded. Tested mock activation, revocation, clock rollback, and restore preservation. | A8-T4, Owner PIN recovery. |
+
+| A8 | T4, offline and Google Owner PIN recovery | `A8-T4: recover Owner PIN with a signed code or fresh Google login` | Lint clean. Tests 330 passed, 0 failed. Build 7.30 s. IPC guard check 74 handlers, 48 guarded. Tested expiry, wrong machine, replay, atomic rollback, fresh linked-account authentication, and preserving redemption on restore. | A8-T5, encrypted cloud backup and restore. Real Google and B2 code issuance remain pending. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
