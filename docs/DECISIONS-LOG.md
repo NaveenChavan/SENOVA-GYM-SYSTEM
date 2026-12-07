@@ -93,3 +93,7 @@ The Owner controls quiet-hour boundaries and message types. Quiet hours hold que
 ## 8 December 2026 · A8 backup format v2
 
 Record source counts and the signed ledger sum. Reopen the passphrase-encrypted copy in the destination folder and check its integrity and metadata before publication. Delete the staged file on verification failure and keep any existing backup. Preserve legacy backup recovery with an integrity check. Show backup health from verified local attempts and audit failures. Preserve this installation’s backup health on restore and require an OS-backed credential store for unattended passphrases.
+
+## 8 December 2026 · A8 machine-bound lease dates
+
+Verify Ed25519 envelopes against the current machine hash. The Windows identity input is MachineGuid. Linux development uses hostname and username, and the raw identity stays on the device. A trial ends at its own 30-day expiry even if its lease lasts longer. The 40-day offline integration case uses a paid lease after exercising activation so it can reach the 10-day grace window.

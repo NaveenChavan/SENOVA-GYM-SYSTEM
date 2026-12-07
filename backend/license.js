@@ -13,19 +13,10 @@
  * owner a clear commercial boundary. Expiry never deletes data: the app falls
  * back to a read-only mode (view and export only).
  */
-const crypto = require("crypto");
 const { addDays, isDateStr, isExpired, daysBetween } = require("../shared/dates.js");
+const { signEnvelope: signLicense, verifyEnvelope } = require("./signedEnvelope.js");
 
 const TRIAL_DAYS = 30;
-
-const b64url = (buf) => Buffer.from(buf).toString("base64url");
-
-/** Vendor side: produce a license key string. */
-function signLicense(payload, privateKeyPem) {
-  const body = b64url(JSON.stringify(payload));
-  const signature = crypto.sign(null, Buffer.from(body), privateKeyPem);
-  return `${body}.${b64url(signature)}`;
-}
 
 /**
  * Verifies signature and payload shape. Returns { payload } or { error }.
@@ -33,19 +24,12 @@ function signLicense(payload, privateKeyPem) {
  */
 function verifyLicense(licenseKey, publicKeyPem) {
   if (!publicKeyPem) return { error: "License checking is not configured in this build." };
-  const [body, signature, ...rest] = String(licenseKey ?? "").trim().split(".");
-  if (!body || !signature || rest.length) return { error: "That is not a valid license key." };
-  try {
-    const ok = crypto.verify(null, Buffer.from(body), publicKeyPem, Buffer.from(signature, "base64url"));
-    if (!ok) return { error: "That license key is not valid." };
-    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
-    if (!payload.gymName || !payload.plan || !isDateStr(payload.issuedAt) || !isDateStr(payload.expiresAt)) {
-      return { error: "That license key is incomplete." };
-    }
-    return { payload };
-  } catch {
-    return { error: "That is not a valid license key." };
+  const payload = verifyEnvelope(licenseKey, publicKeyPem);
+  if (!payload) return { error: "That license key is not valid." };
+  if (!payload.gymName || !payload.plan || !isDateStr(payload.issuedAt) || !isDateStr(payload.expiresAt)) {
+    return { error: "That license key is incomplete." };
   }
+  return { payload };
 }
 
 /** The clock may not go backwards between runs: use the later of today and the last date seen. */
