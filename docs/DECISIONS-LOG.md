@@ -113,3 +113,7 @@ Require either a currently valid, machine-bound Ed25519 reset code or fresh Goog
 ## 8 December 2026 · A8 cloud backup client
 
 Use a freshly verified, passphrase-encrypted v2 archive for cloud upload. Send size and SHA-256 with the request and record cloud success only after the service confirms verification. Automatic cloud backup requires explicit Owner opt-in and reuses the protected automatic local passphrase. Keep local and cloud backup status separate. Verify downloaded size and SHA-256 before opening the archive and use the same staged database swap as local recovery. Use the configured loopback origin for development proxies and send no Worker bearer token to production object storage. B3 will implement the matching Worker routes.
+
+## 8 December 2026 · A8 Windows updater trust
+
+Use the generic update provider for stable and beta folders. Normal app quit never installs an update. Require an explicit Owner restart from Settings and a verified Windows signature, pinned SHA-256 certificate fingerprint, and matching installer product version. Reverify before installation. Production automatic updates require a configured, packaged Windows build. Unsigned beta remains a manual installation option. [electron-builder v26 Windows configuration](https://www.electron.build/v26/docs/win/)

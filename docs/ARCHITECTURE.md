@@ -251,7 +251,7 @@ For Owner PIN recovery, request the Google ID token’s `auth_time` claim. The W
 Offline recovery uses the Ed25519 envelope `{v:1, kind:"owner-pin-reset", jti, machineHash, issuedAt, expiresAt}`. The ID is a random UUID v4 and the canonical UTC timestamps must be exactly 24 hours apart. Main checks the machine and current time, then redeems the ID in the same transaction that changes the Owner PIN, clears lockout, and writes the audit entry. A database restore preserves local PIN records and the local redemption history.
 
 ### 7.6 Update flow
-On start and every 24 h (if online and user not mid-action): check `latest.yml` on the chosen channel → download in background → verify signature/hash → prompt "Restart to update" at a quiet moment. Never update during an open registration/payment modal.
+On start and every 24 hours, an eligible packaged Windows app checks `/updates/{stable|beta}/latest.yml` on its configured HTTPS origin and downloads in the background while the app is idle. The downloader checks the manifest’s file hash. The app then requires a valid embedded Authenticode signature, the certificate SHA-256 fingerprint baked into the build, and a Windows product version matching the manifest. It checks these again before installation. Only the Owner can confirm "Restart to update" from Settings. Leaving Settings, opening a conflicting operation, or locking the app cancels installation authorization. Unsigned beta installers can still be distributed manually. Automatic updates require signed installers on both channels.
 
 ---
 

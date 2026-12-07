@@ -12,6 +12,8 @@
 
 - On a disposable Windows profile with a test Google account, enable cloud backup and test the daily health indicator. Restore a verified v2 backup into a second disposable profile and compare member and payment counts and the ledger sum. Also test the wrong passphrase, a dropped connection, and a download from an account without access.
 
+- Before enabling production auto-updates, supply the Windows signing certificate and bake its SHA-256 certificate fingerprint into `SENOVA_UPDATE_SIGNER_SHA256` in the app defaults. On a disposable Windows PC, verify stable and beta feeds with signed test installers, reject an unsigned or mismatched installer, and confirm that a normal app quit never installs an update.
+
 ## GitHub push
 
 On 7 December 2026, both authorized pushes to the verified `NaveenChavan/SENOVA-GYM-SYSTEM` origin exited 128. Run these in an authenticated Git session when ready:

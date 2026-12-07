@@ -9,7 +9,7 @@ const DEFAULTS_FILE = path.join(__dirname, "..", "backend", "config.defaults.jso
 
 test("built-in default is mock with no URL or client id", () => {
   const config = resolveConfig({ env: {}, file: {} });
-  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false } });
+  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" } });
 });
 
 test("precedence is env > file > built-in default", () => {
@@ -55,7 +55,7 @@ test("blank env values fall back to the file", () => {
     cloudMode: "live",
     apiBaseUrl: "https://api.example.com",
     googleClientId: "file-client",
-    features: { cloud: false },
+    features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" },
   });
 });
 
@@ -93,7 +93,7 @@ test("mock does not require a URL and still strips trailing slashes", () => {
 
 test("the committed defaults file loads as mock", () => {
   const config = loadConfig({ env: {} });
-  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false } });
+  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" } });
   assert.ok(fs.existsSync(DEFAULTS_FILE));
 });
 
@@ -113,7 +113,7 @@ test("loadConfig reads a file, tolerates a missing file and rejects malformed JS
       cloudMode: "local",
       apiBaseUrl: "http://127.0.0.1:8787",
       googleClientId: "from-file",
-      features: { cloud: false },
+      features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" },
     });
 
     assert.equal(loadConfig({ env: {}, filePath: path.join(dir, "missing.json") }).cloudMode, "mock");
@@ -145,4 +145,14 @@ test("cloud feature is explicit and mode-specific origins cannot fall through to
   assert.throws(() => resolveConfig({ env: { SENOVA_FEATURES_CLOUD: "yes" } }), /must be true or false/);
   assert.throws(() => resolveConfig({ env: { CLOUD_MODE: "local", SENOVA_API_BASE_URL: "https://remote.invalid" } }), /loopback/);
   assert.throws(() => resolveConfig({ env: { CLOUD_MODE: "live", SENOVA_API_BASE_URL: "http://remote.invalid" } }), /HTTPS/);
+});
+
+
+test("update channel is configurable while the publisher trust anchor is baked in", () => {
+  const updates = resolveConfig({
+    env: { SENOVA_UPDATE_CHANNEL: "beta", SENOVA_UPDATE_SIGNER_SHA256: "a".repeat(64) },
+    file: { SENOVA_UPDATE_SIGNER_SHA256: "B".repeat(64) },
+  }).updates;
+  assert.deepEqual(updates, { channel: "beta", publisherFingerprint: "b".repeat(64) });
+  assert.throws(() => resolveConfig({ env: { SENOVA_UPDATE_CHANNEL: "nightly" } }), /stable or beta/);
 });

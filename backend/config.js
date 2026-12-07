@@ -20,6 +20,7 @@ const BUILTIN_DEFAULTS = Object.freeze({
   SENOVA_API_BASE_URL: "",
   SENOVA_GOOGLE_CLIENT_ID: "",
   SENOVA_FEATURES_CLOUD: "false",
+  SENOVA_UPDATE_CHANNEL: "stable",
 });
 
 const VALID_MODES = Object.freeze(["mock", "local", "live"]);
@@ -55,11 +56,21 @@ function resolveConfig({ env = process.env, file = {} } = {}) {
   const cloudFlag = pick(env, file, "SENOVA_FEATURES_CLOUD");
   if (!["true", "false"].includes(cloudFlag)) throw new Error("SENOVA_FEATURES_CLOUD must be true or false.");
 
+  const updateChannel = pick(env, file, "SENOVA_UPDATE_CHANNEL");
+  if (!["stable", "beta"].includes(updateChannel)) throw new Error("SENOVA_UPDATE_CHANNEL must be stable or beta.");
+  // The trust anchor ships with the app. Environment overrides may select a
+  // channel but cannot replace the trusted installer signer.
+  const publisherFingerprint = String(file.SENOVA_UPDATE_SIGNER_SHA256 ?? "").trim().toLowerCase();
+  if (publisherFingerprint && !/^[a-f0-9]{64}$/.test(publisherFingerprint)) {
+    throw new Error("SENOVA_UPDATE_SIGNER_SHA256 must be the signer certificate’s SHA-256 fingerprint.");
+  }
+
   return Object.freeze({
     cloudMode,
     apiBaseUrl,
     googleClientId: pick(env, file, "SENOVA_GOOGLE_CLIENT_ID"),
     features: Object.freeze({ cloud: cloudFlag === "true" }),
+    updates: Object.freeze({ channel: updateChannel, publisherFingerprint }),
   });
 }
 

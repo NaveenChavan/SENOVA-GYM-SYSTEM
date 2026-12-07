@@ -38,6 +38,7 @@ const { createMockCloud } = require("./backend/cloud/mockCloud.js");
 const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
 const { validateResetCode, consumeResetCode } = require("./backend/cloud/pinRecovery.js");
 const { getMachineHash } = require("./backend/cloud/machine.js");
+const { createUpdateController, updateFeed } = require("./backend/cloud/updater.js");
 const { createCloudBackupService } = require("./backend/cloud/backup.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
 const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
@@ -139,10 +140,14 @@ let cloudBackupService;
 let cloudBackupJob = false;
 let roleRevision = 0;
 let cloudSignInPending = false;
+let appUpdater;
+let lastOperatorActivity = 0;
+let updateSettingsOpen = false;
 const roleSession = createRoleSession({
   getDb: () => db,
   onChange(role) {
     roleRevision += 1;
+    updateSettingsOpen = false;
     memberImportSession = null;
     if (!role) void cameraServer.stopAllSessions().catch(() => {});
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("role-change", role);
@@ -646,6 +651,7 @@ app.whenReady().then(async () => {
   licenseRuntime = initializeLicenseRuntime(config);
   currentLicenseState();
   startLicenseRefresh();
+  startAppUpdater(config);
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -1414,6 +1420,7 @@ ipcMain.on("session-activity", () => {
   const denied = guardWrite("session.activity");
   if (denied) return;
   roleSession.touch();
+  lastOperatorActivity = Date.now();
 });
 
 function canRecoverOwner(event, revision, source) {
@@ -1522,6 +1529,63 @@ ipcMain.handle("refresh-cloud-license", async (event) => {
     const changed = await licenseRuntime.refresh({ actorRole: "owner", authorized: (source) => canChangeLicense(event, revision, source) });
     if (!changed) return { success: false, error: "The license changed during refresh. Try again." };
     return { success: true, data: currentLicenseState(true) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+function updaterIdle() {
+  return db?.open && !restoringDatabase && !erasingMember && !cloudBackupJob && !kioskWindow && !cloudSignInPending;
+}
+
+function startAppUpdater(config) {
+  if (!updateFeed(config, { packaged: app.isPackaged, platform: process.platform })) return;
+  try {
+    const { autoUpdater } = require("electron-updater");
+    appUpdater = createUpdateController({ config, updater: autoUpdater, onChange() {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("app-update-change");
+    } });
+    const check = () => {
+      if (updaterIdle() && Date.now() - lastOperatorActivity > 60_000) void appUpdater.check({ dueOnly: true });
+    };
+    check();
+    setInterval(check, 15 * 60_000).unref();
+  } catch {
+    logger.warn("[Update] Automatic update configuration is unavailable.");
+  }
+}
+
+ipcMain.on("set-update-settings-open", (event, open) => {
+  const denied = guardWrite("app.update");
+  if (denied || !isWindowMainFrame(mainWindow, event)) return;
+  updateSettingsOpen = open === true;
+});
+
+ipcMain.handle("get-app-update-status", (event) => {
+  if (!isWindowMainFrame(mainWindow, event) || roleSession.getRole() !== "owner") return null;
+  return appUpdater?.status() ?? null;
+});
+
+ipcMain.handle("check-app-update", async (event) => {
+  const denied = guardWrite("app.update");
+  if (denied) return { success: false, error: denied.error };
+  if (!appUpdater || !updaterIdle() || !sameBackupOwner(event, roleRevision, db)) {
+    return { success: false, error: "Update checking is unavailable right now." };
+  }
+  await appUpdater.check();
+  return { success: true };
+});
+
+ipcMain.handle("install-app-update", async (event) => {
+  const denied = guardWrite("app.update");
+  if (denied) return { success: false, error: denied.error };
+  const source = db;
+  const revision = roleRevision;
+  const authorized = () => updateSettingsOpen && sameBackupOwner(event, revision, source) && updaterIdle();
+  try {
+    if (!appUpdater) throw new Error("There is no verified update ready to install.");
+    await appUpdater.install(authorized);
+    return { success: true };
   } catch (error) {
     return { success: false, error: error.message };
   }

@@ -95,6 +95,7 @@ const SEND_CHANNELS = new Set([
   "get-report-trainer-load",
   "renderer-error",
   "session-activity",
+  "set-update-settings-open",
 ]);
 
 const RECEIVE_CHANNELS = new Set([
@@ -133,6 +134,7 @@ const RECEIVE_CHANNELS = new Set([
   "camera-session-expired",
   "role-change",
   "license-change",
+  "app-update-change",
 ]);
 
 const INVOKE_CHANNELS = new Set([
@@ -152,6 +154,9 @@ const INVOKE_CHANNELS = new Set([
   "activate-license",
   "sign-in-cloud-license",
   "refresh-cloud-license",
+  "get-app-update-status",
+  "check-app-update",
+  "install-app-update",
   "get-log-path",
   "correct-collected",
   "correct-pending",

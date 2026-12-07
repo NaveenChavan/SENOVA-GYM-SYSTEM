@@ -20,6 +20,7 @@
   "dependencies": {
     "@vladmandic/face-api": "1.7.15",
     "better-sqlite3-multiple-ciphers": "12.11.1",
+    "electron-updater": "6.8.11",
     "exceljs": "4.4.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.7",

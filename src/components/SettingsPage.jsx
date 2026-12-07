@@ -3,6 +3,7 @@ import useGymStore from "../store/gymStore";
 import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
 import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
+import UpdateSettings from "./UpdateSettings";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { phoneCaptureAllowed, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
@@ -848,6 +849,8 @@ const SettingsPage = () => {
           </section>
         )}
       </div>
+
+      <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || staffPinBusy || isRelinking)} />
 
       {passphraseMode && (
         <PassphraseModal

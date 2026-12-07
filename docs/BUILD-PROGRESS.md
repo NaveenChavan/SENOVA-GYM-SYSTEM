@@ -71,6 +71,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A8 | T4, offline and Google Owner PIN recovery | `a77a4bd` | Lint clean. Tests 330 passed, 0 failed. Build 7.30 s. IPC guard check 74 handlers, 48 guarded. Tested expiry, wrong machine, replay, atomic rollback, fresh linked-account authentication, and preserving redemption on restore. | A8-T5, encrypted cloud backup and restore. Real Google and B2 code issuance remain pending. |
 
-| A8 | T5, verified encrypted cloud backup and restore | `A8-T5: upload and restore verified encrypted cloud backups` | Lint clean. Tests 333 passed, 0 failed. Build 11.53 s. IPC guard check 77 handlers, 51 guarded. Tested ciphertext-only upload, URL and token boundaries, tampered-byte rejection, and restore into a second encrypted fixture. | A8-T6, signed updater wiring. Local Worker cloud round trip remains scheduled for C1. |
+| A8 | T5, verified encrypted cloud backup and restore | `5f536b4` | Lint clean. Tests 333 passed, 0 failed. Build 11.53 s. IPC guard check 77 handlers, 51 guarded. Tested ciphertext-only upload, URL and token boundaries, tampered-byte rejection, and restore into a second encrypted fixture. | A8-T6, signed updater wiring. Local Worker cloud round trip remains scheduled for C1. |
+
+| A8 | T6, signed Windows updater wiring | `A8-T6: require a verified Windows installer before updating` | Lint clean. Tests 337 passed, 0 failed. Build 11.16 s. IPC guard check 81 handlers, 54 guarded. Tested signature requirements, owner-initiated install state, and stable/beta feeds with fixtures. | A8-T7, opt-in crash telemetry. Windows Authenticode and signed installer drill remain manual. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
