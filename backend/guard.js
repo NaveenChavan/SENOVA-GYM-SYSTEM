@@ -14,7 +14,7 @@ const LOCKED_MESSAGE = "Unlock SENOVA Gym to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
 const OWNER_ACTIONS = new Set(["member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
-  "settings.save", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "license.activate",
+  "settings.save", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "backup.cloudUpload", "license.activate",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
   "license.activate", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export", "attendance.kioskEnter"]);

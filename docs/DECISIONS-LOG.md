@@ -109,3 +109,7 @@ Keep cloud activation off by default and disable mock transport in packaged buil
 ## 8 December 2026 · A8 Owner PIN recovery
 
 Require either a currently valid, machine-bound Ed25519 reset code or fresh Google authentication for the previously linked account. Record offline code redemption with the PIN update and preserve redemption history on restore. The Google flow requests the signed authentication time, uses the Worker-verified claim, and discards the temporary session. B1 must provide the verified `account.authTime` claim, and B2 must issue offline codes. A pilot requires the offline reset drill and a configured public key. [Google OpenID Connect reference](https://developers.google.com/identity/openid-connect/reference)
+
+## 8 December 2026 · A8 cloud backup client
+
+Use a freshly verified, passphrase-encrypted v2 archive for cloud upload. Send size and SHA-256 with the request and record cloud success only after the service confirms verification. Automatic cloud backup requires explicit Owner opt-in and reuses the protected automatic local passphrase. Keep local and cloud backup status separate. Verify downloaded size and SHA-256 before opening the archive and use the same staged database swap as local recovery. Use the configured loopback origin for development proxies and send no Worker bearer token to production object storage. B3 will implement the matching Worker routes.

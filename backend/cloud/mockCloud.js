@@ -1,4 +1,5 @@
-const { generateKeyPairSync, randomBytes } = require("node:crypto");
+const { createHash, generateKeyPairSync, randomBytes, randomUUID } = require("node:crypto");
+const fs = require("node:fs/promises");
 const { signEnvelope } = require("../signedEnvelope.js");
 const { DAY_MS, LEASE_DAYS } = require("./lease.js");
 const { CloudError } = require("./client.js");
@@ -9,6 +10,7 @@ function createMockCloud({ now = () => Date.now(), keyPair = generateKeyPairSync
   const identity = { idToken: randomBytes(32).toString("base64url"), nonce: randomBytes(32).toString("base64url") };
   const sessions = new Map();
   const machines = new Set();
+  const archives = new Map();
   let license;
 
   function fail(code, message, status) { throw new CloudError(message, { code, status }); }
@@ -56,6 +58,50 @@ function createMockCloud({ now = () => Date.now(), keyPair = generateKeyPairSync
       return { license: license ? { ...license, expiresAt: new Date(license.expiresAt).toISOString() } : null, machineCount: machines.size };
     },
     async deactivate(token, { machineHash }) { authorize(token); checkMachine(machineHash); machines.delete(machineHash); return {}; },
+    async backupUploadUrl(token, info) {
+      authorize(token);
+      if (license?.status !== "active" || license.expiresAt < now()) fail("LICENSE_REQUIRED", "Cloud backup needs an active license.", 403);
+      if (archives.size >= 8 || !Number.isSafeInteger(info.size) || info.size < 1 || info.size > 8_000_000) {
+        fail("BACKUP_LIMIT", "The local mock backup limit was reached.", 409);
+      }
+      const objectKey = randomUUID();
+      archives.set(objectKey, info);
+      return { objectKey, method: "PUT" };
+    },
+    async putBackup(token, { objectKey }, file) {
+      authorize(token);
+      const archive = archives.get(objectKey);
+      if (!archive || archive.createdAt) fail("BACKUP_NOT_FOUND", "This backup upload is unavailable.", 404);
+      const bytes = await fs.readFile(file);
+      if (bytes.length !== archive.size || createHash("sha256").update(bytes).digest("hex") !== archive.sha256) {
+        fail("BACKUP_MISMATCH", "The archive verification failed.", 409);
+      }
+      archive.bytes = bytes;
+    },
+    async backupComplete(token, { objectKey }) {
+      authorize(token);
+      const archive = archives.get(objectKey);
+      if (!archive?.bytes) fail("BACKUP_NOT_FOUND", "No verified upload was found.", 404);
+      archive.createdAt ??= new Date(now()).toISOString();
+    },
+    async backupList(token) {
+      authorize(token);
+      const backups = [...archives.entries()].filter(([, archive]) => archive.createdAt)
+        .map(([id, { size, createdAt }]) => ({ id, sizeBytes: size, createdAt })).reverse();
+      return { backups };
+    },
+    async backupDownloadUrl(token, { id }) {
+      authorize(token);
+      const archive = archives.get(id);
+      if (!archive?.createdAt) fail("BACKUP_NOT_FOUND", "The selected backup is unavailable.", 404);
+      return { id, method: "GET", size: archive.size, sha256: archive.sha256 };
+    },
+    async getBackup(token, { id }) {
+      authorize(token);
+      const archive = archives.get(id);
+      if (!archive?.createdAt) fail("BACKUP_NOT_FOUND", "The selected backup is unavailable.", 404);
+      return new Response(archive.bytes);
+    },
   };
 
   return {

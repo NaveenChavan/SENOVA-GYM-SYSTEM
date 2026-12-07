@@ -38,6 +38,7 @@ const { createMockCloud } = require("./backend/cloud/mockCloud.js");
 const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
 const { validateResetCode, consumeResetCode } = require("./backend/cloud/pinRecovery.js");
 const { getMachineHash } = require("./backend/cloud/machine.js");
+const { createCloudBackupService } = require("./backend/cloud/backup.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
 const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
 const { summarizeAttendanceHours } = require("./shared/attendanceHours.js");
@@ -134,6 +135,8 @@ let erasingMember = false;
 let memberImportSession = null;
 let latestImportUndo = null;
 let licenseRuntime;
+let cloudBackupService;
+let cloudBackupJob = false;
 let roleRevision = 0;
 let cloudSignInPending = false;
 const roleSession = createRoleSession({
@@ -1257,6 +1260,8 @@ const PROTECTED_SETTING_KEYS = new Set([
   "autoBackupLast",
   "autoBackupError",
   "backupHealth",
+  "cloudBackupHealth",
+  "cloudBackupEnabled",
 ]);
 ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
@@ -1327,6 +1332,8 @@ function broadcastSettings(targetEvent = null) {
   if (roleSession.getRole() === "owner") {
     config.ownerDailySummary = readOwnerSummaryConfig(db);
     config.backupHealth = readBackupHealth(db);
+    config.cloudBackupHealth = readBackupHealth(db, "cloudBackupHealth");
+    config.cloudBackupEnabled = isAutoCloudBackupEnabled(db);
   }
   const payload = { success: true, data: config };
   if (targetEvent) targetEvent.reply("get-settings-response", payload);
@@ -1344,6 +1351,7 @@ function initializeLicenseRuntime(config) {
   const cloudEnabled = Boolean(config?.features.cloud && (!app.isPackaged || config.cloudMode !== "mock"));
   const mock = cloudEnabled && config.cloudMode === "mock" ? createMockCloud() : null;
   const client = cloudEnabled ? mock?.client ?? createHttpCloudClient({ mode: config.cloudMode, baseUrl: config.apiBaseUrl }) : null;
+  if (client) cloudBackupService = createCloudBackupService({ client, workDir: getBackupWorkDir() });
   return createLicenseRuntime({
     getDb: () => db, dir, getMachineHash, offlinePublicKey: LICENSE_PUBLIC_KEY_PEM,
     cloudPublicKey: mock?.publicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
@@ -1738,8 +1746,12 @@ let autoBackupTimer = null;
 
 function startAutoBackupScheduler() {
   if (autoBackupTimer) return;
-  runAutoBackupIfDue();
-  autoBackupTimer = setInterval(runAutoBackupIfDue, AUTO_BACKUP_CHECK_MS);
+  const run = () => {
+    runAutoBackupIfDue();
+    void runAutoCloudBackup().catch(() => logger.warn("[Backup] Automatic cloud backup could not be completed."));
+  };
+  run();
+  autoBackupTimer = setInterval(run, AUTO_BACKUP_CHECK_MS);
 }
 
 function stopAutoBackupScheduler() {
@@ -1838,6 +1850,122 @@ ipcMain.handle("create-backup", async (_event, payload) => {
   }
 });
 
+function isAutoCloudBackupEnabled(source) {
+  return source.prepare("SELECT value FROM app_state WHERE key = 'cloudBackupEnabled'").pluck().get() === "true";
+}
+
+function sameBackupOwner(event, revision, source) {
+  return isWindowMainFrame(mainWindow, event) && roleSession.getRole() === "owner"
+    && roleRevision === revision && source === db && db?.open && !erasingMember;
+}
+
+function requireCloudBackup(access, upload = false) {
+  if (!cloudBackupService) throw new Error("Cloud backup is off in this build.");
+  const selected = licenseRuntime.backupAccess({ upload });
+  if (access && (access.token !== selected.token || access.accountId !== selected.accountId)) {
+    throw new Error("The cloud account changed. Try again from Settings.");
+  }
+  return selected;
+}
+
+function cloudBackupAuthorization(access, authorized, upload = false) {
+  return () => {
+    if (!authorized()) return false;
+    try { return Boolean(requireCloudBackup(access, upload)); } catch { return false; }
+  };
+}
+
+async function runCloudBackup({ source, databaseKey, passphrase, authorized, kind }) {
+  if (cloudBackupJob) throw new Error("A cloud backup is already running.");
+  cloudBackupJob = true;
+  try {
+    const access = requireCloudBackup(null, true);
+    await cloudBackupService.upload({ db: source, databaseKey, passphrase, token: access.token,
+      authorized: cloudBackupAuthorization(access, authorized, true) });
+    if (source === db && source.open && !restoringDatabase) {
+      recordBackupHealth(source, { cloud: true, kind, verified: true });
+      broadcastSettings();
+    }
+  } catch (error) {
+    if (source === db && source.open && !restoringDatabase && authorized()) {
+      recordBackupHealth(source, { cloud: true, kind, verified: false, verificationFailed: error.code === backup.VERIFICATION_FAILED });
+      broadcastSettings();
+    }
+    throw error;
+  } finally {
+    cloudBackupJob = false;
+  }
+}
+
+async function runAutoCloudBackup() {
+  const source = db;
+  if (!cloudBackupService || !source?.open || restoringDatabase || erasingMember
+    || cloudBackupJob || !isAutoCloudBackupEnabled(source)) return;
+  const status = readBackupHealth(source, "cloudBackupHealth");
+  if (status?.result === "verified" && localDateStr(new Date(status.verifiedAt)) === localDateStr()) return;
+  const passphrase = readAutoBackupPassphrase();
+  if (!passphrase) {
+    recordBackupHealth(source, { cloud: true, kind: "automatic", verified: false });
+    broadcastSettings();
+    return;
+  }
+  await runCloudBackup({ source, databaseKey, passphrase, kind: "automatic",
+    authorized: () => source === db && source.open && !restoringDatabase && !erasingMember && isAutoCloudBackupEnabled(source) });
+}
+
+ipcMain.handle("list-cloud-backups", async (event) => {
+  const denied = guardWrite("backup.restore");
+  if (denied) return { success: false, error: denied.error };
+  const source = db;
+  const revision = roleRevision;
+  try {
+    if (!sameBackupOwner(event, revision, source) || restoringDatabase) throw new Error("Open cloud backups from Settings as Owner.");
+    const access = requireCloudBackup();
+    const authorized = cloudBackupAuthorization(access, () => sameBackupOwner(event, revision, source) && !restoringDatabase);
+    return { success: true, data: await cloudBackupService.list({ token: access.token, authorized }) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("upload-cloud-backup", async (event, passphrase) => {
+  const denied = guardWrite("backup.cloudUpload");
+  if (denied) return { success: false, error: denied.error };
+  const source = db;
+  const revision = roleRevision;
+  const authorized = () => sameBackupOwner(event, revision, source) && !restoringDatabase;
+  try {
+    if (!authorized()) throw new Error("Open cloud backups from Settings as Owner.");
+    backup.checkPassphrase(passphrase);
+    await runCloudBackup({ source, databaseKey, passphrase, authorized, kind: "manual" });
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("configure-cloud-backup", (event, enabled) => {
+  const denied = guardWrite("backup.configure");
+  if (denied) return { success: false, error: denied.error };
+  try {
+    if (typeof enabled !== "boolean" || !sameBackupOwner(event, roleRevision, db) || restoringDatabase) {
+      throw new Error("Open cloud backups from Settings as Owner.");
+    }
+    if (enabled) {
+      requireCloudBackup(null, true);
+      if (!readSettingsObject().autoBackupEnabled || !readAutoBackupPassphrase()) {
+        throw new Error("Turn on automatic local backup with a protected passphrase first.");
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO app_state VALUES ('cloudBackupEnabled', ?)").run(String(enabled));
+    broadcastSettings();
+    if (enabled) void runAutoCloudBackup().catch(() => logger.warn("[Backup] Automatic cloud backup could not be completed."));
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
 async function chooseBackupFile(title) {
   const picked = await dialog.showOpenDialog(mainWindow, {
     title, properties: ["openFile"],
@@ -1875,13 +2003,17 @@ async function stopWhatsAppForRestore() {
 }
 
 // An expired license must still allow the Owner to recover data.
-ipcMain.handle("restore-backup", async (_event, payload) => {
+ipcMain.handle("restore-backup", async (event, payload) => {
   const denied = guardWrite("backup.restore");
   if (denied) return { success: false, error: denied.error };
   if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+  const source = db;
+  const revision = roleRevision;
+  if (!sameBackupOwner(event, revision, source)) return { success: false, error: "Open recovery from Settings as Owner." };
   restoringDatabase = true;
   const dbPath = path.join(app.getPath("userData"), "gym.db");
   let restoredPath;
+  let downloaded;
   let paused = false;
   let swapped = false;
   try {
@@ -1891,6 +2023,12 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
         return { success: false, error: "This import is no longer available to undo." };
       }
       restoredPath = stageImportUndo(db, undo, app.getPath("userData"));
+    } else if (payload?.cloudBackupId !== undefined) {
+      backup.checkPassphrase(payload.passphrase);
+      const access = requireCloudBackup();
+      const authorized = cloudBackupAuthorization(access, () => sameBackupOwner(event, revision, source));
+      downloaded = await cloudBackupService.download({ id: payload.cloudBackupId, token: access.token, authorized });
+      restoredPath = backup.prepareRestore(downloaded.file, payload.passphrase, databaseKey, app.getPath("userData"), { requireV2: true });
     } else {
       const file = await chooseBackupFile("Choose a SENOVA backup file");
       if (!file) return { success: false, canceled: true };
@@ -1907,6 +2045,7 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     });
     const afterPause = guardWrite("backup.restore");
     if (afterPause) return { success: false, error: afterPause.error };
+    if (!sameBackupOwner(event, revision, source)) return { success: false, error: "Unlock again as Owner and restart recovery." };
     if (undo) assertImportUndo(db, undo);
     finalizeRestoreCandidate({ liveDb: db, restoredPath, databaseKey, actorRole: roleSession.getRole() });
     snapshotBeforeMigration(db, getDbBackupDir(), "pre-restore");
@@ -1931,6 +2070,7 @@ ipcMain.handle("restore-backup", async (_event, payload) => {
     }
     return { success: false, error: err?.message || "Restore failed." };
   } finally {
+    try { downloaded?.cleanup(); } catch { logger.warn("[Restore] Could not remove the downloaded encrypted backup."); }
     if (restoredPath && !swapped) {
       try { fs.rmSync(restoredPath, { force: true }); } catch (err) { logger.warn("[Restore] Could not remove the staged database:", err.message); }
     }
@@ -1951,6 +2091,7 @@ ipcMain.handle("configure-auto-backup", async (_event, payload) => {
   try {
     if (!payload?.enabled) {
       setSetting("autoBackupEnabled", false);
+      db.prepare("DELETE FROM app_state WHERE key = 'cloudBackupEnabled'").run();
       fs.rmSync(getAutoBackupPassFile(), { force: true });
       broadcastSettings();
       return { success: true };

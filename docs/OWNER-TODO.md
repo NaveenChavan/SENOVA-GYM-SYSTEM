@@ -10,6 +10,8 @@
 
 - On a Windows test PC, open the attendance kiosk, check the camera and the green, amber, and red results, and confirm closing it or using keyboard shortcuts cannot reveal an unlocked staff screen.
 
+- On a disposable Windows profile with a test Google account, enable cloud backup and test the daily health indicator. Restore a verified v2 backup into a second disposable profile and compare member and payment counts and the ledger sum. Also test the wrong passphrase, a dropped connection, and a download from an account without access.
+
 ## GitHub push
 
 On 7 December 2026, both authorized pushes to the verified `NaveenChavan/SENOVA-GYM-SYSTEM` origin exited 128. Run these in an authenticated Git session when ready:

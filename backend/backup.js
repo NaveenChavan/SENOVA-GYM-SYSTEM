@@ -162,7 +162,7 @@ function createBackupFile(db, destFile, passphrase, workDir, currentKey, {
  * workDir, so the later rename is atomic) re-keyed with `machineKey`.
  * Throws a plain-language error for a wrong passphrase or a foreign file.
  */
-function prepareRestore(srcFile, passphrase, machineKey, workDir) {
+function prepareRestore(srcFile, passphrase, machineKey, workDir, { requireV2 = false } = {}) {
   fs.mkdirSync(workDir, { recursive: true });
   const temp = path.join(workDir, `gym.db.restore-${randomUUID()}`);
   fs.copyFileSync(srcFile, temp, fs.constants.COPYFILE_EXCL);
@@ -171,6 +171,7 @@ function prepareRestore(srcFile, passphrase, machineKey, workDir) {
     db = new Database(temp, { fileMustExist: true });
     db.key(passphraseKey(passphrase));
     const meta = inspectBackupDatabase(db);
+    if (requireV2 && meta.formatVersion !== 2) throw verificationError("Cloud recovery requires a verified v2 backup.");
     if (meta.formatVersion === 2) db.exec("DROP TABLE backup_meta");
     db.rekey(machineKey);
     db.close();

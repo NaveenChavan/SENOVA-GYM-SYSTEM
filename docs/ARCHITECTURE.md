@@ -268,15 +268,16 @@ On start and every 24 h (if online and user not mid-action): check `latest.yml` 
 | `GET  /v1/license/status` | session | Plan, expiry, machines |
 | `POST /v1/license/deactivate` | session | Free a machine slot |
 | `POST /v1/backups/upload-url` | session + active license | `{size, sha256, appVersion, schemaVersion}` → `{objectKey, url, method, headers, expiresAt}` |
-| `POST /v1/backups/complete` | session | Verify object (size/hash) and index it |
-| `GET  /v1/backups` | session | List this account's backups |
-| `POST /v1/backups/download-url` | session | Short-lived GET URL |
+| `POST /v1/backups/complete` | session | Verify object (size/hash) and index it using `{objectKey}` |
+| `GET  /v1/backups` | session | List this account's backups as `{backups:[{id,sizeBytes,createdAt}]}` |
+| `POST /v1/backups/download-url` | session | `{id}` → short-lived `{url,method,headers,size,sha256}` |
 | `DELETE /v1/backups/{id}` | session (owner) | Delete one |
 | `POST /v1/telemetry/crash` | anonymous install id | Opt-in crash report (rate-limited) |
 | `GET  /updates/{channel}/latest.yml` (+ files) | none | Served from R2 releases bucket |
 | `POST /admin/licenses`, `PATCH /admin/licenses/{id}`, `GET /admin/accounts` | Access / admin token | Issue/extend/revoke |
 | `POST /webhooks/razorpay` | HMAC signature | Payment → extend license (Stage D+) |
 | `PUT  /v1/backups/dev-upload/{key}` | session, **dev only** | Proxy upload to local R2 when presigned URLs cannot work locally |
+| `GET  /v1/backups/dev-download/{id}` | session, **dev only** | Retrieve the account’s indexed object from local R2 |
 
 ### 8.2 D1 schema (cloud)
 ```sql
@@ -295,7 +296,7 @@ audit(id TEXT PK, at TEXT, actor TEXT, action TEXT, detail TEXT)
 ### 8.4 Backups in R2
 - Object key: `backups/{accountId}/{yyyy}/{mm}/{yyyymmdd-HHmmss}-{sha256prefix}.senovabackup`.
 - **Production:** Worker signs an S3-compatible presigned **PUT** (expires in 15 min) with `aws4fetch` and R2 API credentials stored as Worker secrets. Max object 500 MB; per-account quota 2 GB (config).
-- **Local dev:** presigned URLs do not work against Miniflare, so `UPLOAD_MODE=proxy` streams through `PUT /v1/backups/dev-upload/{key}` into the R2 binding. The app code path is identical except the URL.
+- **Local dev:** presigned URLs do not work against Miniflare, so `UPLOAD_MODE=proxy` streams through `PUT /v1/backups/dev-upload/{key}` into the R2 binding. The app accepts and sends its Worker session only to the configured loopback origin for proxy transfers. The production R2 transfer carries only the presigned URL and allowed object headers. Cloud recovery verifies size, SHA-256, v2 metadata, and SQLCipher integrity before a local swap.
 - Integrity: client sends `sha256`; `/complete` compares size and hash (R2 `head`/checksum) before indexing.
 - Retention (Cron Worker, daily): keep **7 daily, 4 weekly, 6 monthly** per account; delete the rest and mark `deletedAt`.
 

@@ -1,3 +1,5 @@
+const { createReadStream } = require("node:fs");
+const { finished } = require("node:stream/promises");
 const { randomUUID } = require("node:crypto");
 
 function normalizeApiOrigin(mode, value) {
@@ -69,6 +71,44 @@ function createHttpCloudClient({
   }
 
   const post = (path, token, json) => request(path, { method: "POST", token, json, idempotencyKey: randomUUID() });
+  async function transfer(token, target, method, file, size) {
+    let url;
+    try { url = new URL(target.url, origin); } catch { /* validated below */ }
+    if (!url || target.method !== method || url.username || url.password || url.hash) throw new CloudError("The cloud returned an invalid backup transfer URL.");
+    const localPath = method === "PUT" ? "/v1/backups/dev-upload/" : "/v1/backups/dev-download/";
+    if (mode === "local" && (url.origin !== origin || !url.pathname.startsWith(localPath))) {
+      throw new CloudError("The backup transfer must use the configured local origin.");
+    }
+    if (mode === "live" && url.protocol !== "https:") throw new CloudError("Cloud backup transfers require HTTPS.");
+    const headers = new Headers(target.headers);
+    for (const name of headers.keys()) {
+      if (!["content-type", "content-length", "x-amz-checksum-sha256", "x-amz-meta-sha256"].includes(name)) {
+        throw new CloudError("The cloud returned unexpected backup transfer headers.");
+      }
+    }
+    if (mode === "local") headers.set("Authorization", `Bearer ${token}`);
+    if (file) headers.set("Content-Length", String(size));
+    const body = file && createReadStream(file);
+    const closed = body && finished(body).catch(() => {});
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        method, headers, ...(body ? { body, duplex: "half" } : {}), redirect: "error",
+        signal: AbortSignal.timeout(5 * 60_000),
+      });
+    } catch {
+      throw new CloudError("The cloud backup transfer did not finish.");
+    } finally {
+      body?.destroy();
+      if (closed) await closed;
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new CloudError("The cloud backup transfer was refused.", { status: response.status });
+    }
+    return response;
+  }
+
   return {
     google: (body) => post("/v1/auth/google", null, body),
     logout: (token) => post("/v1/auth/logout", token, {}),
@@ -76,6 +116,15 @@ function createHttpCloudClient({
     refresh: (token, body) => post("/v1/license/refresh", token, body),
     status: (token) => request("/v1/license/status", { token }),
     deactivate: (token, body) => post("/v1/license/deactivate", token, body),
+    backupUploadUrl: (token, body) => post("/v1/backups/upload-url", token, body),
+    backupComplete: (token, body) => post("/v1/backups/complete", token, body),
+    backupList: (token) => request("/v1/backups", { token }),
+    backupDownloadUrl: (token, body) => post("/v1/backups/download-url", token, body),
+    async putBackup(token, target, file, size) {
+      const response = await transfer(token, target, "PUT", file, size);
+      await response.body?.cancel().catch(() => {});
+    },
+    getBackup: (token, target) => transfer(token, target, "GET"),
   };
 }
 

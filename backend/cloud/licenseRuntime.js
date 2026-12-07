@@ -187,7 +187,19 @@ function createLicenseRuntime({
     };
   }
 
-  return { status, activateOffline, signIn, refresh, machine, readClock, googleRecoveryAvailable, verifyGoogleRecovery };
+  function backupAccess({ upload = false } = {}) {
+    if (!client) throw new Error("Cloud backup is off in this build.");
+    const account = readCloudAccount(getDb());
+    const token = account && sessions.read();
+    if (!token) throw new Error("Sign in with Google under License first.");
+    if (upload) {
+      const state = computeLeaseState({ now: readClock(), lease: cachedLease(account) });
+      if (state.mode !== "active" || !state.features?.cloudBackup) throw new Error("Your current license does not include cloud backup uploads.");
+    }
+    return { token, accountId: account.accountId };
+  }
+
+  return { status, activateOffline, signIn, refresh, machine, readClock, googleRecoveryAvailable, verifyGoogleRecovery, backupAccess };
 }
 
 module.exports = { createLicenseRuntime, createLicenseClock, readCloudAccount };

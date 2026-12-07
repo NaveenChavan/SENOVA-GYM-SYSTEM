@@ -56,12 +56,18 @@ const SettingsPage = () => {
   const [passphraseMode, setPassphraseMode] = useState(null);
   const [backupBusy, setBackupBusy] = useState(false);
   const [backupTestResult, setBackupTestResult] = useState(null);
+  const [cloudBackups, setCloudBackups] = useState(null);
+  const [restoreCloudId, setRestoreCloudId] = useState(null);
   const backupHealth = describeBackupHealth(settings?.backupHealth);
+  const cloudHealth = licenseState?.cloudEnabled && (settings?.cloudBackupEnabled || settings?.cloudBackupHealth)
+    ? describeBackupHealth(settings.cloudBackupHealth, Date.now(), "cloud") : null;
+  const tone = [backupHealth, cloudHealth].some((entry) => entry?.tone === "red") ? "red"
+    : [backupHealth, cloudHealth].some((entry) => entry?.tone === "amber") ? "amber" : "green";
   const healthColor = {
     green: "border-emerald-200 bg-emerald-50 text-emerald-800",
     amber: "border-amber-200 bg-amber-50 text-amber-800",
     red: "border-rose-200 bg-rose-50 text-rose-800",
-  }[backupHealth.tone];
+  }[tone];
 
   useEffect(() => {
     if (!windowElectron) return;
@@ -150,7 +156,7 @@ const SettingsPage = () => {
       if (result?.success) showToast(successMessage(result), "success");
       else if (!result?.canceled) showToast(result?.error || "That did not work.", "error");
       if (result?.success || result?.canceled) setPassphraseMode(null);
-      if (result?.success) refreshAll();
+      refreshAll();
     } catch (err) {
       showToast(err?.message || "That did not work.", "error");
     } finally {
@@ -164,6 +170,13 @@ const SettingsPage = () => {
       runBackupAction("create-backup", { passphrase }, (r) => `Backup saved: ${r.filePath}`);
     } else if (passphraseMode === "restore") {
       runBackupAction("restore-backup", { passphrase }, () => "Backup restored. The app is restarting…");
+    } else if (passphraseMode === "cloud-restore") {
+      runBackupAction("restore-backup", { passphrase, cloudBackupId: restoreCloudId }, () => "Backup restored. The app is restarting…");
+    } else if (passphraseMode === "cloud-upload") {
+      runBackupAction("upload-cloud-backup", passphrase, () => {
+        setCloudBackups(null);
+        return "Encrypted cloud backup verified.";
+      });
     } else if (passphraseMode === "auto") {
       runBackupAction("configure-auto-backup", { enabled: true, passphrase }, () => "Automatic daily backup is on.");
     } else if (passphraseMode === "test") {
@@ -174,12 +187,28 @@ const SettingsPage = () => {
     }
   };
 
-  const startRestore = async () => {
+  const startRestore = async (cloudId = null) => {
     const confirmed = await showConfirm(
       "Restoring replaces ALL current data (members, payments, attendance, settings) with the backup. The current database is kept as a .bak file next to it. The app restarts afterwards. Continue?",
     );
-    if (confirmed) setPassphraseMode("restore");
+    if (confirmed) {
+      setRestoreCloudId(cloudId);
+      setPassphraseMode(cloudId ? "cloud-restore" : "restore");
+    }
   };
+
+  async function loadCloudBackups() {
+    setBackupBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("list-cloud-backups");
+      if (!result?.success) throw new Error(result?.error || "Could not list cloud backups.");
+      setCloudBackups(result.data);
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
 
   const turnOffAutoBackup = () =>
     runBackupAction("configure-auto-backup", { enabled: false }, () => "Automatic backup is off.");
@@ -734,6 +763,10 @@ const SettingsPage = () => {
           {settings?.backupHealth?.verifiedAt && <p className="text-sm">
             Last verified {new Date(settings.backupHealth.verifiedAt).toLocaleString()}
           </p>}
+          {cloudHealth && <p className="text-sm">
+            {cloudHealth.text}
+            {settings.cloudBackupHealth?.verifiedAt && ` Last verified ${new Date(settings.cloudBackupHealth.verifiedAt).toLocaleString()}.`}
+          </p>}
           <p className="text-xs">Keep a copy on a USB drive each week and test recovery monthly.</p>
           <button type="button" disabled={backupBusy} onClick={() => { setBackupTestResult(null); setPassphraseMode("test"); }}
             className="rounded-lg border border-current px-3 py-2 text-sm font-semibold">Test backup recovery</button>
@@ -751,7 +784,7 @@ const SettingsPage = () => {
             Create Backup Now
           </button>
           <button
-            onClick={startRestore}
+            onClick={() => startRestore()}
             disabled={backupBusy}
             className="bg-rose-50 hover:bg-rose-100 disabled:bg-slate-100 text-rose-600 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl transition-all"
           >
@@ -789,20 +822,48 @@ const SettingsPage = () => {
             <p className="text-[11px] font-bold text-rose-600">Last automatic backup failed: {settings.autoBackupError}</p>
           )}
         </div>
+        {licenseState?.cloudEnabled && (
+          <section className="border-t border-slate-100 pt-4 space-y-3">
+            <h5 className="text-xs font-black text-slate-700">Encrypted cloud backups</h5>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setPassphraseMode("cloud-upload")} disabled={backupBusy || !licenseState.features?.cloudBackup} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">Back up to cloud now</button>
+              <button type="button" onClick={loadCloudBackups} disabled={backupBusy || !licenseState.email} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">List cloud backups</button>
+              <button type="button" disabled={backupBusy || (!settings?.cloudBackupEnabled && (!settings?.autoBackupEnabled || !licenseState.features?.cloudBackup))}
+                onClick={() => runBackupAction("configure-cloud-backup", !settings?.cloudBackupEnabled, () =>
+                  settings?.cloudBackupEnabled ? "Automatic cloud backup is off." : "Automatic cloud backup is on.")}
+                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60"
+              >{settings?.cloudBackupEnabled ? "Turn off automatic cloud backup" : "Turn on automatic cloud backup"}</button>
+            </div>
+            {cloudBackups?.length === 0 && <p className="text-xs text-slate-600">No cloud backups found.</p>}
+            {cloudBackups?.length > 0 && (
+              <ul className="space-y-2">
+                {cloudBackups.map(({ id, createdAt, sizeBytes }) => (
+                  <li key={id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                    <span>{new Date(createdAt).toLocaleString()} · {(sizeBytes / 1_000_000).toFixed(2)} MB</span>
+                    <button type="button" onClick={() => startRestore(id)} disabled={backupBusy} className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold disabled:opacity-60">Restore</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
 
       {passphraseMode && (
         <PassphraseModal
           title={passphraseMode === "test" ? "Test backup recovery" : passphraseMode === "restore" ? "Restore From Backup"
-            : passphraseMode === "auto" ? "Automatic Backup" : "Create Backup"}
+            : passphraseMode === "cloud-restore" ? "Restore Cloud Backup" : passphraseMode === "cloud-upload" ? "Create Cloud Backup"
+              : passphraseMode === "auto" ? "Automatic Backup" : "Create Backup"}
           description={
-            ["restore", "test"].includes(passphraseMode)
+            passphraseMode === "cloud-restore" ? "Enter the passphrase used to create the selected backup."
+              : passphraseMode === "cloud-upload" ? "Choose a passphrase to encrypt the backup before uploading it."
+                : ["restore", "test"].includes(passphraseMode)
               ? "Enter the passphrase that was used when this backup was created, then pick the backup file."
               : passphraseMode === "auto"
                 ? "Choose a passphrase for the daily backups. Then pick a folder. The operating system’s credential store protects the passphrase on this PC."
                 : "Choose a passphrase to protect the backup file. You will then pick the folder to save it in."
           }
-          confirm={["backup", "auto"].includes(passphraseMode)}
+          confirm={["backup", "auto", "cloud-upload"].includes(passphraseMode)}
           busy={backupBusy}
           onSubmit={handlePassphraseSubmit}
           onClose={() => setPassphraseMode(null)}
