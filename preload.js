@@ -132,6 +132,7 @@ const RECEIVE_CHANNELS = new Set([
   "photo-received",
   "camera-session-expired",
   "role-change",
+  "license-change",
 ]);
 
 const INVOKE_CHANNELS = new Set([
@@ -146,6 +147,8 @@ const INVOKE_CHANNELS = new Set([
   "configure-auto-backup",
   "get-license-status",
   "activate-license",
+  "sign-in-cloud-license",
+  "refresh-cloud-license",
   "get-log-path",
   "correct-collected",
   "correct-pending",

@@ -22,6 +22,7 @@ const SettingsPage = () => {
   const refreshLicense = useGymStore((state) => state.refreshLicense);
   const { showToast, showConfirm } = useUI();
   const [licenseKey, setLicenseKey] = useState("");
+  const [cloudLicenseBusy, setCloudLicenseBusy] = useState(false);
   const [staffPin, setStaffPin] = useState("");
   const [staffPinBusy, setStaffPinBusy] = useState(false);
 
@@ -124,6 +125,21 @@ const SettingsPage = () => {
       refreshLicense();
     } else {
       showToast(result?.error || "That license key was not accepted.", "error");
+    }
+  };
+
+  const runCloudLicense = async (channel) => {
+    if (!windowElectron || cloudLicenseBusy) return;
+    setCloudLicenseBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke(channel);
+      if (!result?.success) throw new Error(result?.error || "Could not update the cloud license.");
+      await refreshLicense();
+      showToast("License updated.", "success");
+    } catch (error) {
+      showToast(error.message || "Could not update the cloud license.", "error");
+    } finally {
+      setCloudLicenseBusy(false);
     }
   };
 
@@ -656,19 +672,31 @@ const SettingsPage = () => {
           <span>🔑</span> License
         </h4>
         <p className="text-xs font-bold text-slate-700">
-          {!licenseState
-            ? "Checking…"
-            : licenseState.mode === "licensed"
-              ? `Licensed (${licenseState.plan}) for ${licenseState.gymName}. Valid through ${licenseState.expiresAt}.`
-              : licenseState.mode === "trial"
-                ? `Free trial: ${licenseState.daysLeft} day(s) left, valid through ${licenseState.expiresAt}.`
-                : "Expired. The app is in view-and-export mode until a license key is entered."}
+          {!licenseState ? "Checking…"
+            : licenseState.readOnly ? "This PC is in view-and-export mode."
+            : licenseState.mode === "unactivated" ? `Activate within ${licenseState.daysLeft} day(s).`
+            : licenseState.mode === "trial" ? `Free trial: ${licenseState.daysLeft} day(s) left.`
+            : licenseState.mode === "offline-grace" ? `Offline grace: ${licenseState.daysLeft} day(s) left.`
+            : `Licensed (${licenseState.plan}). Valid through ${licenseState.expiresAt?.slice(0, 10)}.`}
         </p>
+        {licenseState?.cloudEnabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            {licenseState.email && <p className="text-xs text-slate-600">{licenseState.email}</p>}
+            <button type="button" disabled={cloudLicenseBusy} onClick={() => runCloudLicense("sign-in-cloud-license")} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">
+              {licenseState.email ? "Sign in again with Google" : "Activate with Google"}
+            </button>
+            {licenseState.email && (
+              <button type="button" disabled={cloudLicenseBusy} onClick={() => runCloudLicense("refresh-cloud-license")} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">
+                Refresh license
+              </button>
+            )}
+          </div>
+        )}
         <textarea
           value={licenseKey}
           onChange={(e) => setLicenseKey(e.target.value)}
           rows={2}
-          placeholder="Paste a license key"
+          placeholder="Paste this PC’s offline license key"
           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
         />
         <button

@@ -23,8 +23,9 @@ const receipts = require("./006_receipts.js");
 const messageRecipient = require("./007_message_recipient.js");
 const enquiries = require("./008_enquiries.js");
 const measurements = require("./009_measurements.js");
+const cloudAccount = require("./010_cloud_account.js");
 
-const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient, enquiries, measurements];
+const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient, enquiries, measurements, cloudAccount];
 
 /** Result of SQLite's `PRAGMA user_version` (0 for an unversioned/legacy DB). */
 function currentVersion(db) {

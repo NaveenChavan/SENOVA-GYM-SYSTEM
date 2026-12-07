@@ -6,25 +6,33 @@ const LicenseBanner = () => {
   const state = useGymStore((s) => s.licenseState);
   if (!state) return null;
 
-  if (state.mode === "expired") {
+  if (state.readOnly) {
+    const messages = {
+      "license-expired": "Your license has expired.",
+      "trial-ended": "Your trial has ended.",
+      "activation-required": "This PC needs to be activated.",
+      "lease-expired": "This PC needs a license refresh.",
+      "license-revoked": "This PC’s license was revoked. Contact support.",
+      "clock-before-license": "Check this PC’s date and time.",
+      "invalid-license": "This PC’s saved license could not be verified.",
+    };
     return (
       <div className="mx-8 mt-6 bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-700" role="alert">
         <p className="font-black uppercase tracking-wide">View and export only</p>
         <p className="font-semibold mt-1">
-          {state.reason === "license-expired" ? "Your license has expired." : "Your 30-day trial has ended."}{" "}
-          You can still view and export all data. Adding members and sending WhatsApp messages are turned off until
-          you enter a license key in Settings. Nothing has been deleted.
+          {messages[state.reason] || "This PC’s license needs attention."}{" "}
+          An Owner can check the license in Settings. Viewing, exports, backups and attendance remain available.
         </p>
       </div>
     );
   }
 
   const warnBelow = state.mode === "trial" ? 10 : 14;
-  if (state.daysLeft > warnBelow) return null;
+  if (state.daysLeft > warnBelow && state.mode !== "offline-grace") return null;
   return (
     <div className="mx-8 mt-6 bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-800">
-      {state.mode === "trial" ? "Free trial" : "License"}: {state.daysLeft} day{state.daysLeft === 1 ? "" : "s"} left
-      (valid through {state.expiresAt}).
+      {{ trial: "Free trial", unactivated: "Activate this PC", "offline-grace": "Offline grace" }[state.mode] || "License"}: {state.daysLeft} day{state.daysLeft === 1 ? "" : "s"} left
+      {state.expiresAt && state.mode !== "offline-grace" ? ` (valid through ${state.expiresAt.slice(0, 10)}).` : "."}
     </div>
   );
 };

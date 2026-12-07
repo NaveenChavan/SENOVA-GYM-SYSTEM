@@ -65,6 +65,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A8 | T1, machine identity and signed offline lease state | `0041490` | Lint clean. Tests 316 passed, 0 failed. Build 6.33 s. IPC guard check 69 handlers, 44 guarded. | A8-T2, cloud client, OAuth and protected session storage. |
 
-| A8 | T2, cloud API client, PKCE and protected sessions | `A8-T2: add cloud transport and desktop sign-in` | Lint clean. Tests 322 passed, 0 failed. Build 6.93 s. IPC guard check 69 handlers, 44 guarded. Stub OAuth loopback and signed mock grants passed. | A8-T3, connect the license and Owner PIN recovery flows. |
+| A8 | T2, cloud API client, PKCE and protected sessions | `cba393b` | Lint clean. Tests 322 passed, 0 failed. Build 6.93 s. IPC guard check 69 handlers, 44 guarded. Stub OAuth loopback and signed mock grants passed. | A8-T3, connect the license and Owner PIN recovery flows. |
+
+| A8 | T3, desktop activation and daily lease refresh | `A8-T3: activate and refresh machine-bound licenses` | Lint clean. Tests 326 passed, 0 failed. Build 6.60 s. IPC guard check 71 handlers, 46 guarded. Tested mock activation, revocation, clock rollback, and restore preservation. | A8-T4, Owner PIN recovery. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

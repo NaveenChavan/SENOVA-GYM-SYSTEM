@@ -101,3 +101,7 @@ Verify Ed25519 envelopes against the current machine hash. The Windows identity 
 ## 8 December 2026 · A8 cloud transport and sign-in
 
 Keep the feature off unless explicitly enabled. Restrict local mode to a loopback origin and live mode to an HTTPS origin. Disable redirects and use bounded retries with one idempotency key per POST. The development mock uses an ephemeral signing key, isolated state, and no network. Google Desktop sign-in uses a local callback and PKCE. Keep Google access and refresh tokens out of storage, and seal the Worker token with the OS credential store. [Google OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app)
+
+## 8 December 2026 · A8 desktop license activation
+
+Keep cloud activation off by default and disable mock transport in packaged builds. The offline input accepts new signed keys bound to this PC. Previously saved legacy keys remain readable when the cloud feature is off and no machine-bound grant exists. A known revocation survives restarts and takes priority over an offline key. Use the OS credential store for the Worker session. Preserve this profile’s account and entitlements when restoring data, and keep the license clock alongside the live database so an older backup cannot rewind it. The process-local mock requires signing in again after restart.

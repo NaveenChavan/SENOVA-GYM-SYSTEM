@@ -32,6 +32,8 @@ const GUARDED_CHANNELS = Object.freeze({
   "create-backup": "backup.create",
   "restore-backup": "backup.restore",
   "activate-license": "license.activate",
+  "sign-in-cloud-license": "license.activate",
+  "refresh-cloud-license": "license.activate",
   "mark-attendance": "attendance.mark",
   "save-face-descriptor": "member.faceDescriptor",
   "export-report-pdf": "report.exportPdf",

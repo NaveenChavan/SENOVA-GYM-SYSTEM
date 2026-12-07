@@ -32,6 +32,12 @@ const { createRoleSession } = require("./backend/roleSession.js");
 const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
 const { loadConfig, describeConfig } = require("./backend/config.js");
+const { createLicenseRuntime } = require("./backend/cloud/licenseRuntime.js");
+const { createHttpCloudClient } = require("./backend/cloud/client.js");
+const { createMockCloud } = require("./backend/cloud/mockCloud.js");
+const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
+const { getMachineHash } = require("./backend/cloud/machine.js");
+const { createSessionStore } = require("./backend/cloud/sessionStore.js");
 const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
 const { summarizeAttendanceHours } = require("./shared/attendanceHours.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
@@ -126,9 +132,13 @@ let restoringDatabase = false;
 let erasingMember = false;
 let memberImportSession = null;
 let latestImportUndo = null;
+let licenseRuntime;
+let roleRevision = 0;
+let cloudSignInPending = false;
 const roleSession = createRoleSession({
   getDb: () => db,
   onChange(role) {
+    roleRevision += 1;
     memberImportSession = null;
     if (!role) void cameraServer.stopAllSessions().catch(() => {});
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("role-change", role);
@@ -612,8 +622,10 @@ app.whenReady().then(async () => {
   // A0-T5: resolve config once at startup. Only the mode is logged; the API
   // base URL and Google client id never reach the log. An invalid config is
   // reported but does not block the offline app (no cloud code runs in A0).
+  let config;
   try {
-    logger.info("[config]", describeConfig(loadConfig()));
+    config = loadConfig();
+    logger.info("[config]", describeConfig(config));
   } catch (err) {
     logger.error("[config] Invalid configuration:", err.message);
   }
@@ -626,6 +638,10 @@ app.whenReady().then(async () => {
     app.exit(1);
     return;
   }
+
+  licenseRuntime = initializeLicenseRuntime(config);
+  currentLicenseState();
+  startLicenseRefresh();
 
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -1321,20 +1337,41 @@ ipcMain.on("get-settings", (event) => {
   if (!denyLockedRead(event, "get-settings-response")) broadcastSettings(event);
 });
 
-// LICENSE — see backend/license.js. The renderer can only read the status or
-// submit a key; it cannot choose a plan or tier. Expired = view and export only.
+// License enforcement remains in main and keeps read and recovery paths available.
+function initializeLicenseRuntime(config) {
+  const dir = app.getPath("userData");
+  const cloudEnabled = Boolean(config?.features.cloud && (!app.isPackaged || config.cloudMode !== "mock"));
+  const mock = cloudEnabled && config.cloudMode === "mock" ? createMockCloud() : null;
+  const client = cloudEnabled ? mock?.client ?? createHttpCloudClient({ mode: config.cloudMode, baseUrl: config.apiBaseUrl }) : null;
+  return createLicenseRuntime({
+    getDb: () => db, dir, getMachineHash, offlinePublicKey: LICENSE_PUBLIC_KEY_PEM,
+    cloudPublicKey: mock?.publicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
+    identify: mock?.mockIdentity ?? (() => googleSignIn({ clientId: config.googleClientId, openExternal: (url) => shell.openExternal(url) })),
+    sessions: createSessionStore({ dir, safeStorage }),
+    legacyState: () => license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM),
+  });
+}
 
-function currentLicenseState() {
-  return license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM);
+function currentLicenseState(includeAccount = false) {
+  try {
+    return licenseRuntime.status({ includeAccount });
+  } catch {
+    return { mode: "read-only", readOnly: true, reason: "invalid-license" };
+  }
 }
 
 function isReadOnly() {
-  try {
-    return currentLicenseState().readOnly;
-  } catch (err) {
-    logger.error("[License] Could not read license state:", err?.message || err);
-    return false; // never lock an owner out of their own data because of a read error
-  }
+  return currentLicenseState().readOnly;
+}
+
+function startLicenseRefresh() {
+  const refresh = () => licenseRuntime.refresh({
+    dueOnly: true, authorized: (source) => source?.open && source === db && !restoringDatabase && !erasingMember,
+  }).then((changed) => {
+    if (changed && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("license-change");
+  }).catch(() => logger.warn("[License] Background refresh failed. The saved lease is still in use."));
+  void refresh();
+  setInterval(refresh, 60 * 60_000).unref();
 }
 
 // Defined here but used by handlers registered earlier in this file: those
@@ -1375,20 +1412,57 @@ ipcMain.handle("set-staff-pin", (_event, pin) => {
 });
 
 ipcMain.handle("get-license-status", () => {
-  if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+  const role = roleSession.getRole();
+  if (!role) return { success: false, error: LOCKED_MESSAGE };
+  return { success: true, data: currentLicenseState(role === "owner") };
+});
+
+function canChangeLicense(event, revision, source) {
+  return isWindowMainFrame(mainWindow, event) && roleSession.getRole() === "owner"
+    && roleRevision === revision && source === db && db?.open && !restoringDatabase && !erasingMember;
+}
+
+ipcMain.handle("activate-license", (event, licenseKey) => {
+  const denied = guardWrite("license.activate");
+  if (denied) return { success: false, error: denied.error };
+  if (!canChangeLicense(event, roleRevision, db)) return { success: false, error: "Open license Settings as Owner." };
   try {
-    return { success: true, data: currentLicenseState() };
-  } catch (err) {
-    return { success: false, error: err.message };
+    licenseRuntime.activateOffline(licenseKey);
+    return { success: true, data: currentLicenseState(true) };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 
-ipcMain.handle("activate-license", (_event, licenseKey) => {
+ipcMain.handle("sign-in-cloud-license", async (event) => {
   const denied = guardWrite("license.activate");
   if (denied) return { success: false, error: denied.error };
-  const result = license.activateLicense(db, licenseKey, LICENSE_PUBLIC_KEY_PEM);
-  if (result.error) return { success: false, error: result.error };
-  return { success: true, data: currentLicenseState() };
+  const revision = roleRevision;
+  if (!canChangeLicense(event, revision, db)) return { success: false, error: "Open license Settings as Owner." };
+  if (cloudSignInPending) return { success: false, error: "A Google sign-in is already open." };
+  cloudSignInPending = true;
+  try {
+    await licenseRuntime.signIn((source) => canChangeLicense(event, revision, source));
+    return { success: true, data: currentLicenseState(true) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  } finally {
+    cloudSignInPending = false;
+  }
+});
+
+ipcMain.handle("refresh-cloud-license", async (event) => {
+  const denied = guardWrite("license.activate");
+  if (denied) return { success: false, error: denied.error };
+  const revision = roleRevision;
+  if (!canChangeLicense(event, revision, db)) return { success: false, error: "Open license Settings as Owner." };
+  try {
+    const changed = await licenseRuntime.refresh({ actorRole: "owner", authorized: (source) => canChangeLicense(event, revision, source) });
+    if (!changed) return { success: false, error: "The license changed during refresh. Try again." };
+    return { success: true, data: currentLicenseState(true) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 });
 
 // SUPPORT LOGGING (A0-T3/T4). The renderer may only learn where the log lives

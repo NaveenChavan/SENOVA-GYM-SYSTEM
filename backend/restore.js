@@ -6,7 +6,9 @@ const { appendAudit } = require("./audit.js");
 const { runMigrations } = require("./migrations/index.js");
 const { snapshotDatabase } = require("./snapshot.js");
 
-const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary", "localBackupHealth"];
+const { readCloudAccount } = require("./cloud/licenseRuntime.js");
+
+const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary", "localBackupHealth", "offlineLease", "cloudFirstRunAt"];
 
 function totalChanges(db) {
   return db.prepare("SELECT total_changes()").pluck().get();
@@ -41,6 +43,7 @@ async function quiesceRestoreWriters({ stopReminders, stopAutoBackup, pauseOutbo
 /** Finish a disposable, re-keyed candidate before committing it to the live path. */
 function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole }) {
   const priorState = liveDb.prepare("SELECT value FROM app_state WHERE key = ?").pluck();
+  const localAccount = readCloudAccount(liveDb);
   const localUsers = liveDb.prepare("SELECT role, pinHash, salt, updatedAt FROM app_users").all();
   const candidate = new Database(restoredPath, { fileMustExist: true });
   const priorSchema = `${restoredPath}.pre-migration`;
@@ -55,6 +58,10 @@ function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole
         const value = priorState.get(key);
         if (value === undefined) remove.run(key);
         else put.run(key, value);
+      }
+      candidate.prepare("DELETE FROM cloud_account").run();
+      if (localAccount) {
+        candidate.prepare("INSERT INTO cloud_account VALUES (1, @accountId, @email, @lastLeaseJson, @lastRefreshAt)").run(localAccount);
       }
       candidate.prepare("DELETE FROM app_users").run();
       const addUser = candidate.prepare("INSERT INTO app_users (role, pinHash, salt, updatedAt) VALUES (@role, @pinHash, @salt, @updatedAt)");

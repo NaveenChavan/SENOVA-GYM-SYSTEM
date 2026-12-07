@@ -8,6 +8,7 @@ const isToken = (token) => typeof token === "string" && /^[A-Za-z0-9_-]{20,512}$
 function createSessionStore({ dir, safeStorage }) {
   const file = path.join(dir, "session.bin");
   return {
+    canWrite: () => inspectSafeStorage(safeStorage).osProtected,
     read() {
       try {
         if (!inspectSafeStorage(safeStorage).osProtected) return null;

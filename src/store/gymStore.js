@@ -89,7 +89,7 @@ const useGymStore = create((set, get) => ({
   refreshLicense: async () => {
     if (!windowElectron) return;
     const res = await windowElectron.ipcRenderer.invoke("get-license-status");
-    if (get().role && res?.success) set({ licenseState: res.data });
+    if (get().role && res?.success) set({ licenseState: { ...res.data, email: get().role === "owner" ? res.data.email : undefined } });
   },
 
   refreshAll: () => {
@@ -150,6 +150,7 @@ const useGymStore = create((set, get) => ({
     ipc.on("get-members-response", _handleMembersResponse);
     ipc.on("get-trainers-response", _handleTrainersResponse);
     ipc.on("get-settings-response", _handleSettingsResponse);
+    ipc.on("license-change", () => { if (get().role) void get().refreshLicense().catch(() => {}); });
 
     set({ initialized: true });
 

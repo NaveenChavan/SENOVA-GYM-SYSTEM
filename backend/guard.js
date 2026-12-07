@@ -9,7 +9,7 @@
  * shape: handlers turn `denied.error` into their normal failure response.
  */
 const READ_ONLY_MESSAGE =
-  "Your trial or subscription has ended, so SENOVA Gym is in view-and-export mode. Enter a license key in Settings to add members or send messages.";
+  "SENOVA Gym is in view-and-export mode. Ask the Owner to check the license in Settings.";
 const LOCKED_MESSAGE = "Unlock SENOVA Gym to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
