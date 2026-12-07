@@ -1,0 +1,68 @@
+const { generateKeyPairSync, randomBytes } = require("node:crypto");
+const { signEnvelope } = require("../signedEnvelope.js");
+const { DAY_MS, LEASE_DAYS } = require("./lease.js");
+const { CloudError } = require("./client.js");
+
+/** In-process fixture for development and tests. It has no network or production trust. */
+function createMockCloud({ now = () => Date.now(), keyPair = generateKeyPairSync("ed25519") } = {}) {
+  const account = { id: "fixture-account", email: "owner@example.invalid", name: "Test Owner" };
+  const identity = { idToken: randomBytes(32).toString("base64url"), nonce: randomBytes(32).toString("base64url") };
+  const sessions = new Map();
+  const machines = new Set();
+  let license;
+
+  function fail(code, message, status) { throw new CloudError(message, { code, status }); }
+  function authorize(token) {
+    if (!sessions.has(token) || sessions.get(token) <= now()) fail("UNAUTHORIZED", "Sign in again to continue.", 401);
+  }
+  function checkMachine(machineHash) {
+    if (typeof machineHash !== "string" || !/^[0-9a-f]{64}$/.test(machineHash)) fail("INVALID_MACHINE", "This PC’s machine identity is invalid.", 400);
+  }
+  function issue(machineHash) {
+    const issuedAt = now();
+    const status = license.status === "revoked" ? "revoked" : (license.expiresAt < issuedAt ? "expired" : license.status);
+    return { lease: signEnvelope({
+      v: 1, kind: "lease", accountId: account.id, email: account.email, plan: license.plan, status,
+      issuedAt: new Date(issuedAt).toISOString(), leaseUntil: new Date(issuedAt + LEASE_DAYS * DAY_MS).toISOString(),
+      licenseExpiresAt: new Date(license.expiresAt).toISOString(), machineHash, features: { cloudBackup: status === "active" },
+    }, keyPair.privateKey) };
+  }
+
+  const client = {
+    async google({ idToken, nonce, machineHash }) {
+      checkMachine(machineHash);
+      if (idToken !== identity.idToken || nonce !== identity.nonce) fail("INVALID_IDENTITY", "The mock identity did not match.", 401);
+      const sessionToken = randomBytes(32).toString("base64url");
+      sessions.set(sessionToken, now() + 90 * DAY_MS);
+      return { sessionToken, account: { ...account } };
+    },
+    async logout(token) { authorize(token); sessions.delete(token); return {}; },
+    async activate(token, { machineHash }) {
+      authorize(token);
+      checkMachine(machineHash);
+      license ??= { plan: "trial", status: "trial", expiresAt: now() + 30 * DAY_MS };
+      if (!machines.has(machineHash) && machines.size >= 2) fail("MACHINE_LIMIT", "This license already has two machines.", 409);
+      machines.add(machineHash);
+      return issue(machineHash);
+    },
+    async refresh(token, { machineHash }) {
+      authorize(token);
+      checkMachine(machineHash);
+      if (!machines.has(machineHash)) fail("MACHINE_NOT_ACTIVE", "Activate this PC first.", 403);
+      return issue(machineHash);
+    },
+    async status(token) {
+      authorize(token);
+      return { license: license ? { ...license, expiresAt: new Date(license.expiresAt).toISOString() } : null, machineCount: machines.size };
+    },
+    async deactivate(token, { machineHash }) { authorize(token); checkMachine(machineHash); machines.delete(machineHash); return {}; },
+  };
+
+  return {
+    client, publicKey: keyPair.publicKey,
+    mockIdentity: () => ({ ...identity }),
+    setLicense(change) { license = { ...license, ...change }; },
+  };
+}
+
+module.exports = { createMockCloud };

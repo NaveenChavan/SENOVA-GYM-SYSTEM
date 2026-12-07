@@ -9,7 +9,7 @@ const DEFAULTS_FILE = path.join(__dirname, "..", "backend", "config.defaults.jso
 
 test("built-in default is mock with no URL or client id", () => {
   const config = resolveConfig({ env: {}, file: {} });
-  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "" });
+  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false } });
 });
 
 test("precedence is env > file > built-in default", () => {
@@ -17,12 +17,12 @@ test("precedence is env > file > built-in default", () => {
     env: {},
     file: {
       CLOUD_MODE: "local",
-      SENOVA_API_BASE_URL: "http://file-host:8787/",
+      SENOVA_API_BASE_URL: "http://localhost:8787/",
       SENOVA_GOOGLE_CLIENT_ID: "file-client",
     },
   });
   assert.equal(fromFile.cloudMode, "local");
-  assert.equal(fromFile.apiBaseUrl, "http://file-host:8787");
+  assert.equal(fromFile.apiBaseUrl, "http://localhost:8787");
   assert.equal(fromFile.googleClientId, "file-client");
 
   const fromEnv = resolveConfig({
@@ -33,7 +33,7 @@ test("precedence is env > file > built-in default", () => {
     },
     file: {
       CLOUD_MODE: "local",
-      SENOVA_API_BASE_URL: "http://file-host:8787",
+      SENOVA_API_BASE_URL: "http://localhost:8787",
       SENOVA_GOOGLE_CLIENT_ID: "file-client",
     },
   });
@@ -55,6 +55,7 @@ test("blank env values fall back to the file", () => {
     cloudMode: "live",
     apiBaseUrl: "https://api.example.com",
     googleClientId: "file-client",
+    features: { cloud: false },
   });
 });
 
@@ -75,9 +76,9 @@ test("local and live require a valid http(s) URL", () => {
       /SENOVA_API_BASE_URL/,
     );
     assert.equal(
-      resolveConfig({ env: { CLOUD_MODE: mode, SENOVA_API_BASE_URL: "http://localhost:8787" }, file: {} })
+      resolveConfig({ env: { CLOUD_MODE: mode, SENOVA_API_BASE_URL: "https://localhost:8787" }, file: {} })
         .apiBaseUrl,
-      "http://localhost:8787",
+      "https://localhost:8787",
     );
   }
 });
@@ -92,7 +93,7 @@ test("mock does not require a URL and still strips trailing slashes", () => {
 
 test("the committed defaults file loads as mock", () => {
   const config = loadConfig({ env: {} });
-  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "" });
+  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false } });
   assert.ok(fs.existsSync(DEFAULTS_FILE));
 });
 
@@ -112,6 +113,7 @@ test("loadConfig reads a file, tolerates a missing file and rejects malformed JS
       cloudMode: "local",
       apiBaseUrl: "http://127.0.0.1:8787",
       googleClientId: "from-file",
+      features: { cloud: false },
     });
 
     assert.equal(loadConfig({ env: {}, filePath: path.join(dir, "missing.json") }).cloudMode, "mock");
@@ -136,4 +138,11 @@ test("describeConfig logs the resolved mode only, never the URL or client id", (
   assert.match(line, /live/);
   assert.ok(!line.includes("api.example.com"));
   assert.ok(!line.includes("client-123"));
+});
+
+test("cloud feature is explicit and mode-specific origins cannot fall through to a remote service", () => {
+  assert.equal(resolveConfig({ env: { SENOVA_FEATURES_CLOUD: "true" } }).features.cloud, true);
+  assert.throws(() => resolveConfig({ env: { SENOVA_FEATURES_CLOUD: "yes" } }), /must be true or false/);
+  assert.throws(() => resolveConfig({ env: { CLOUD_MODE: "local", SENOVA_API_BASE_URL: "https://remote.invalid" } }), /loopback/);
+  assert.throws(() => resolveConfig({ env: { CLOUD_MODE: "live", SENOVA_API_BASE_URL: "http://remote.invalid" } }), /HTTPS/);
 });

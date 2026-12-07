@@ -97,3 +97,7 @@ Record source counts and the signed ledger sum. Reopen the passphrase-encrypted 
 ## 8 December 2026 · A8 machine-bound lease dates
 
 Verify Ed25519 envelopes against the current machine hash. The Windows identity input is MachineGuid. Linux development uses hostname and username, and the raw identity stays on the device. A trial ends at its own 30-day expiry even if its lease lasts longer. The 40-day offline integration case uses a paid lease after exercising activation so it can reach the 10-day grace window.
+
+## 8 December 2026 · A8 cloud transport and sign-in
+
+Keep the feature off unless explicitly enabled. Restrict local mode to a loopback origin and live mode to an HTTPS origin. Disable redirects and use bounded retries with one idempotency key per POST. The development mock uses an ephemeral signing key, isolated state, and no network. Google Desktop sign-in uses a local callback and PKCE. Keep Google access and refresh tokens out of storage, and seal the Worker token with the OS credential store. [Google OAuth 2.0 for Desktop Apps](https://developers.google.com/identity/protocols/oauth2/native-app)

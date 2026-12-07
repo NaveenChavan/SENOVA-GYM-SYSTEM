@@ -11,6 +11,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const { normalizeApiOrigin } = require("./cloud/client.js");
 
 const CONFIG_FILE_NAME = "config.defaults.json";
 
@@ -18,6 +19,7 @@ const BUILTIN_DEFAULTS = Object.freeze({
   CLOUD_MODE: "mock",
   SENOVA_API_BASE_URL: "",
   SENOVA_GOOGLE_CLIENT_ID: "",
+  SENOVA_FEATURES_CLOUD: "false",
 });
 
 const VALID_MODES = Object.freeze(["mock", "local", "live"]);
@@ -38,15 +40,6 @@ function stripTrailingSlashes(value) {
   return value.replace(/\/+$/, "");
 }
 
-function isValidHttpUrl(value) {
-  try {
-    const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Resolves configuration from an env-like object and a parsed JSON object.
  * Throws on an unknown mode and when local/live has no valid http(s) URL.
@@ -57,17 +50,16 @@ function resolveConfig({ env = process.env, file = {} } = {}) {
     throw new Error(`CLOUD_MODE must be one of ${VALID_MODES.join(", ")}; got "${cloudMode}".`);
   }
 
-  const apiBaseUrl = stripTrailingSlashes(pick(env, file, "SENOVA_API_BASE_URL"));
-  if ((cloudMode === "local" || cloudMode === "live") && !isValidHttpUrl(apiBaseUrl)) {
-    throw new Error(
-      `CLOUD_MODE=${cloudMode} requires SENOVA_API_BASE_URL to be a valid http(s) URL.`,
-    );
-  }
+  const rawOrigin = stripTrailingSlashes(pick(env, file, "SENOVA_API_BASE_URL"));
+  const apiBaseUrl = cloudMode === "mock" ? rawOrigin : normalizeApiOrigin(cloudMode, rawOrigin);
+  const cloudFlag = pick(env, file, "SENOVA_FEATURES_CLOUD");
+  if (!["true", "false"].includes(cloudFlag)) throw new Error("SENOVA_FEATURES_CLOUD must be true or false.");
 
   return Object.freeze({
     cloudMode,
     apiBaseUrl,
     googleClientId: pick(env, file, "SENOVA_GOOGLE_CLIENT_ID"),
+    features: Object.freeze({ cloud: cloudFlag === "true" }),
   });
 }
 
