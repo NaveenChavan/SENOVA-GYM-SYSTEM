@@ -26,7 +26,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 
 **What the owner pays for (in this order):** (1) collect dues and stop revenue leakage, (2) renewals and fewer drop-outs, (3) attendance without hardware, (4) data that is never lost, (5) simplicity.
 
-**Competitive position:** cloud gym software is crowded and cheap. Our edge is: *works fully offline, data stays on the gym's own PC, whole-database encryption, face-scan attendance without a biometric machine, never loses data (backups), honest numbers (ledger).* Every decision below protects that edge.
+**Competitive position:** cloud gym software is crowded and cheap. Our edge is: *works fully offline, data stays on the gym's own PC, whole-database encryption with OS-backed key custody, face-scan attendance using a camera, verified backups, and an append-only payments ledger.* Every decision below protects that edge.
 
 ### Principles (P1–P9)
 - **P1 Offline-first.** The PC is the source of truth. Internet is optional plumbing.

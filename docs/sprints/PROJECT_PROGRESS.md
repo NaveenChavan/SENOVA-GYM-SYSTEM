@@ -16,6 +16,10 @@
 
 ---
 
+## Full build
+
+The app milestone checkpoints and Linux gate results are tracked in [Build Progress](../BUILD-PROGRESS.md). The synthetic workload measurements are in [Performance](../PERF.md). Windows install, uninstall, signing, and pilot verification remain open.
+
 ## Completed Sprints
 
 | Sprint | Module | Status | Date |

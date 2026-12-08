@@ -4,8 +4,7 @@ SENOVA is a desktop gym management application for gym owners and front-desk
 staff. It runs as an offline-first [Electron](https://www.electronjs.org/)
 desktop app with a [React](https://react.dev/) + [Vite](https://vitejs.dev/)
 interface and a local [SQLite](https://www.sqlite.org/) database, so member
-data stays on the gym's own computer. It also includes an optional WhatsApp
-integration for sending welcome bills and payment reminders.
+member records live on the gym’s computer. The Owner can opt into encrypted cloud backups and crash reporting when those services are enabled. The optional WhatsApp integration sends bills and membership reminders according to saved member preferences.
 
 ---
 
@@ -190,10 +189,10 @@ Tables: `members`, `trainers`, `attendance`, `settings`, `reminder_log`, `paymen
 
 ### First-time setup (Onboarding)
 
-On first launch, the app shows an **Onboarding Wizard** and blocks the main
-workspace until it is completed. Enter the gym details, then start the 30-day
-free trial or paste a license key. After setup, the app opens directly to the
-workspace.
+On first launch, set the Owner PIN and enter the gym details. Onboarding shows
+the time remaining or the activation options available for this PC. Choose
+**Open backup settings** to restore an existing backup before finishing setup.
+The Owner can save the backup recovery sheet from onboarding or Settings.
 
 ### Registering a member
 
@@ -203,8 +202,9 @@ workspace.
 3. Choose the plan, optional trainer, joining date, payment mode, and amounts.
    The expiry date is calculated automatically from the plan.
 4. Optionally capture a photo — see below.
-5. Click **SAVE RECORD & DISPATCH WHATSAPP BILL**. The member is saved and,
-   if WhatsApp is connected, a welcome/bill message is sent.
+5. Save the member. A WhatsApp bill can be queued when the member permits
+   messages and the linked provider is ready. Check the WhatsApp tab for the
+   delivery result.
 
 ### Capturing a member photo
 
@@ -215,7 +215,9 @@ normalized to a 480 × 480 JPEG in both modes.
 
 **Mobile Camera (phone via QR):**
 
-1. A QR code appears. Scan it with the phone's camera app.
+1. The Owner enables phone capture in Settings. Scan the QR code from a phone
+   connected to the same private staff network or hotspot, then enter the
+   four-digit code shown in the desktop app.
 2. The phone opens a simple capture page — take or choose a photo and tap
    **Upload Photo**.
 3. The desktop status moves through **Waiting for phone → Photo received →
@@ -336,8 +338,9 @@ disconnected") instead of silently dropped.
 To move databases between PCs or Windows accounts, use **Settings > Backup & Restore**.
 The database normally uses a key protected by the original OS credential store.
 
-- **Create Backup Now** saves a file protected by a passphrase you choose.
-  **Keep the passphrase: there is no reset.**
+- **Create Backup Now** saves a passphrase-encrypted v2 archive after verifying
+  database integrity, member and payment counts, and the ledger total.
+  Keep the passphrase safely. A lost backup passphrase cannot be recovered.
 - **Restore From Backup** (works on another PC) asks for the passphrase,
   replaces all current data and restarts the app. The previous database is
   kept next to it as `gym.db.bak-<time>`.
@@ -348,13 +351,17 @@ The database normally uses a key protected by the original OS credential store.
 
 ### Licensing
 
-A 30-day free trial starts the first time the app runs. After that, a license
-key (from the vendor) is needed. Without one the app switches to
-**view-and-export only**: no new members and no WhatsApp messages; nothing is
-deleted. Licensing is offline and is a deterrent, **not DRM**: someone with
-enough skill can bypass it (for example by resetting the data folder). See
-`tools/make-license.js` for issuing keys; the private key must stay out of the
-repository.
+In the offline default configuration, a 30-day local trial begins on first run.
+With cloud licensing enabled, an unactivated installation has up to seven
+days to activate. Google activation receives a signed, machine-bound license
+and a server-managed trial starts at activation. The Owner can also enter
+a signed offline license issued for this PC.
+
+When a license limits writes, the app still allows the gym to view, export,
+back up and restore data and record attendance. The Owner PIN can be recovered
+with a supported, signed one-time code, or with fresh sign-in to the linked
+Google account when enabled. The release signing and recovery drills are
+tracked in [Owner verification](docs/OWNER-TODO.md).
 
 ---
 
@@ -394,7 +401,7 @@ repository.
   for this release; migrating photo storage to files is a possible future
   change.
 - Face recognition runs entirely **on-device and offline** — the model weights
-  are bundled in `public/models` and no image or face data is sent anywhere. Each
+  are bundled in `public/models`. Matching happens on the PC. Photos and descriptors can be included in encrypted backups the Owner chooses to make. Each
   member's face embedding (a 128-number descriptor derived from their registered
   photo) is cached in the `members.faceDescriptor` column so it isn't recomputed
   every scan. Attendance checks a short movement challenge with local face

@@ -18,7 +18,7 @@ Output: `release/SENOVA Gym Setup 1.0.0-beta.1.exe` (NSIS, x64, per-user, lets t
 - What is packaged: `main.js`, `preload.js`, `db.js`, `crypto.js`, `backend/`, `shared/`, `src/services/cameraServer.js` and `dist/` (which already contains `models/` and `vendor/` copied from `public/`). The native `better_sqlite3.node` is unpacked from the asar (`asarUnpack`).
 - Uninstall keeps the customer's data (`deleteAppDataOnUninstall: false`). A0-T7 pins the data folder to `%APPDATA%\senova-gym` on Windows and `~/.config/senova-gym` on Linux. Hari must verify the real folder on the first installed build (UNVERIFIED until then).
 - At-rest database protection depends on the OS credential store. A new packaged installation cannot create a database without protected key storage. A compatible existing fallback database can still open with a persistent warning. Its reproducible key does not provide reliable at-rest protection.
-- No app icon is configured yet (there is no `.ico` in the repo). Add `build/icon.ico` (256x256) to get one.
+- `build/icon.ico` is a multi-size placeholder made from the current SENOVA logo. Verify the icon in Windows Explorer and the installed shortcut.
 
 ## Code signing
 
@@ -31,11 +31,11 @@ Nothing is signed by default and no certificate is created here. electron-builde
 
 ## Unsigned builds on customer PCs (Smart App Control / SmartScreen)
 
-This is from general knowledge of Windows behaviour, not tested here. Confirm against Microsoft's documentation before promising anything to customers.
+Microsoft Defender SmartScreen can warn about an unsigned or unfamiliar installer. Windows 11 Smart App Control can block installers it cannot trust. Confirm the result on a clean Windows test profile and use a signed installer for stable distribution. [Microsoft Smart App Control FAQ](https://support.microsoft.com/en-gb/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)
 
-- **SmartScreen** (Windows 10/11): an unsigned installer shows "Windows protected your PC". The user clicks *More info*, then *Run anyway*. A signed build with a good reputation avoids this.
-- **Smart App Control** (Windows 11, only on some fresh installs): when it is on, it can block unsigned apps with no *Run anyway* option. The customer would have to turn Smart App Control off in Windows Security, and Windows does not let them turn it back on later. A trusted code-signing certificate is the real fix.
-- For the beta: test on a clean Windows 11 VM, record which of the two you see, and tell testers to expect it.
+## Windows verification
+
+Linux checks validate the installed electron-builder schema and the ICO file. Windows x64 installer generation, signing, first run, native SQLite loading, and uninstall/reinstall remain **UNVERIFIED**. Use a disposable Windows profile. Create a verified sample backup, uninstall and reinstall, and confirm the sample database remains in the pinned data folder. Test Owner PIN recovery and restore into a separate disposable profile.
 
 ## Chrome / Edge
 

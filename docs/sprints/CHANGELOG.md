@@ -4,6 +4,16 @@ All notable changes to SENOVA Gym Management System.
 
 ---
 
+## Unreleased — Full build, app milestones A1–A9
+
+- Owner and Staff PIN sessions, one-time offline Owner PIN recovery checks, and linked-account Google re-authentication wiring.
+- Append-only audited payments, receipts, UPI QR, import with undo, privacy erasure, and message recipient checks.
+- Opt-in staff-network phone capture, local face challenges, and a limited attendance kiosk.
+- Verified encrypted backups, recovery sheet, backup health, and optional cloud client features behind a default-off flag.
+- Installer icon and Windows packaging validation, draft policy screens, and paged member and attendance tables.
+
+The staged Worker and end-to-end gates are tracked in [Build Progress](../BUILD-PROGRESS.md).
+
 ## Unreleased — Sprint 8 hardening (branch `fix/production-hardening`, v1.0.0-beta.1)
 
 ### Added

@@ -4,6 +4,8 @@ import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
 import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
 import UpdateSettings from "./UpdateSettings";
+import DraftPolicies from "./DraftPolicies";
+import RecoverySheetButton from "./RecoverySheetButton";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { phoneCaptureAllowed, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
@@ -788,6 +790,7 @@ const SettingsPage = () => {
           <p className="text-xs">Keep a copy on a USB drive each week and test recovery monthly.</p>
           <button type="button" disabled={backupBusy} onClick={() => { setBackupTestResult(null); setPassphraseMode("test"); }}
             className="rounded-lg border border-current px-3 py-2 text-sm font-semibold">Test backup recovery</button>
+          <RecoverySheetButton disabled={backupBusy} />
           {backupTestResult && <p role="status" className="text-sm">
             {backupTestResult.formatVersion === 1 ? "Legacy backup passed the integrity check." : "Backup integrity and totals verified."}
             {" "}{backupTestResult.memberCount} members, {backupTestResult.paymentCount} payments, ₹{backupTestResult.paymentSum.toFixed(2)} in the ledger.
@@ -878,6 +881,7 @@ const SettingsPage = () => {
         </section>
       )}
 
+      <DraftPolicies />
       <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || crashSettingsBusy || staffPinBusy || isRelinking)} />
 
       {passphraseMode && (

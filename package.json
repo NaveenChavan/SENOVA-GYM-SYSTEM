@@ -53,6 +53,7 @@
     "appId": "xyz.senovadigital.gym",
     "productName": "SENOVA Gym",
     "directories": {
+      "buildResources": "build",
       "output": "release"
     },
     "files": [
@@ -72,6 +73,8 @@
       "**/node_modules/better-sqlite3-multiple-ciphers/build/Release/*.node"
     ],
     "win": {
+      "icon": "build/icon.ico",
+      "verifyUpdateCodeSignature": true,
       "target": [
         {
           "target": "nsis",

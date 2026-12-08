@@ -125,3 +125,7 @@ Default to off and require Owner opt-in. Generate a random installation ID only 
 ## 8 December 2026 · A9 list and report pagination
 
 Keep the shared photo-free member directory for search and member lookup. Render member and attendance tables in pages of 50. Read attendance report details in pages from main. Summaries cover the selected dates and are computed when applying a new range. Full CSV, PDF and print data are fetched only at the Owner’s request.
+
+## 8 December 2026 · A9 packaging and onboarding recovery
+
+Keep the Windows app ID and per-user NSIS installation unchanged. Uninstall retains the application data. Use a multi-size icon derived from the existing logo and keep legal screens labeled as drafts. Offer backup Settings before workspace setup and save the recovery sheet without ever reading the stored passphrase. Save onboarding details only after the main process confirms the operation succeeded.

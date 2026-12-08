@@ -43,6 +43,7 @@ const { createUpdateController, updateFeed } = require("./backend/cloud/updater.
 const { createCloudBackupService } = require("./backend/cloud/backup.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
 const { localDateStr, addDays, memberStatus } = require("./shared/dates.js");
+const { recoverySheetHtml } = require("./backend/recoverySheet.js");
 const { readAttendancePage, readAttendanceExport } = require("./backend/attendanceReport.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
@@ -2248,6 +2249,33 @@ async function renderPdf(htmlContent) {
     if (!pdfWindow.isDestroyed()) pdfWindow.close();
   }
 }
+
+ipcMain.handle("save-backup-recovery-sheet", async (event, gymLabel) => {
+  const denied = guardWrite("report.exportPdf");
+  if (denied) return { success: false, error: denied.error };
+  const source = db;
+  const revision = roleRevision;
+  const authorized = () => sameBackupOwner(event, revision, source) && !restoringDatabase;
+  if (!authorized()) return { success: false, error: "Open recovery as Owner." };
+  try {
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: "Save backup recovery sheet", defaultPath: "SENOVA-backup-recovery.pdf",
+      filters: [{ name: "PDF files", extensions: ["pdf"] }],
+    });
+    if (result.canceled || !result.filePath) return { success: false, canceled: true };
+    if (!authorized()) throw new Error("Unlock as Owner and try saving again.");
+    const config = readSettingsObject();
+    const content = await renderPdf(recoverySheetHtml({
+      gymName: config.gymName || (typeof gymLabel === "string" ? gymLabel.trim().slice(0, 120) : ""),
+      folder: config.autoBackupFolder, appVersion: app.getVersion(),
+    }));
+    if (!authorized()) throw new Error("Unlock as Owner and try saving again.");
+    writeDocumentExport(result.filePath, content, app.getPath("userData"));
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message || "Could not save the recovery sheet." };
+  }
+});
 
 ipcMain.handle("get-member-progress", (_event, payload) => {
   if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };

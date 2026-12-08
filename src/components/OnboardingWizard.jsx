@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { useUI } from "../context/UIContext";
 import { DEFAULT_PLANS } from "../../shared/plans.js";
+import DraftPolicies from "./DraftPolicies";
+import RecoverySheetButton from "./RecoverySheetButton";
 import useGymStore from "../store/gymStore";
 const windowElectron = window.electron || null;
 
 const INPUT_CLASS =
   "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-blue-600 transition-all";
 
-const OnboardingWizard = ({ onWizardComplete }) => {
+const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
   const [step, setStep] = useState("MANDATORY_SETUP");
   const [gymForm, setGymForm] = useState({
     gymName: "",
@@ -19,6 +21,7 @@ const OnboardingWizard = ({ onWizardComplete }) => {
   const [activating, setActivating] = useState(false);
   const { showToast } = useUI();
   const refreshLicense = useGymStore((state) => state.refreshLicense);
+  const licenseState = useGymStore((state) => state.licenseState);
 
   const handleSaveSetup = () => {
     if (
@@ -33,40 +36,33 @@ const OnboardingWizard = ({ onWizardComplete }) => {
     setStep("LICENSE_GATE");
   };
 
-  const saveGymSettings = () => {
-    windowElectron?.ipcRenderer.send("save-settings", {
-      gymName: gymForm.gymName.trim(),
-      gymPhone: gymForm.gymPhone.trim(),
-      trainerName: gymForm.trainerName.trim(),
-      location: gymForm.location.trim(),
-      gymPlans: DEFAULT_PLANS,
-    });
-  };
-
-  // The 30-day trial starts automatically the first time the app runs; this just finishes setup.
-  const startTrial = () => {
-    saveGymSettings();
-    showToast("Setup complete. Your 30-day free trial has started.", "success");
-    onWizardComplete();
-  };
-
-  const activateWithKey = async () => {
+  async function finishSetup(channel) {
     if (!windowElectron || activating) return;
     setActivating(true);
     try {
-      const result = await windowElectron.ipcRenderer.invoke("activate-license", licenseKey);
-      if (!result?.success) {
-        showToast(result?.error || "That license key was not accepted.", "error");
-        return;
+      const ipc = windowElectron.ipcRenderer;
+      if (channel) {
+        const activation = await ipc.invoke(channel, ...(channel === "activate-license" ? [licenseKey] : []));
+        if (!activation?.success) throw new Error(activation?.error || "Could not activate this PC.");
+        if (activation.data?.readOnly) throw new Error("The current license cannot activate this PC.");
+        await refreshLicense();
       }
-      saveGymSettings();
-      await refreshLicense();
-      showToast("License activated.", "success");
+      const result = await new Promise((resolve) => {
+        ipc.once("save-settings-response", (_event, response) => resolve(response));
+        ipc.send("save-settings", {
+          gymName: gymForm.gymName.trim(), gymPhone: gymForm.gymPhone.trim(),
+          trainerName: gymForm.trainerName.trim(), location: gymForm.location.trim(), gymPlans: DEFAULT_PLANS,
+        });
+      });
+      if (!result?.success) throw new Error(result?.error || "Could not save gym setup.");
+      showToast("Setup complete.", "success");
       onWizardComplete();
+    } catch (error) {
+      showToast(error.message, "error");
     } finally {
       setActivating(false);
     }
-  };
+  }
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center font-sans p-6 text-slate-800 select-none">
@@ -80,9 +76,11 @@ const OnboardingWizard = ({ onWizardComplete }) => {
             Welcome to SENOVA Gym
           </h1>
           <p className="text-xs text-slate-400">
-            Set up your gym. Everything stays on this computer.
+            Set up your gym. Member records are stored on this computer.
           </p>
         </div>
+
+        <button type="button" onClick={onOpenRecovery} disabled={activating} className="text-sm font-semibold text-blue-700">Open backup settings</button>
 
         {/* STEP 1: SETUP PROFILE */}
         {step === "MANDATORY_SETUP" && (
@@ -159,39 +157,37 @@ const OnboardingWizard = ({ onWizardComplete }) => {
               Start Using SENOVA Gym
             </h3>
 
-            <div
-              onClick={startTrial}
-              className="border-2 border-blue-600 bg-blue-50/10 rounded-xl p-4 cursor-pointer hover:bg-blue-50/40 transition-all"
-            >
-              <div className="flex justify-between items-center">
-                <div>
-                  <h4 className="font-black text-slate-900 text-sm">Start 30-Day Free Trial</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">
-                    Full features. After 30 days the app switches to view-and-export only until a
-                    license key is entered. Your data is never deleted.
-                  </p>
-                </div>
-                <span className="text-xs font-extrabold text-blue-600 whitespace-nowrap">Free</span>
-              </div>
-            </div>
+            {licenseState && !licenseState.readOnly && (
+              <button type="button" onClick={() => finishSetup()} disabled={activating}
+                className="w-full rounded-xl border border-blue-600 bg-blue-50 px-4 py-3 text-left text-sm font-bold disabled:opacity-60">
+                {licenseState.mode === "unactivated" ? `Continue offline · ${licenseState.daysLeft} day(s) to activate`
+                  : licenseState.mode === "trial" ? `Continue trial · ${licenseState.daysLeft} day(s) left` : "Save gym setup"}
+              </button>
+            )}
+            {licenseState?.cloudEnabled && (
+              <button type="button" onClick={() => finishSetup("sign-in-cloud-license")} disabled={activating}
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 text-left text-sm font-bold disabled:opacity-60">Activate with Google</button>
+            )}
 
             <div className="border border-slate-200 rounded-xl p-4 space-y-3">
-              <h4 className="font-bold text-sm text-slate-900">I have a license key</h4>
+              <h4 className="font-bold text-sm text-slate-900">I have an offline license key</h4>
               <textarea
                 value={licenseKey}
                 onChange={(e) => setLicenseKey(e.target.value)}
                 rows={3}
-                placeholder="Paste your license key here"
+                placeholder="Paste the license key issued for this PC"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
               />
               <button
-                onClick={activateWithKey}
+                onClick={() => finishSetup("activate-license")}
                 disabled={!licenseKey.trim() || activating}
                 className="w-full bg-slate-900 text-white font-bold text-xs py-3 rounded-xl hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed transition-all"
               >
                 {activating ? "Checking…" : "Activate License"}
               </button>
             </div>
+            <RecoverySheetButton gymName={gymForm.gymName} disabled={activating} />
+            <DraftPolicies />
           </div>
         )}
       </div>

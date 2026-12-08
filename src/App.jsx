@@ -20,6 +20,7 @@ import { UIProvider } from "./context/UIContext";
 function App() {
   const [activeTab, setActiveTab] = useState("members");
   const [isInitialized, setIsInitialized] = useState(false);
+  const [showSetupRecovery, setShowSetupRecovery] = useState(false);
   const [session, setSession] = useState(null);
   // Full-page member profile view, opened by clicking a member's name in
   // MembersList. Kept in App (not MembersList's own state) so it renders as
@@ -41,6 +42,7 @@ function App() {
     if (useGymStore.getState().role === next) return;
     setRole(next);
     setIsInitialized(false);
+    setShowSetupRecovery(false);
     setActiveTab("members");
     setProfileMemberId(null);
     setEnquiry(null);
@@ -100,7 +102,15 @@ function App() {
     return (
       <UIProvider>
         <DataWarningsBanner />
-        <OnboardingWizard onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} />
+        {showSetupRecovery ? (
+          <div className="mx-auto max-w-5xl p-6">
+            <button type="button" onClick={() => setShowSetupRecovery(false)} className="mb-4 text-sm font-semibold text-blue-700">Back to setup</button>
+            <SettingsPage />
+          </div>
+        ) : (
+          <OnboardingWizard onOpenRecovery={() => setShowSetupRecovery(true)}
+            onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} />
+        )}
       </UIProvider>
     );
   }
