@@ -437,3 +437,28 @@ test("A4 migration preserves payments and attendance across pre-A0 and A0 snapsh
     assert.deepEqual(runMigrations(db, { migrations: DEFAULT_MIGRATIONS.slice(0, 6), snapshot: () => assert.fail("second migration must be a no-op") }).ran, []);
   }
 });
+
+test("011 adds date and member/date indexes without rewriting duplicate legacy contacts", (t) => {
+  const { makeTempDb, insertMember } = require("./helpers.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db, { migrations: DEFAULT_MIGRATIONS.filter(({ version }) => version <= 10) });
+  insertMember(db, { name: "Old record one", phone: "9000000001" });
+  insertMember(db, { name: "Old record two", phone: "9000000001" });
+  let snapshots = 0;
+  runMigrations(db, { snapshot: () => { snapshots += 1; } });
+  assert.equal(snapshots, 1);
+  assert.equal(currentVersion(db), LATEST_SCHEMA_VERSION);
+  for (const [sql, index] of [
+    ["SELECT * FROM attendance WHERE date = ?", "idx_att_date"],
+    ["SELECT * FROM attendance WHERE memberId = ? AND date = ?", "idx_att_member_date"],
+    ["SELECT * FROM members WHERE expiryDate <= ?", "idx_members_expiry"],
+    ["SELECT * FROM payments WHERE paidOn = ?", "idx_payments_paidOn"],
+    ["SELECT * FROM payments WHERE memberId = ?", "idx_payments_memberId"],
+  ]) {
+    const parameters = sql.includes("AND") ? [1, "2026-12-08"] : ["2026-12-08"];
+    const [query] = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...parameters);
+    assert.match(query.detail, new RegExp(index));
+  }
+  assert.deepEqual(db.prepare("SELECT name FROM members ORDER BY id").pluck().all(), ["Old record one", "Old record two"]);
+});
