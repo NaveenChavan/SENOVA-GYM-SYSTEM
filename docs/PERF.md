@@ -22,3 +22,12 @@ The script creates its own temporary directory, checks row counts, and removes t
 | Create and verify an encrypted v2 archive | 1 | 7,473.63 | 7,473.63 |
 
 SQLite chose the attendance date index, attendance member/date index, payment member index, and covering expiry index for the corresponding queries. The migration regression also checks payment-date index selection and confirms that existing duplicate phone records survive migration. The one-run measurements describe observed elapsed time.
+
+## Attendance report pagination
+
+A second run on the same Linux host requested a range containing all 200,000 attendance rows. The first request returned 50 records, full date totals, and the peak-hour summary. Moving to the next page fetched records and a count without recomputing the hourly summary. Member tables, today’s log, and attendance history render 50 rows at a time. The attendance report reads full-range export data only when the Owner chooses CSV, PDF, or Print.
+
+| Operation | Samples | Median (ms) | p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Full attendance range summary and first page | 5 | 1,237.88 | 1,366.58 |
+| Attendance range detail page | 5 | 40.24 | 90.04 |

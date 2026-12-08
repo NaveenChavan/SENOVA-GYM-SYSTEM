@@ -42,8 +42,8 @@ const { createCrashReporter, describeCrash, readTelemetryId, setTelemetryConsent
 const { createUpdateController, updateFeed } = require("./backend/cloud/updater.js");
 const { createCloudBackupService } = require("./backend/cloud/backup.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
-const { localDateStr, addDays, isDateStr, memberStatus } = require("./shared/dates.js");
-const { summarizeAttendanceHours } = require("./shared/attendanceHours.js");
+const { localDateStr, addDays, memberStatus } = require("./shared/dates.js");
+const { readAttendancePage, readAttendanceExport } = require("./backend/attendanceReport.js");
 const { validateMemberInput, validateRenewalInput, validateTrainerInput } = require("./backend/validation.js");
 const phoneRules = require("./backend/phoneRules.js");
 const membersQuery = require("./backend/membersQuery.js");
@@ -2482,19 +2482,21 @@ ipcMain.on("get-report-expiring-members", (event, payload) => {
 
 ipcMain.on("get-report-attendance-range", (event, payload) => {
   if (denyLockedRead(event, "get-report-attendance-range-response")) return;
-  const { startDate, endDate } = payload || {};
-  if (![startDate, endDate].every((date) => isDateStr(date) && addDays(date, 0) === date) || startDate > endDate) {
-    return event.reply("get-report-attendance-range-response", { success: false, error: "Choose a valid attendance date range." });
-  }
   try {
-    const rows = db
-      .prepare(`SELECT * FROM attendance WHERE date >= ? AND date <= ? ORDER BY date DESC, id DESC`)
-      .all(startDate, endDate);
-    event.reply("get-report-attendance-range-response", {
-      success: true, data: rows, range: { startDate, endDate }, hours: summarizeAttendanceHours(rows),
-    });
-  } catch (err) {
-    event.reply("get-report-attendance-range-response", { success: false, error: err.message });
+    event.reply("get-report-attendance-range-response", { success: true, ...readAttendancePage(db, payload) });
+  } catch (error) {
+    event.reply("get-report-attendance-range-response", { success: false, error: error.message });
+  }
+});
+
+ipcMain.handle("get-attendance-export", (event, range) => {
+  const denied = guardWrite("report.exportCsv");
+  if (denied) return { success: false, error: denied.error };
+  if (!isWindowMainFrame(mainWindow, event) || restoringDatabase) return { success: false, error: "Open the attendance report as Owner." };
+  try {
+    return { success: true, rows: readAttendanceExport(db, range) };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 

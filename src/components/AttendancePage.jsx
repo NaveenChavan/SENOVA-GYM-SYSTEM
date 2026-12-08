@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import MemberAvatar from "./ui/MemberAvatar";
+import PageControls from "./ui/PageControls";
+import { pageRange } from "../../shared/pagination.js";
 import { localDateStr, memberStatus } from "../../shared/dates.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
 import { faceLandmarkMetrics, runLivenessCheck } from "../../shared/liveness.js";
@@ -27,11 +29,13 @@ const AttendancePage = () => {
   const [scanResults, setScanResults] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [todayLog, setTodayLog] = useState([]);
+  const [todayPage, setTodayPage] = useState(1);
 
   // History state
   const [historyDate, setHistoryDate] = useState(localDateStr());
   const [historyData, setHistoryData] = useState([]);
   const [historySearch, setHistorySearch] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
 
   const showToastRef = useRef(showToast);
   useEffect(() => { showToastRef.current = showToast; }, [showToast]);
@@ -117,6 +121,7 @@ const AttendancePage = () => {
   };
 
   const handleHistoryDateChange = (e) => {
+    setHistoryPage(1);
     const newDate = e.target.value;
     setHistoryDate(newDate);
     historyDateRef.current = newDate;
@@ -523,6 +528,8 @@ const AttendancePage = () => {
   }, [cooldownUntil, cooldownTick]);
 
   const filteredHistory = historyData.filter((entry) => matchesMemberSearch({ name: entry.memberName, phone: entry.phone }, historySearch));
+  const todayPagination = pageRange(todayLog.length, todayPage);
+  const historyPagination = pageRange(filteredHistory.length, historyPage);
 
   // Attendance rows store no photo; the avatar loads it lazily by memberId.
   // Members whose record was deleted simply fall back to the initial-letter avatar.
@@ -763,7 +770,7 @@ const AttendancePage = () => {
           </p>
         ) : (
           <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
-            {todayLog.map((entry) => (
+            {todayLog.slice(todayPagination.start, todayPagination.end).map((entry) => (
               <div key={entry.id} className="flex justify-between items-center py-2.5">
                 <div className="flex items-center gap-3">
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
@@ -779,6 +786,7 @@ const AttendancePage = () => {
             ))}
           </div>
         )}
+        <PageControls pagination={todayPagination} onPage={setTodayPage} label="Today’s attendance pages" />
       </div>
 
       {/* Attendance History */}
@@ -796,7 +804,7 @@ const AttendancePage = () => {
           <input
             type="text"
             value={historySearch}
-            onChange={(e) => setHistorySearch(e.target.value)}
+            onChange={(e) => { setHistorySearch(e.target.value); setHistoryPage(1); }}
             placeholder="Search by name or phone..."
             className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white"
           />
@@ -810,7 +818,7 @@ const AttendancePage = () => {
           </p>
         ) : (
           <div className="divide-y divide-slate-100 max-h-[350px] overflow-y-auto">
-            {filteredHistory.map((entry) => (
+            {filteredHistory.slice(historyPagination.start, historyPagination.end).map((entry) => (
               <div key={entry.id} className="flex justify-between items-center py-2.5">
                 <div className="flex items-center gap-3">
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
@@ -829,6 +837,7 @@ const AttendancePage = () => {
             ))}
           </div>
         )}
+        <PageControls pagination={historyPagination} onPage={setHistoryPage} label="Attendance history pages" />
       </div>
     </div>
   );

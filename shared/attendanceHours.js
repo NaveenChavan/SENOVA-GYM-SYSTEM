@@ -20,10 +20,10 @@ export function localAttendanceTime(value) {
 export function summarizeAttendanceHours(rows) {
   const counts = Array(24).fill(0);
   let unknown = 0;
-  for (const { checkInTime } of rows) {
+  for (const { checkInTime, count = 1 } of rows) {
     const clock = localAttendanceTime(checkInTime);
-    if (clock) counts[Number(clock.slice(0, 2))] += 1;
-    else unknown += 1;
+    if (clock) counts[Number(clock.slice(0, 2))] += count;
+    else unknown += count;
   }
   const largest = Math.max(...counts);
   const peakHours = largest ? counts.flatMap((count, hour) => count === largest ? [hour] : []) : [];

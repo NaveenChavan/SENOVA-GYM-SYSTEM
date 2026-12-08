@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
+import PageControls from "../ui/PageControls";
 import { localAttendanceTime } from "../../../shared/attendanceHours.js";
 const windowElectron = window.electron || null;
 
@@ -10,7 +11,8 @@ const hourLabel = (hour) => `${String(hour).padStart(2, "0")}:00`;
 
 const AttendanceReport = () => {
   const [data, setData] = useState([]);
-  const [hours, setHours] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [pagination, setPagination] = useState(null);
   const [appliedRange, setAppliedRange] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,14 +21,14 @@ const AttendanceReport = () => {
     endDate: localDateStr(),
   });
 
-  const fetchReport = useCallback((activeFilters) => {
+  const fetchReport = useCallback((activeFilters, page = 1, includeSummary = true) => {
     if (!windowElectron) return;
     if (!activeFilters.startDate || !activeFilters.endDate) return;
     setError("");
     setLoading(true);
     windowElectron.ipcRenderer.send("get-report-attendance-range", {
       startDate: activeFilters.startDate,
-      endDate: activeFilters.endDate,
+      endDate: activeFilters.endDate, page, includeSummary,
     });
   }, []);
 
@@ -36,7 +38,8 @@ const AttendanceReport = () => {
       setLoading(false);
       if (arg.success) {
         setData(arg.data || []);
-        setHours(arg.hours);
+        if (arg.summary) setSummary(arg.summary);
+        setPagination(arg.pagination);
         setAppliedRange(arg.range);
       } else setError(arg.error || "Could not load attendance.");
     };
@@ -58,26 +61,24 @@ const AttendanceReport = () => {
     fetchReport(filters);
   };
 
-  // Group by date for summary
-  const dateGroups = data.reduce((acc, entry) => {
-    acc[entry.date] = (acc[entry.date] || 0) + 1;
-    return acc;
-  }, {});
-  const uniqueDates = Object.keys(dateGroups).sort().reverse();
-  const avgPerDay = uniqueDates.length > 0 ? Math.round(data.length / uniqueDates.length) : 0;
-
-  // Export data preparation
+  const total = summary?.total ?? 0;
+  const days = summary?.days ?? [];
+  const hours = summary?.hours;
+  const avgPerDay = days.length ? Math.round(total / days.length) : 0;
   const exportHeaders = ["Date", "Member Name", "Phone", "Check-in Time"];
-  const exportRows = data.map((a) => [a.date, a.memberName, a.phone, localAttendanceTime(a.checkInTime) || "Unknown"]);
   const range = appliedRange || filters;
+  const loadExport = async () => {
+    const result = await windowElectron.ipcRenderer.invoke("get-attendance-export", range);
+    if (!result?.success) throw new Error(result?.error || "Could not load attendance for export.");
+    const dayCount = new Set(result.rows.map(([date]) => date)).size;
+    return { rows: result.rows, summaryCards: [
+      { label: "Total Check-ins", value: result.rows.length },
+      { label: "Days Covered", value: dayCount },
+      { label: "Avg per Day", value: dayCount ? Math.round(result.rows.length / dayCount) : 0 },
+    ] };
+  };
   const rangeSlug = `${range.startDate}-to-${range.endDate}`;
   const maxHourCount = hours ? Math.max(...hours.counts) : 0;
-  const summaryCards = [
-    { label: "Total Check-ins", value: data.length },
-    { label: "Days Covered", value: uniqueDates.length },
-    { label: "Avg per Day", value: avgPerDay },
-  ];
-
   return (
     <div className="space-y-4">
       {/* Filters & Export */}
@@ -92,11 +93,10 @@ const AttendanceReport = () => {
           title="Attendance Report"
           subtitle={`${range.startDate} to ${range.endDate}`}
           headers={exportHeaders}
-          rows={exportRows}
-          summaryCards={summaryCards}
+          loadExport={loadExport}
           csvFilename={`attendance-${rangeSlug}.csv`}
           pdfFilename={`attendance-${rangeSlug}.pdf`}
-          disabled={loading || Boolean(error) || data.length === 0}
+          disabled={loading || Boolean(error) || total === 0}
         />
       </div>
 
@@ -104,11 +104,11 @@ const AttendanceReport = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Check-ins</p>
-          <h3 className="text-xl font-black text-slate-900 mt-1 font-mono">{data.length}</h3>
+          <h3 className="text-xl font-black text-slate-900 mt-1 font-mono">{total}</h3>
         </div>
         <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Days Covered</p>
-          <h3 className="text-xl font-black text-blue-600 mt-1 font-mono">{uniqueDates.length}</h3>
+          <h3 className="text-xl font-black text-blue-600 mt-1 font-mono">{days.length}</h3>
         </div>
         <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avg per Day</p>
@@ -142,19 +142,19 @@ const AttendanceReport = () => {
               headers={["Local hour", "Check-ins"]}
               rows={[...hours.counts.map((count, hour) => [hourLabel(hour), count]), ["Unknown", hours.unknown]]}
               csvFilename={`attendance-hours-${rangeSlug}.csv`} pdfFilename={`attendance-hours-${rangeSlug}.pdf`}
-              disabled={Boolean(error) || data.length === 0} />
+              disabled={Boolean(error) || total === 0} />
           </section>}
           {/* Daily Breakdown */}
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
             <h4 className="text-xs font-black text-slate-700 uppercase tracking-widest">Daily Breakdown</h4>
-            {uniqueDates.length === 0 ? (
+            {days.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-4">No attendance data for this range.</p>
             ) : (
               <div className="space-y-2 max-h-[200px] overflow-y-auto">
-                {uniqueDates.map((date) => (
+                {days.map(({ date, count }) => (
                   <div key={date} className="flex justify-between items-center bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5">
                     <span className="text-xs font-bold text-slate-700 font-mono">{date}</span>
-                    <span className="text-xs font-black text-blue-600 font-mono">{dateGroups[date]} check-ins</span>
+                    <span className="text-xs font-black text-blue-600 font-mono">{count} check-ins</span>
                   </div>
                 ))}
               </div>
@@ -189,6 +189,7 @@ const AttendanceReport = () => {
                 </table>
               </div>
             )}
+            {pagination && <PageControls pagination={pagination} onPage={(page) => fetchReport(range, page, false)} label="Attendance report pages" />}
           </div>
         </>
       )}

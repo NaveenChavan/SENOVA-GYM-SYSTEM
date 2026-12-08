@@ -121,3 +121,7 @@ Use the generic update provider for stable and beta folders. Normal app quit nev
 ## 8 December 2026 · A8 crash reporting
 
 Default to off and require Owner opt-in. Generate a random installation ID only after consent, preserve the active preference on restore, and replace the ID on a later opt-in after withdrawal. Keep fixed error descriptions and packaged code locations in diagnostic payloads and local crash logs. Drop raw messages, path names, function names, and arbitrary stack content. Limit reports to three per hour, with no retry queue. The B4 receiver will enforce the same wire format.
+
+## 8 December 2026 · A9 list and report pagination
+
+Keep the shared photo-free member directory for search and member lookup. Render member and attendance tables in pages of 50. Read attendance report details in pages from main. Summaries cover the selected dates and are computed when applying a new range. Full CSV, PDF and print data are fetched only at the Owner’s request.

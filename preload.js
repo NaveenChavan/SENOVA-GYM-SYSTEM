@@ -151,6 +151,7 @@ const INVOKE_CHANNELS = new Set([
   "configure-cloud-backup",
   "configure-auto-backup",
   "get-license-status",
+  "get-attendance-export",
   "activate-license",
   "sign-in-cloud-license",
   "refresh-cloud-license",

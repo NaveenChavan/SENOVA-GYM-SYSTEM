@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { printReport } from "../../utils/printReport";
 import { exportPdf } from "../../utils/exportPdf";
 import { localDateStr } from "../../../shared/dates.js";
+import { useUI } from "../../context/UIContext";
 import useGymStore from "../../store/gymStore";
 const windowElectron = window.electron || null;
 
@@ -22,7 +23,8 @@ const windowElectron = window.electron || null;
 const ReportExportBar = ({
   title,
   headers,
-  rows,
+  rows = [],
+  loadExport,
   subtitle,
   summaryCards,
   csvFilename,
@@ -30,42 +32,37 @@ const ReportExportBar = ({
   disabled = false,
 }) => {
   const [exporting, setExporting] = useState(null); // 'csv' | 'pdf' | null
+  const { showToast } = useUI();
   const owner = useGymStore((state) => state.role === "owner");
   if (!owner) return null;
 
-  const handleCsvExport = () => {
-    if (!windowElectron || disabled || rows.length === 0) return;
-    setExporting("csv");
-    const handleResponse = () => {
-      windowElectron.ipcRenderer.removeListener("export-report-csv-response", handleResponse);
+  async function exportReport(format) {
+    if (disabled || exporting || (!loadExport && rows.length === 0)) return;
+    setExporting(format);
+    try {
+      const { rows: records, summaryCards: totals } = loadExport ? await loadExport() : { rows, summaryCards };
+      if (!records.length) return;
+      if (format === "csv" && windowElectron) {
+        const result = await new Promise((resolve) => {
+          windowElectron.ipcRenderer.once("export-report-csv-response", (_event, response) => resolve(response));
+          windowElectron.ipcRenderer.send("export-report-csv", {
+            headers, rows: records, defaultFilename: csvFilename || `report-${localDateStr()}.csv`,
+          });
+        });
+        if (!result?.success && !result?.canceled) throw new Error(result?.error || "Could not export CSV.");
+      } else if (format === "pdf") {
+        const result = await exportPdf({ title, headers, rows: records, subtitle, summaryCards: totals,
+          defaultFilename: pdfFilename || `report-${localDateStr()}.pdf` });
+        if (!result?.success && !result?.canceled) throw new Error(result?.error || "Could not export PDF.");
+      } else if (format === "print") {
+        printReport({ title, headers, rows: records, subtitle, summaryCards: totals });
+      }
+    } catch (error) {
+      showToast(error.message || "Could not export the report.", "error");
+    } finally {
       setExporting(null);
-    };
-    windowElectron.ipcRenderer.on("export-report-csv-response", handleResponse);
-    windowElectron.ipcRenderer.send("export-report-csv", {
-      headers,
-      rows,
-      defaultFilename: csvFilename || `report-${localDateStr()}.csv`,
-    });
-  };
-
-  const handlePdfExport = async () => {
-    if (disabled || rows.length === 0) return;
-    setExporting("pdf");
-    await exportPdf({
-      title,
-      headers,
-      rows,
-      subtitle,
-      summaryCards,
-      defaultFilename: pdfFilename || `report-${localDateStr()}.pdf`,
-    });
-    setExporting(null);
-  };
-
-  const handlePrint = () => {
-    if (disabled || rows.length === 0) return;
-    printReport({ title, headers, rows, subtitle, summaryCards });
-  };
+    }
+  }
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
@@ -73,8 +70,8 @@ const ReportExportBar = ({
 
       {/* CSV Button */}
       <button
-        onClick={handleCsvExport}
-        disabled={disabled || exporting === "csv"}
+        onClick={() => exportReport("csv")}
+        disabled={disabled || Boolean(exporting)}
         className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
         title="Export as CSV"
       >
@@ -88,8 +85,8 @@ const ReportExportBar = ({
 
       {/* PDF Button */}
       <button
-        onClick={handlePdfExport}
-        disabled={disabled || exporting === "pdf"}
+        onClick={() => exportReport("pdf")}
+        disabled={disabled || Boolean(exporting)}
         className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
         title="Export as PDF"
       >
@@ -103,8 +100,8 @@ const ReportExportBar = ({
 
       {/* Print Button */}
       <button
-        onClick={handlePrint}
-        disabled={disabled}
+        onClick={() => exportReport("print")}
+        disabled={disabled || Boolean(exporting)}
         className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
         title="Print Report"
       >

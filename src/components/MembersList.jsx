@@ -4,6 +4,8 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
+import PageControls from "./ui/PageControls";
+import { pageRange } from "../../shared/pagination.js";
 import MemberImportWizard from "./MemberImportWizard";
 import PaymentUpiQr from "./PaymentUpiQr";
 import PaymentReceiptDialog from "./PaymentReceiptDialog";
@@ -22,6 +24,7 @@ const MembersList = ({ onViewProfile }) => {
   const { showToast, showConfirm } = useUI();
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [page, setPage] = useState(1);
   const [showOnlyPending, setShowOnlyPending] = useState(false);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const menuBtnRefs = useRef({});
@@ -162,6 +165,8 @@ const MembersList = ({ onViewProfile }) => {
     return matchesSearch && matchesPending;
   });
 
+  const pagination = pageRange(filteredMembers.length, page);
+
   const sendDuesReminder = (member) => {
     if (!windowElectron) return;
     windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: member.id, type: "reminder" });
@@ -281,7 +286,7 @@ const MembersList = ({ onViewProfile }) => {
           {owner && <button type="button" onClick={() => setShowImport(true)}
             className="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">Import members</button>}
           <button
-            onClick={() => setShowOnlyPending(!showOnlyPending)}
+            onClick={() => { setShowOnlyPending(!showOnlyPending); setPage(1); }}
             className={`font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center gap-2 border ${
               showOnlyPending
                 ? "bg-rose-50 text-rose-600 border-rose-200"
@@ -298,7 +303,7 @@ const MembersList = ({ onViewProfile }) => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
               placeholder="Search Name or Mobile..."
               className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-blue-600 transition-all shadow-sm text-slate-800"
             />
@@ -329,7 +334,7 @@ const MembersList = ({ onViewProfile }) => {
               </tr>
             </thead>
             <tbody className="text-xs font-semibold divide-y divide-slate-100 text-slate-700">
-              {filteredMembers.map((member) => {
+              {filteredMembers.slice(pagination.start, pagination.end).map((member) => {
                 const status = memberStatus(member);
                 const coach = getTrainerBadge(member.assignedTrainerId);
 
@@ -511,6 +516,7 @@ const MembersList = ({ onViewProfile }) => {
             </tbody>
           </table>
         </div>
+        <PageControls pagination={pagination} onPage={setPage} label="Member list pages" />
       </div>
 
       {showImport && owner && <MemberImportWizard onClose={() => setShowImport(false)} onImported={refreshAll} />}

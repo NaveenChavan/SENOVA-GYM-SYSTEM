@@ -12,6 +12,7 @@ const Database = require("better-sqlite3-multiple-ciphers");
 const { runMigrations } = require("../backend/migrations/index.js");
 const { ensurePhoneIndexes } = require("../backend/phoneRules.js");
 const { listMembers } = require("../backend/membersQuery.js");
+const { readAttendancePage } = require("../backend/attendanceReport.js");
 const { readDailyClosing } = require("../backend/duesReport.js");
 const { createBackupFile, inspectBackup } = require("../backend/backup.js");
 const { addDays } = require("../shared/dates.js");
@@ -89,6 +90,13 @@ function run() {
       measure(label, () => statement.all(...params));
       console.log(db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...params).map(({ detail }) => detail).join(" | "));
     }
+
+    const range = { startDate: addDays(TODAY, -120), endDate: TODAY };
+    const report = readAttendancePage(db, range);
+    assert.equal(report.summary.total, counts.attendance);
+    assert.equal(report.data.length, 50);
+    measure("Full attendance range summary and first page", () => readAttendancePage(db, range), 5);
+    measure("Attendance range detail page", () => readAttendancePage(db, { ...range, page: 2, includeSummary: false }), 5);
 
     const archive = path.join(dir, "fixture.senovabackup");
     const passphrase = "synthetic example backup words";

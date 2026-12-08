@@ -45,6 +45,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "save-face-descriptor": "member.faceDescriptor",
   "export-report-pdf": "report.exportPdf",
   "export-report-csv": "report.exportCsv",
+  "get-attendance-export": "report.exportCsv",
   "start-camera-session": "camera.start",
   "stop-camera-session": "camera.stop",
   "setup-owner-pin": "session.setupOwner",
