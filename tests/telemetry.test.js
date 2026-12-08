@@ -53,3 +53,24 @@ test("reports require consent, are bounded, and an opt-out cancels the current r
   assert.equal(await reporter.report("renderer-error"), false);
   assert.notEqual(setTelemetryConsent(db, true), id);
 });
+
+test("crash HTTP requests omit authentication and do not retry or follow redirects", async () => {
+  const { createHttpCloudClient } = require("../backend/cloud/client.js");
+  const controller = new AbortController();
+  let calls = 0;
+  const payload = { message: "Renderer application error", stack: "" };
+  const client = createHttpCloudClient({ mode: "local", baseUrl: "http://localhost:8787", fetchImpl: async (url, options) => {
+    calls += 1;
+    assert.equal(url.pathname, "/v1/telemetry/crash");
+    assert.equal(options.method, "POST");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.headers["Idempotency-Key"], undefined);
+    assert.deepEqual(JSON.parse(options.body), payload);
+    controller.abort();
+    assert.equal(options.signal.aborted, true);
+    return new Response(null, { status: 503 });
+  } });
+  await assert.rejects(client.crashReport(payload, controller.signal), { status: 503 });
+  assert.equal(calls, 1);
+});

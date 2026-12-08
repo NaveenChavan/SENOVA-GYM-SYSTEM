@@ -57,3 +57,22 @@ test("an update is checked again before an authorized restart and never installs
   await controller.install(() => true);
   assert.equal(installations, 1);
 });
+
+test("leaving the authorized screen while rechecking the installer prevents restart", async () => {
+  const updater = Object.assign(new EventEmitter(), {
+    setFeedURL() {},
+    async checkForUpdates() { return { isUpdateAvailable: true, updateInfo: { version: "1.2.3" } }; },
+    async downloadUpdate() { return ["fixture.exe"]; },
+    quitAndInstall() { assert.fail("installer may not restart after authorization was lost"); },
+  });
+  let active = true;
+  let calls = 0;
+  const controller = createUpdateController({ config, updater, verify: async () => {
+    calls += 1;
+    if (calls === 2) active = false;
+    return true;
+  } });
+  assert.equal((await controller.check()).status, "ready");
+  await assert.rejects(controller.install(() => active), /active work/);
+  assert.equal(controller.status().status, "ready");
+});

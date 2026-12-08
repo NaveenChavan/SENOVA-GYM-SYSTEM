@@ -174,3 +174,25 @@ test("restoring a modern archive preserves this profile's account and offline le
   assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'offlineLease'").pluck().get(), "local");
   assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'pinResetUsed'").pluck().get(), "local");
 });
+
+test("restoring an archive cannot reinstate withdrawn telemetry or enable cloud backups", (t) => {
+  const source = makeTempDb({ key: fixtureKey });
+  const candidate = makeTempDb({ key: fixtureKey });
+  t.after(source.cleanup);
+  t.after(candidate.cleanup);
+  runMigrations(source.db);
+  runMigrations(candidate.db);
+  candidate.db.exec(`INSERT INTO app_state VALUES
+    ('crashTelemetryInstallId', '00000000-0000-4000-8000-000000000000'),
+    ('cloudBackupEnabled', 'true')`);
+  const restoredPath = path.join(candidate.dir, "gym.db");
+  candidate.db.close();
+  restoreApi().finalizeRestoreCandidate({ liveDb: source.db, restoredPath, databaseKey: fixtureKey });
+  const reopened = new Database(restoredPath, { readonly: true });
+  try {
+    reopened.key(fixtureKey);
+    assert.deepEqual(reopened.prepare("SELECT key FROM app_state WHERE key IN ('crashTelemetryInstallId', 'cloudBackupEnabled')").all(), []);
+  } finally {
+    reopened.close();
+  }
+});

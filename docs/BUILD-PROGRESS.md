@@ -75,6 +75,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A8 | T6, signed Windows updater wiring | `f4e1f10` | Lint clean. Tests 337 passed, 0 failed. Build 11.16 s. IPC guard check 81 handlers, 54 guarded. Tested signature requirements, owner-initiated install state, and stable/beta feeds with fixtures. | A8-T7, opt-in crash telemetry. Windows Authenticode and signed installer drill remain manual. |
 
-| A8 | T7, opt-in anonymous crash reports | `A8-T7: add owner-controlled anonymous crash reporting` | Lint clean. Tests 339 passed, 0 failed. Build 11.91 s. IPC guard check 82 handlers, 55 guarded. Verified default off, sanitization, and withdrawal cancellation on fixtures. | A8-T8, milestone review. B4 receiver pending. |
+| A8 | T7, opt-in anonymous crash reports | `ccdf0b7` | Lint clean. Tests 339 passed, 0 failed. Build 11.91 s. IPC guard check 82 handlers, 55 guarded. Verified default off, sanitization, and withdrawal cancellation on fixtures. | A8-T8, milestone review. B4 receiver pending. |
+
+| A8 | T8, cloud client milestone review | `m-A8` | Lint clean. Tests 342 passed, 0 failed. Build 14.50 s. IPC guard check 82 handlers, 55 guarded. [A8 report](reports/A8.md) | A9-T1, synthetic seed, migration 011, and Linux measurements. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
