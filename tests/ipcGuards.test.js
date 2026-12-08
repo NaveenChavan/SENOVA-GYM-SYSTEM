@@ -407,3 +407,25 @@ test("kiosk face data includes only saved descriptor IDs, arrays and the thresho
   assert.deepEqual(result.descriptors, [{ id: member.id, descriptor }]);
   assert.equal(result.threshold, 0.47);
 });
+
+test("a recovery sheet cannot be written after main loses Owner authorization during PDF rendering", async () => {
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "save-backup-recovery-sheet");
+  let role = "staff";
+  let dialogs = 0;
+  const guardWrite = createWriteGuard({ getRole: () => role, isReadOnly: () => true });
+  const handler = loadHandler(block.code, {
+    guardWrite, db: {}, roleRevision: 1, restoringDatabase: false,
+    sameBackupOwner: () => role === "owner", mainWindow: {},
+    dialog: { async showSaveDialog() { dialogs += 1; return { filePath: "fixture.pdf" }; } },
+    readSettingsObject: () => ({ gymName: "Fixture" }),
+    recoverySheetHtml: () => "",
+    async renderPdf() { role = null; return Buffer.from("fixture"); },
+    app: { getVersion: () => "fixture" },
+    writeDocumentExport: () => assert.fail("must not export after the Owner locks"),
+  });
+  assert.match((await handler({})).error, /only the owner/i);
+  assert.equal(dialogs, 0);
+  role = "owner";
+  assert.match((await handler({})).error, /unlock as owner/i);
+  assert.equal(dialogs, 1);
+});

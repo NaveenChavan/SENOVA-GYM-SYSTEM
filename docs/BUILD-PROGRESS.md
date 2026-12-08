@@ -83,6 +83,8 @@ Working branch `integration/full-build`. All work is local.
 
 | A9 | T2, member and attendance pagination | `34418e6` | Lint clean. Tests 345 passed, 0 failed. Build 12.11 s. IPC guard check 83 handlers, 56 guarded. Full-range attendance summary median 1,237.88 ms and detail page median 40.24 ms on Linux with 200k rows. | A9-T3, packaging, recovery sheet, and draft policies. |
 
-| A9 | T3, Windows packaging and backup recovery onboarding | `A9-T3: validate Windows packaging and add recovery sheet` | Lint clean. Tests 346 passed, 0 failed. Build 13.32 s. IPC guard check 84 handlers, 57 guarded. Electron-builder schema, retained app data, and 256 px ICO validated statically. | A9-T4, app milestone review. Windows installer build and smoke test remain manual. |
+| A9 | T3, Windows packaging and backup recovery onboarding | `7d48229` | Lint clean. Tests 346 passed, 0 failed. Build 13.32 s. IPC guard check 84 handlers, 57 guarded. Electron-builder schema, retained app data, and 256 px ICO validated statically. | A9-T4, app milestone review. Windows installer build and smoke test remain manual. |
+
+| A9 | T4, desktop release milestone review | `m-A9` | Lint clean. Tests 349 passed, 0 failed. Build 13.00 s. IPC guard check 84 handlers, 57 guarded. [A9 report](reports/A9.md) | B0-T1, write the Worker contract first and scaffold local Cloudflare development. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

@@ -462,3 +462,19 @@ test("011 adds date and member/date indexes without rewriting duplicate legacy c
   }
   assert.deepEqual(db.prepare("SELECT name FROM members ORDER BY id").pluck().all(), ["Old record one", "Old record two"]);
 });
+
+test("011 leaves a preexisting signed payment total and append-only rules intact", (t) => {
+  const { makeTempDb } = require("./helpers.js");
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db, { migrations: DEFAULT_MIGRATIONS.filter(({ version }) => version <= 10) });
+  const insert = db.prepare("INSERT INTO payments (memberId, memberName, amount, type, paidOn, createdAt) VALUES (1, 'Fixture', ?, ?, ?, ?)");
+  insert.run(800, "registration", "2026-12-07", "2026-12-07T12:00:00.000Z");
+  insert.run(-100, "adjustment", "2026-12-08", "2026-12-08T12:00:00.000Z");
+  const ledger = db.prepare("SELECT id, amount, type, paidOn FROM payments ORDER BY id");
+  const before = ledger.all();
+  runMigrations(db);
+  assert.deepEqual(ledger.all(), before);
+  assert.equal(totalRevenue(db), 700);
+  assert.throws(() => db.prepare("UPDATE payments SET amount = 0").run(), /append-only/);
+});
