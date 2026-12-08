@@ -7,7 +7,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { windowErrorPayload, rejectionPayload } from '../shared/rendererError.js'
 
 // A0-T4b: process-level failures must reach the log too, not only React render
-// errors. main.js applies the 5/min limit, the 4 KB cap and phone masking.
+// errors. main.js keeps only a fixed diagnostic and packaged frame locations.
 function reportRendererError(payload) {
   try {
     window.electron?.ipcRenderer?.send("renderer-error", payload)

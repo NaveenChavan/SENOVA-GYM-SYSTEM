@@ -33,7 +33,7 @@ function createHttpCloudClient({
   if (!["local", "live"].includes(mode)) throw new Error("Choose local or live mode for HTTP.");
   const origin = normalizeApiOrigin(mode, baseUrl);
 
-  async function request(path, { method = "GET", token, json, idempotencyKey } = {}) {
+  async function request(path, { method = "GET", token, json, idempotencyKey, signal } = {}) {
     const headers = { Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (json !== undefined) headers["Content-Type"] = "application/json";
@@ -45,7 +45,7 @@ function createHttpCloudClient({
       try {
         response = await fetchImpl(new URL(path, origin), {
           method, headers, body: json === undefined ? undefined : JSON.stringify(json),
-          signal: AbortSignal.timeout(timeoutMs), redirect: "error",
+          signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs), redirect: "error",
         });
       } catch {
         if (attempt + 1 === limit) throw new CloudError("Could not reach the cloud service. Check the connection and try again.", { code: "NETWORK_ERROR" });
@@ -125,6 +125,7 @@ function createHttpCloudClient({
       await response.body?.cancel().catch(() => {});
     },
     getBackup: (token, target) => transfer(token, target, "GET"),
+    crashReport: (json, signal) => request("/v1/telemetry/crash", { method: "POST", json, signal }),
   };
 }
 

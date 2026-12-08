@@ -25,6 +25,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "update-trainer": "trainer.update",
   "delete-trainer": "trainer.delete",
   "save-settings": "settings.save",
+  "configure-crash-telemetry": "settings.telemetry",
   "send-whatsapp-bill": "whatsapp.sendBill",
   "retry-whatsapp-message": "whatsapp.retry",
   "relink-whatsapp": "whatsapp.relink",

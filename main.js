@@ -38,6 +38,7 @@ const { createMockCloud } = require("./backend/cloud/mockCloud.js");
 const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
 const { validateResetCode, consumeResetCode } = require("./backend/cloud/pinRecovery.js");
 const { getMachineHash } = require("./backend/cloud/machine.js");
+const { createCrashReporter, describeCrash, readTelemetryId, setTelemetryConsent } = require("./backend/cloud/telemetry.js");
 const { createUpdateController, updateFeed } = require("./backend/cloud/updater.js");
 const { createCloudBackupService } = require("./backend/cloud/backup.js");
 const { createSessionStore } = require("./backend/cloud/sessionStore.js");
@@ -85,20 +86,17 @@ let whatsappClient,
 // D-22: replaced with the rotating file logger inside app.whenReady(). Until
 // then (and if the logs folder cannot be created) logs still reach the console.
 let logger = console;
+let crashReporter;
 
-// A0-T4c: record process-level failures so nothing fails silently. These
-// handlers only log (masked by the file logger) and never call process.exit/
-// abort or dialog.showErrorBox. `uncaughtExceptionMonitor` observes the error
-// without suppressing Node/Electron's default crash handling, so existing
-// exit/dialog behaviour is preserved. `unhandledRejection` is logged only; this
-// listener does not exit or show a dialog either.
-process.on("uncaughtExceptionMonitor", (err) => {
-  logger.error("[process] uncaughtException:", err);
-});
+// The monitor leaves normal Node/Electron failure handling in place.
+function reportAppFailure(kind, error) {
+  const { message, stack } = describeCrash(kind, error);
+  logger.error("[Application]", message, stack);
+  void crashReporter?.report(kind, error);
+}
 
-process.on("unhandledRejection", (reason) => {
-  logger.error("[process] unhandledRejection:", reason);
-});
+process.on("uncaughtExceptionMonitor", (error) => reportAppFailure("process-exception", error));
+process.on("unhandledRejection", (error) => reportAppFailure("process-rejection", error));
 
 // SINGLE INSTANCE — two copies would fight over gym.db and the WhatsApp session.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -672,6 +670,9 @@ app.whenReady().then(async () => {
     mainWindow.loadURL("http://localhost:5173");
   }
 
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    if (["crashed", "oom", "abnormal-exit", "launch-failed"].includes(details.reason)) reportAppFailure("renderer-crash");
+  });
   warnAboutLegacyData({ currentHadGymDb });
   startAutoBackupScheduler();
 
@@ -1268,6 +1269,7 @@ const PROTECTED_SETTING_KEYS = new Set([
   "backupHealth",
   "cloudBackupHealth",
   "cloudBackupEnabled",
+  "crashTelemetryEnabled",
 ]);
 ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
@@ -1340,6 +1342,7 @@ function broadcastSettings(targetEvent = null) {
     config.backupHealth = readBackupHealth(db);
     config.cloudBackupHealth = readBackupHealth(db, "cloudBackupHealth");
     config.cloudBackupEnabled = isAutoCloudBackupEnabled(db);
+    config.crashTelemetryEnabled = Boolean(readTelemetryId(db));
   }
   const payload = { success: true, data: config };
   if (targetEvent) targetEvent.reply("get-settings-response", payload);
@@ -1357,7 +1360,13 @@ function initializeLicenseRuntime(config) {
   const cloudEnabled = Boolean(config?.features.cloud && (!app.isPackaged || config.cloudMode !== "mock"));
   const mock = cloudEnabled && config.cloudMode === "mock" ? createMockCloud() : null;
   const client = cloudEnabled ? mock?.client ?? createHttpCloudClient({ mode: config.cloudMode, baseUrl: config.apiBaseUrl }) : null;
-  if (client) cloudBackupService = createCloudBackupService({ client, workDir: getBackupWorkDir() });
+  if (client) {
+    cloudBackupService = createCloudBackupService({ client, workDir: getBackupWorkDir() });
+    crashReporter = createCrashReporter({
+      client, getDb: () => restoringDatabase ? null : db, appVersion: app.getVersion(),
+      platform: process.platform, osVersion: process.getSystemVersion(),
+    });
+  }
   return createLicenseRuntime({
     getDb: () => db, dir, getMachineHash, offlinePublicKey: LICENSE_PUBLIC_KEY_PEM,
     cloudPublicKey: mock?.publicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
@@ -1593,8 +1602,8 @@ ipcMain.handle("install-app-update", async (event) => {
 
 // SUPPORT LOGGING (A0-T3/T4). The renderer may only learn where the log lives
 // and report its own crash; it cannot read or write arbitrary files. The file
-// logger masks phone numbers, and a renderer crash is capped at 4 KB and 5 per
-// minute so a render loop cannot flood the log.
+// logger retains only a fixed diagnostic and packaged frame locations. Crash
+// events are rate-limited so a render loop cannot flood the log.
 const rendererErrorLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 1000 });
 
 ipcMain.handle("get-log-path", () => {
@@ -1605,11 +1614,26 @@ ipcMain.handle("get-log-path", () => {
   }
 });
 
-ipcMain.on("renderer-error", (_event, payload) => {
-  if (!rendererErrorLimiter()) return;
-  const message = typeof payload?.message === "string" ? payload.message : "Unknown renderer error";
-  const stack = typeof payload?.stack === "string" ? payload.stack : "";
-  logger.error("[Renderer]", `${message}\n${stack}`.slice(0, 4096));
+ipcMain.on("renderer-error", (event, payload) => {
+  if (!isWindowMainFrame(mainWindow, event) || !rendererErrorLimiter()) return;
+  reportAppFailure("renderer-error", payload);
+});
+
+ipcMain.handle("configure-crash-telemetry", (event, enabled) => {
+  const denied = guardWrite("settings.telemetry");
+  if (denied) return { success: false, error: denied.error };
+  if (typeof enabled !== "boolean" || !sameBackupOwner(event, roleRevision, db) || restoringDatabase) {
+    return { success: false, error: "Open crash reporting Settings as Owner." };
+  }
+  if (enabled && !crashReporter) return { success: false, error: "Crash reporting is unavailable in this build." };
+  try {
+    setTelemetryConsent(db, enabled);
+    if (!enabled) crashReporter?.cancel();
+    broadcastSettings();
+    return { success: true };
+  } catch {
+    return { success: false, error: "Crash reporting preferences could not be saved." };
+  }
 });
 
 // WHATSAPP MESSAGING DISPATCH

@@ -13,11 +13,11 @@ const READ_ONLY_MESSAGE =
 const LOCKED_MESSAGE = "Unlock SENOVA Gym to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
-const OWNER_ACTIONS = new Set(["member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
+const OWNER_ACTIONS = new Set(["settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
   "settings.save", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "backup.cloudUpload", "license.activate", "app.update",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
-  "license.activate", "app.update", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export", "attendance.kioskEnter"]);
+  "license.activate", "app.update", "settings.telemetry", "report.exportPdf", "report.exportCsv", "member.export", "receipt.export", "attendance.kioskEnter"]);
 const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity", "session.recoverOwner"]);
 const KIOSK_ACTIONS = new Set(["attendance.kioskMark", "attendance.kioskClose"]);
 

@@ -37,3 +37,7 @@ The member has read the notice and agrees to photo and face matching.
 ## Transport review note
 
 Photo transport is unencrypted HTTP. Encryption is deferred because WebCrypto is unavailable in this insecure browser context and self-signed HTTPS certificates interrupt the phone workflow. Revisit encryption with an approved JavaScript cryptography library.
+
+## Optional application crash reports
+
+Crash reports are off by default. If the Owner enables them, SENOVA can receive a random installation ID, app and OS versions, a standard error description, and sanitized code locations. Reports exclude member details, payment amounts, photos, and face data. The Owner can turn off future reports in Settings.

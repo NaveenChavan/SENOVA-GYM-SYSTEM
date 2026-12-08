@@ -8,7 +8,7 @@ const { snapshotDatabase } = require("./snapshot.js");
 
 const { readCloudAccount } = require("./cloud/licenseRuntime.js");
 
-const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary", "localBackupHealth", "offlineLease", "cloudFirstRunAt", "pinResetUsed", "cloudBackupEnabled", "cloudBackupHealth"];
+const LOCAL_STATE_KEYS = ["license", "trialStart", "lastSeen", "roleLockout", "ownerDailySummary", "localBackupHealth", "offlineLease", "cloudFirstRunAt", "pinResetUsed", "cloudBackupEnabled", "cloudBackupHealth", "crashTelemetryInstallId"];
 
 function totalChanges(db) {
   return db.prepare("SELECT total_changes()").pluck().get();

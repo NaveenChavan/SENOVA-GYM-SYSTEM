@@ -5,9 +5,8 @@ import { Component } from "react";
  *
  * A render error must never leave the owner with a blank white window: this
  * boundary shows that their data is safe, where the log file lives (so support
- * can read the real error), and a Reload button. The error is also sent to the
- * main process, which rate-limits it (5/min) and writes it to the masked file
- * log. The renderer itself never writes files or touches the database.
+ * can identify the crash location), and a Reload button. The error is also sent to the
+ * main process, which rate-limits it and records only sanitized crash diagnostics. The renderer itself never writes files or touches the database.
  */
 export default class ErrorBoundary extends Component {
   constructor(props) {

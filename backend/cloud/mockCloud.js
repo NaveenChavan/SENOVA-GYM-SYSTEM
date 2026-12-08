@@ -31,6 +31,7 @@ function createMockCloud({ now = () => Date.now(), keyPair = generateKeyPairSync
   }
 
   const client = {
+    async crashReport() { return {}; },
     async google({ idToken, nonce, machineHash }) {
       checkMachine(machineHash);
       if (idToken !== identity.idToken || nonce !== identity.nonce) fail("INVALID_IDENTITY", "The mock identity did not match.", 401);

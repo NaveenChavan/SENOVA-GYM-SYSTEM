@@ -24,6 +24,7 @@ const SettingsPage = () => {
   const { showToast, showConfirm } = useUI();
   const [licenseKey, setLicenseKey] = useState("");
   const [cloudLicenseBusy, setCloudLicenseBusy] = useState(false);
+  const [crashSettingsBusy, setCrashSettingsBusy] = useState(false);
   const [staffPin, setStaffPin] = useState("");
   const [staffPinBusy, setStaffPinBusy] = useState(false);
 
@@ -149,6 +150,22 @@ const SettingsPage = () => {
       setCloudLicenseBusy(false);
     }
   };
+
+  async function toggleCrashReporting() {
+    if (!windowElectron || crashSettingsBusy) return;
+    const enabled = !settings?.crashTelemetryEnabled;
+    if (enabled && !await showConfirm("Send anonymous crash diagnostics to SENOVA? Reports may include the app and OS versions and code locations. You can turn this off at any time.")) return;
+    setCrashSettingsBusy(true);
+    try {
+      const result = await windowElectron.ipcRenderer.invoke("configure-crash-telemetry", enabled);
+      if (!result?.success) throw new Error(result?.error || "Could not save crash reporting.");
+      showToast(enabled ? "Crash reporting is on." : "Crash reporting is off.", "success");
+    } catch (error) {
+      showToast(error.message || "Could not save crash reporting.", "error");
+    } finally {
+      setCrashSettingsBusy(false);
+    }
+  }
 
   const runBackupAction = async (channel, args, successMessage) => {
     setBackupBusy(true);
@@ -850,7 +867,18 @@ const SettingsPage = () => {
         )}
       </div>
 
-      <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || staffPinBusy || isRelinking)} />
+      {licenseState?.cloudEnabled && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
+          <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">Crash reporting</h4>
+          <p className="text-sm text-slate-700">Send the app and OS versions, an anonymous installation ID, and sanitized crash locations to SENOVA.</p>
+          <button type="button" disabled={crashSettingsBusy} onClick={toggleCrashReporting} aria-pressed={Boolean(settings?.crashTelemetryEnabled)}
+            className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">
+            {settings?.crashTelemetryEnabled ? "Turn off crash reporting" : "Turn on crash reporting"}
+          </button>
+        </section>
+      )}
+
+      <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || crashSettingsBusy || staffPinBusy || isRelinking)} />
 
       {passphraseMode && (
         <PassphraseModal
