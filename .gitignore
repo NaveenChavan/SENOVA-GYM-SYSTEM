@@ -71,3 +71,10 @@ private*.key
 
 # electron-builder output
 release/
+
+# Wrangler local state and secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+cloud/api/worker-configuration.d.ts

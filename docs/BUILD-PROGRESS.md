@@ -87,4 +87,6 @@ Working branch `integration/full-build`. All work is local.
 
 | A9 | T4, desktop release milestone review | `m-A9` | Lint clean. Tests 349 passed, 0 failed. Build 13.00 s. IPC guard check 84 handlers, 57 guarded. [A9 report](reports/A9.md) | B0-T1, write the Worker contract first and scaffold local Cloudflare development. |
 
+| B0 | T1, OpenAPI contract and local Worker scaffold | `m-B0` | App lint clean, 349 app tests pass, build 15.73 s, 84 IPC handlers checked. Cloud OpenAPI generation, binding and TypeScript checks passed. Vitest 3 passed. Local Wrangler health returned HTTP 200. [B0 report](reports/B0.md) | B1-T1, Google JWT verification and opaque sessions. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

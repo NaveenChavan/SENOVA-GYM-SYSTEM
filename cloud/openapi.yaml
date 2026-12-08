@@ -1,0 +1,468 @@
+openapi: 3.1.0
+info:
+  title: SENOVA Gym Cloud
+  version: 1.0.0
+  description: Optional desktop account, licensing, encrypted backup, and release services.
+security:
+  - bearerAuth: []
+paths:
+  /v1/health:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Worker is responding
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: ok }
+  /v1/auth/google:
+    post:
+      operationId: googleSignIn
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoogleSignIn' }
+      responses:
+        '200':
+          description: Authenticated session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        '204': { description: Session revoked }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/license/activate:
+    post:
+      operationId: activateLicense
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/Machine' }
+      responses:
+        '200': { $ref: '#/components/responses/Lease' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/license/refresh:
+    post:
+      operationId: refreshLicense
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody: { $ref: '#/components/requestBodies/Machine' }
+      responses:
+        '200': { $ref: '#/components/responses/Lease' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/license/status:
+    get:
+      operationId: licenseStatus
+      responses:
+        '200':
+          description: Current account entitlement and activation count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [license, machineCount]
+                properties:
+                  license:
+                    anyOf:
+                      - $ref: '#/components/schemas/License'
+                      - { type: 'null' }
+                  machineCount: { type: integer, minimum: 0 }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/license/deactivate:
+    post:
+      operationId: deactivateLicense
+      requestBody: { $ref: '#/components/requestBodies/Machine' }
+      responses:
+        '204': { description: Machine deactivated }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/upload-url:
+    post:
+      operationId: requestBackupUpload
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UploadRequest' }
+      responses:
+        '200':
+          description: Short-lived upload ticket
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadTicket' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/complete:
+    post:
+      operationId: completeBackup
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [objectKey]
+              properties:
+                objectKey: { type: string, maxLength: 512 }
+      responses:
+        '200':
+          description: Backup verified and indexed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Backup' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups:
+    get:
+      operationId: listBackups
+      responses:
+        '200':
+          description: This account's active backup index
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [backups]
+                properties:
+                  backups:
+                    type: array
+                    items: { $ref: '#/components/schemas/Backup' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/download-url:
+    post:
+      operationId: requestBackupDownload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Short-lived download ticket with verification checks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DownloadTicket' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    delete:
+      operationId: deleteBackup
+      responses:
+        '204': { description: Backup deleted or already scheduled for deletion }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/dev-upload/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: devUpload
+      description: Local proxy mode only. The path parameter is an encoded object key.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '204': { description: Encrypted object written }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/backups/dev-download/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: devDownload
+      description: Local proxy mode only.
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/telemetry/crash:
+    post:
+      operationId: recordCrash
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Crash' }
+      responses:
+        '204': { description: Accepted or sampled out }
+        default: { $ref: '#/components/responses/Error' }
+  /updates/{channel}/latest.yml:
+    parameters:
+      - $ref: '#/components/parameters/channel'
+    get:
+      operationId: updateManifest
+      security: []
+      responses:
+        '200':
+          description: Update manifest for the release channel
+          content:
+            text/yaml:
+              schema: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /updates/{channel}/{filename}:
+    parameters:
+      - $ref: '#/components/parameters/channel'
+      - name: filename
+        in: path
+        required: true
+        schema: { type: string, maxLength: 128 }
+    get:
+      operationId: updateArtifact
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        '206': { $ref: '#/components/responses/File' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/licenses:
+    post:
+      operationId: issueLicense
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/idempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LicenseIssue' }
+      responses:
+        '200': { $ref: '#/components/responses/License' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/licenses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    patch:
+      operationId: changeLicense
+      security:
+        - adminAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LicenseUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/License' }
+        default: { $ref: '#/components/responses/Error' }
+  /admin/accounts:
+    get:
+      operationId: listAccounts
+      security:
+        - adminAuth: []
+      responses:
+        '200':
+          description: Accounts available to support
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties:
+                  accounts:
+                    type: array
+                    items: { $ref: '#/components/schemas/Account' }
+        default: { $ref: '#/components/responses/Error' }
+  /webhooks/razorpay:
+    post:
+      operationId: razorpayWebhook
+      security:
+        - razorpaySignature: []
+      responses:
+        '501': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    adminAuth:
+      type: apiKey
+      in: header
+      name: X-Admin-Token
+      description: Local development credential. A future hosted environment requires Cloudflare Access.
+    razorpaySignature:
+      type: apiKey
+      in: header
+      name: X-Razorpay-Signature
+  parameters:
+    idempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    channel:
+      name: channel
+      in: path
+      required: true
+      schema: { type: string, enum: [stable, beta] }
+  requestBodies:
+    Machine:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Machine' }
+  responses:
+    Error:
+      description: Request could not be completed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    File:
+      description: Binary content
+      content:
+        application/octet-stream:
+          schema: { type: string, format: binary }
+    Lease:
+      description: Signed Ed25519 license grant
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Lease' }
+    License:
+      description: Updated account entitlement
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/License' }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+    Machine:
+      type: object
+      required: [machineHash]
+      properties:
+        machineHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        appVersion: { type: string, maxLength: 64 }
+    GoogleSignIn:
+      type: object
+      required: [idToken, nonce, machineHash]
+      properties:
+        idToken: { type: string, maxLength: 16384 }
+        nonce: { type: string, minLength: 20, maxLength: 128 }
+        machineHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+    Account:
+      type: object
+      required: [id, email, name]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        name: { type: string }
+        authTime:
+          type: integer
+          minimum: 0
+          description: Epoch seconds from the signed and verified Google auth_time claim, when provided.
+    Session:
+      type: object
+      required: [account, sessionToken]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+        sessionToken: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+    Lease:
+      type: object
+      required: [lease]
+      properties:
+        lease: { type: string }
+    License:
+      type: object
+      required: [id, plan, status, expiresAt, maxMachines]
+      properties:
+        id: { type: string, format: uuid }
+        plan: { type: string }
+        status: { type: string, enum: [trial, active, expired, revoked] }
+        expiresAt: { type: string, format: date-time }
+        maxMachines: { type: integer, minimum: 1, maximum: 2 }
+    LicenseIssue:
+      type: object
+      required: [accountId, plan, expiresAt]
+      properties:
+        accountId: { type: string }
+        plan: { type: string, maxLength: 64 }
+        expiresAt: { type: string, format: date-time }
+    LicenseUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        expiresAt: { type: string, format: date-time }
+        status: { type: string, enum: [active, revoked] }
+    UploadRequest:
+      type: object
+      required: [size, sha256, appVersion, schemaVersion]
+      properties:
+        size: { type: integer, minimum: 1, maximum: 500000000 }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        appVersion: { type: string, maxLength: 64 }
+        schemaVersion: { type: integer, minimum: 1 }
+    UploadTicket:
+      type: object
+      required: [objectKey, url, method, headers, expiresAt]
+      properties:
+        objectKey: { type: string }
+        url: { type: string }
+        method: { const: PUT }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+        expiresAt: { type: string, format: date-time }
+    DownloadTicket:
+      type: object
+      required: [url, method, headers, size, sha256]
+      properties:
+        url: { type: string }
+        method: { const: GET }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+        size: { type: integer, minimum: 1, maximum: 500000000 }
+        sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+    Backup:
+      type: object
+      required: [id, sizeBytes, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        sizeBytes: { type: integer, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+    Crash:
+      type: object
+      additionalProperties: false
+      required: [installId, appVersion, os, message, stack]
+      properties:
+        installId: { type: string, format: uuid }
+        appVersion: { type: string, maxLength: 64 }
+        os: { type: string, maxLength: 64 }
+        message:
+          type: string
+          enum:
+            - Renderer application error
+            - Renderer process stopped
+            - Main process exception
+            - Main process promise rejection
+        stack: { type: string, maxLength: 160 }

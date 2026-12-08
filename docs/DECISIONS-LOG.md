@@ -129,3 +129,7 @@ Keep the shared photo-free member directory for search and member lookup. Render
 ## 8 December 2026 · A9 packaging and onboarding recovery
 
 Keep the Windows app ID and per-user NSIS installation unchanged. Uninstall retains the application data. Use a multi-size icon derived from the existing logo and keep legal screens labeled as drafts. Offer backup Settings before workspace setup and save the recovery sheet without ever reading the stored passphrase. Save onboarding details only after the main process confirms the operation succeeded.
+
+## 8 December 2026 · B0 local Worker contract
+
+Define the typed API before implementing routes. The health response contains only service readiness. Prepare D1, backup R2, and release R2 bindings for local simulation. Keep fixture credentials and persistence untracked. The contract specifies the Worker-verified Google authentication-time claim for PIN recovery and the private backup transfer metadata for content verification.

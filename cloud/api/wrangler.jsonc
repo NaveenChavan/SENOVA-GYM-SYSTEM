@@ -1,0 +1,27 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "senova-gym-dev-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "APP_ENVIRONMENT": "local",
+    "UPLOAD_MODE": "proxy"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "senova-gym-dev-db",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations",
+      "remote": false
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "BACKUPS", "bucket_name": "senova-gym-dev-backups", "remote": false },
+    { "binding": "RELEASES", "bucket_name": "senova-gym-dev-releases", "remote": false }
+  ]
+}

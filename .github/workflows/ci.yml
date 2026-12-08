@@ -41,6 +41,26 @@ jobs:
       - name: Build
         run: npm run build
 
+  cloud:
+    name: Cloud Worker (local)
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - name: Install cloud dependencies
+        run: npm ci
+      - name: Check contract, types and tests
+        run: npm run check
+
   gitleaks:
     name: Secret scan
     runs-on: ubuntu-latest
