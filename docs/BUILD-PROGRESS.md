@@ -89,4 +89,6 @@ Working branch `integration/full-build`. All work is local.
 
 | B0 | T1, OpenAPI contract and local Worker scaffold | `m-B0` | App lint clean, 349 app tests pass, build 15.73 s, 84 IPC handlers checked. Cloud OpenAPI generation, binding and TypeScript checks passed. Vitest 3 passed. Local Wrangler health returned HTTP 200. [B0 report](reports/B0.md) | B1-T1, Google JWT verification and opaque sessions. |
 
+| B1 | T1, signed Google identity and cached public keys | `B1-T1: verify Google identity tokens in the Worker` | App lint clean, 349 tests pass, build 16.44 s, 84 IPC handlers checked. Checked generated contract and Worker types. Vitest 15 passed, including locally signed issuer, audience, expiry, consent, nonce, and key-rotation fixtures. | B1-T2, account and session storage, replay prevention, and auth routes. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

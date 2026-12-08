@@ -133,3 +133,7 @@ Keep the Windows app ID and per-user NSIS installation unchanged. Uninstall reta
 ## 8 December 2026 · B0 local Worker contract
 
 Define the typed API before implementing routes. The health response contains only service readiness. Prepare D1, backup R2, and release R2 bindings for local simulation. Keep fixture credentials and persistence untracked. The contract specifies the Worker-verified Google authentication-time claim for PIN recovery and the private backup transfer metadata for content verification.
+
+## 8 December 2026 · B1 Google identity verification
+
+Accept Google RS256 ID tokens only after checking the signature, configured desktop audience, issuer, verified email, expiry, and exact app nonce. Use Google's published keys in a hosted configuration and accept only loopback fixture keys in local mode. Cache keys per Worker, coalesce refreshes, and throttle unknown-key refreshes. Provide a numeric authentication time only when it came from the verified token. B1-T2 adds persistent one-time nonce handling. [Google OpenID Connect reference](https://developers.google.com/identity/openid-connect/reference)
