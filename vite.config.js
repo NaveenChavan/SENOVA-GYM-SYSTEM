@@ -7,7 +7,7 @@ export default defineConfig({
   // (see main.js -> mainWindow.loadFile). Under file://, an absolute asset
   // path like "/assets/index-....js" resolves against the filesystem root,
   // not against dist/, causing silent 404s post-package even though the same
-  // build serves fine under the Vite dev server (http://localhost:5173) where
+  // build serves fine under the Vite dev server (http://127.0.0.1:5173) where
   // absolute paths resolve correctly. Relative paths work under both.
   base: "./",
   plugins: [react()],
@@ -20,6 +20,9 @@ export default defineConfig({
   // Vite process — unrelated to anything actually needing a hot-reload.
   // Excluded from source control too (see .gitignore).
   server: {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
     watch: {
       ignored: ["**/.wwebjs_auth/**"],
     },

@@ -674,7 +674,7 @@ app.whenReady().then(async () => {
   if (app.isPackaged) {
     mainWindow.loadFile(path.join(__dirname, "dist", "index.html"));
   } else {
-    mainWindow.loadURL("http://localhost:5173");
+    mainWindow.loadURL("http://127.0.0.1:5173");
   }
 
   mainWindow.webContents.on("render-process-gone", (_event, details) => {
@@ -1209,7 +1209,7 @@ ipcMain.handle("start-attendance-kiosk", (event) => {
     mainWindow.hide();
     const load = app.isPackaged
       ? window.loadFile(path.join(__dirname, "dist", "index.html"))
-      : window.loadURL("http://localhost:5173");
+      : window.loadURL("http://127.0.0.1:5173");
     load.catch(() => { if (!window.isDestroyed()) window.close(); });
     return { success: true };
   } catch (err) {

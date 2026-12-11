@@ -4,8 +4,9 @@
   "version": "1.0.0-beta.1",
   "main": "main.js",
   "scripts": {
-    "start": "concurrently -k \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "dev": "vite",
+    "start": "node scripts/dev.js",
+    "dev": "node scripts/dev.js",
+    "dev:renderer": "vite",
     "build": "vite build",
     "lint": "oxlint",
     "check:guards": "node scripts/check-ipc-guards.js",

@@ -86,7 +86,7 @@ member records live on the gym’s computer. The Owner can opt into encrypted cl
 
 ### Prerequisites
 
-- **Node.js 18+** and npm.
+- **Node.js 20.19+ on the 20.x line, or 22.12+** and npm (required by Vite).
 - Windows, macOS, or Linux desktop (the app is developed and tested on Windows).
 
 ### Install
@@ -98,21 +98,23 @@ npm install
 ### Run in development
 
 ```bash
-npm run start
-```
-
-This runs Vite and Electron together (via `concurrently`): it starts the Vite
-dev server on `http://localhost:5173`, waits for it, then launches the Electron
-window pointed at that URL.
-
-You can also run just the web frontend without Electron:
-
-```bash
 npm run dev
 ```
 
-Note that Electron-only features (SQLite, WhatsApp, and the mobile camera
-capture server) are unavailable when running the web frontend by itself.
+This starts Vite on `http://127.0.0.1:5173`, then opens the SENOVA Gym desktop
+window in Electron. Keep the terminal open while using the app. Close the
+window or press Ctrl+C to stop the development session. `npm start` also
+starts both processes.
+
+For browser-only renderer work, use:
+
+```bash
+npm run dev:renderer
+```
+
+Electron-only features are unavailable in the browser. Stop an existing
+renderer-only session before using `npm run dev` because both commands use
+port 5173.
 
 ### Build for production
 

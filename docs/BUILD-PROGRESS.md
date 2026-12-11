@@ -103,4 +103,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T5, Design D rollout in Electron | Members and profile split view, white navigation, teal accents, member payment and visit history, and coordinated desktop screens. | App lint exited 0 with existing warnings, 352 tests passed, build completed and 85 IPC handlers checked. A live Linux Electron window with an isolated synthetic gym exercised filtering, member history, registration draft retention, check-in, dues collection and the receipt. | Windows, camera and live WhatsApp remain unverified. Use `--offline-preview` with a temporary XDG profile to skip automatic WhatsApp startup in a development review. |
 
+| UI | T6, one-command Electron development launch | `npm run dev` and `npm start` launch Vite and Electron. `npm run dev:renderer` starts Vite for browser-only work. | Linux Electron rendered the app using an isolated demo profile. Closing Electron and Ctrl+C both stopped Vite. A busy port returned a clear error without launching Electron. Lint exited 0 with existing warnings, 352 tests passed, the build completed and 85 IPC handlers checked. | Windows development launch remains unverified. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
