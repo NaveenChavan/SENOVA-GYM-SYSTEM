@@ -137,3 +137,7 @@ Define the typed API before implementing routes. The health response contains on
 ## 8 December 2026 · B1 Google identity verification
 
 Accept Google RS256 ID tokens only after checking the signature, configured desktop audience, issuer, verified email, expiry, and exact app nonce. Use Google's published keys in a hosted configuration and accept only loopback fixture keys in local mode. Cache keys per Worker, coalesce refreshes, and throttle unknown-key refreshes. Provide a numeric authentication time only when it came from the verified token. B1-T2 adds persistent one-time nonce handling. [Google OpenID Connect reference](https://developers.google.com/identity/openid-connect/reference)
+
+## 8 December 2026 · B1 D1 sessions and replay protection
+
+Use one job-scoped nonce hash to consume each signed Google login, create the account if needed, and persist a 90-day session in an atomic D1 batch. Store only the SHA-256 hash of the 32-byte bearer token. Rate-limit before verification using a hashed source scope and limit authenticated requests by account. Local tests share the loopback rate limit regardless of request headers. Reject expired, revoked, and disabled-account sessions. Refresh-time rotation is wired with licensing in B2.

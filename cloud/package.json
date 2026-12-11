@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "wrangler dev --config api/wrangler.jsonc --local --ip 127.0.0.1",
+    "db:migrate:local": "wrangler d1 migrations apply DB --config api/wrangler.jsonc --local",
     "types:api": "openapi-typescript openapi.yaml -o api/src/contract.d.ts",
     "types:bindings": "wrangler types --config api/wrangler.jsonc --env-interface WorkerBindings api/worker-configuration.d.ts",
     "typecheck": "npm run types:bindings && tsc --noEmit",

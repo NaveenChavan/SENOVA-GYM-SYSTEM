@@ -148,7 +148,7 @@ export function createGoogleVerifier({ clientId, jwksUrl = GOOGLE_KEYS, fetchImp
         algorithm.name, key, Uint8Array.from(signature), new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`),
       );
     } catch { /* Invalid material is reported as a generic verification failure. */ }
-    if (!verified) return invalid();
+    if (!verified || exp <= Math.floor(now() / 1000)) return invalid();
     return {
       sub, email, name: typeof name === "string" ? name.replace(/\p{Cc}/gu, "").trim().slice(0, 120) || "Google account" : "Google account",
       expiresAt: exp,

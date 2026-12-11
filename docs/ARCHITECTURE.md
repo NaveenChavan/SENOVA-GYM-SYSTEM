@@ -283,6 +283,8 @@ On start and every 24 hours, an eligible packaged Windows app checks `/updates/{
 ```sql
 accounts(id TEXT PK, googleSub TEXT UNIQUE, email TEXT, name TEXT, createdAt TEXT, status TEXT)
 sessions(id TEXT PK, accountId TEXT, tokenHash TEXT UNIQUE, createdAt TEXT, expiresAt TEXT, revokedAt TEXT)
+google_nonces(nonceHash TEXT PK, expiresAt INT)  -- signed token expiry, epoch seconds
+request_limits(scopeHash TEXT, bucket INT, attempts INT, PRIMARY KEY(scopeHash,bucket))
 licenses(id TEXT PK, accountId TEXT, plan TEXT, status TEXT, startsAt TEXT, expiresAt TEXT, maxMachines INT, features TEXT)
 activations(id TEXT PK, licenseId TEXT, machineHash TEXT, firstSeen TEXT, lastSeen TEXT, appVersion TEXT, UNIQUE(licenseId, machineHash))
 backups(id TEXT PK, accountId TEXT, objectKey TEXT UNIQUE, sizeBytes INT, sha256 TEXT, appVersion TEXT, schemaVersion INT, createdAt TEXT, tier TEXT /*daily|weekly|monthly*/, deletedAt TEXT)
