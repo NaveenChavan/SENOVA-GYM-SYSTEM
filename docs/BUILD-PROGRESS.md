@@ -95,4 +95,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T1, desktop design refresh and registration pipeline | `UI-T1: refresh the desktop workspace and fix registration` | Lint exits 0 with warnings in existing UI scaffolding. Tests 351 passed, 0 failed. Build and IPC gates passed. Chromium fixture exercised form validation and retention, reports-to-directory refresh, and duplicate-profile navigation. | Owner requested the UI pass first. Firebase Auth design comes next when requested. Firestore remains deferred. |
 
+| UI | T2, front-desk design prototype | [Members, profile and attendance preview](design/senova-front-desk.html) | Chromium checked navigation, filtering, dues and attendance previews, keyboard focus, both themes and compact layouts. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the three screens before applying the design to Electron. Firebase Auth and Firestore are later milestones. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
