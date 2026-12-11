@@ -28,6 +28,7 @@ const LicenseBanner = () => {
   }
 
   const warnBelow = state.mode === "trial" ? 10 : 14;
+  if (!Number.isFinite(state.daysLeft)) return null;
   if (state.daysLeft > warnBelow && state.mode !== "offline-grace") return null;
   return (
     <div className="mx-8 mt-6 bg-amber-50 border border-amber-200 rounded-2xl p-3 text-xs font-bold text-amber-800">

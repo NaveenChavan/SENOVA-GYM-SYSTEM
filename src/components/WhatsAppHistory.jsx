@@ -1,3 +1,4 @@
+import { IconCheck, IconLink } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useUI } from "../context/UIContext";
@@ -87,7 +88,7 @@ const WhatsAppHistory = () => {
       <div className="flex justify-between items-center border-b border-slate-200 pb-4">
         <div>
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            WhatsApp Gateway System
+            WhatsApp
           </h2>
           <p className="text-xs text-slate-500 mt-1">
             Link the gym's WhatsApp number and review every message sent from this app.
@@ -112,7 +113,7 @@ const WhatsAppHistory = () => {
         <div className="w-full aspect-square bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
           {status === "CONNECTED" ? (
             <div className="space-y-2">
-              <span className="text-4xl">✅</span>
+              <span className="text-4xl"><IconCheck size={18} className="inline-block shrink-0" /></span>
               <h3 className="text-base font-bold text-slate-900">
                 Device Fully Linked
               </h3>
@@ -124,7 +125,7 @@ const WhatsAppHistory = () => {
             <p className="text-sm font-semibold text-slate-800">WhatsApp Cloud API is not configured.</p>
           ) : status === "NO_BROWSER" ? (
             <div className="space-y-2">
-              <span className="text-4xl">🌐</span>
+              <span className="text-4xl"><IconLink size={18} className="inline-block shrink-0" /></span>
               <h3 className="text-base font-bold text-slate-900">Chrome or Edge not found</h3>
               <p className="text-xs text-slate-500">
                 WhatsApp linking needs Google Chrome or Microsoft Edge on this PC. Install one of
@@ -143,7 +144,7 @@ const WhatsAppHistory = () => {
                 title="WhatsApp linking QR code"
               />
               <p className="text-[10px] text-slate-400 mt-3 font-medium">
-                Scan code to authorize session
+                Scan to link WhatsApp
               </p>
             </div>
           ) : (
@@ -162,7 +163,7 @@ const WhatsAppHistory = () => {
         {/* Right Side: Informational Context */}
         <div className="space-y-4">
           <h3 className="text-base font-black text-slate-900 tracking-tight">
-            Link Gym Owner WhatsApp Device
+            Link WhatsApp
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
             Open WhatsApp on your mobile phone, tap{" "}

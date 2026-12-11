@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from "react";
-import Toast from "../components/ui/Toast";
+import { ToastContainer } from "../components/ui/Toast";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 
 const UIContext = createContext(null);
@@ -16,13 +16,17 @@ export const UIProvider = ({ children }) => {
   const confirmResolveRef = useRef(null);
 
   // ─── Toast API ───────────────────────────────────────────
-  const showToast = useCallback((message, type = "success", duration = 3000) => {
+  const showToast = useCallback((message, type = "success", duration = 4000) => {
     const id = ++toastIdCounter;
     setToasts((prev) => [...prev, { id, message, type, duration }]);
   }, []);
 
   const dismissToast = useCallback((id) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const dismissAllToasts = useCallback(() => {
+    setToasts([]);
   }, []);
 
   // ─── Confirm API (Promise-based) ────────────────────────
@@ -71,24 +75,15 @@ export const UIProvider = ({ children }) => {
   }, []);
 
   return (
-    <UIContext.Provider value={{ showToast, showConfirm }}>
+    <UIContext.Provider value={{ showToast, dismissToast, dismissAllToasts, showConfirm }}>
       {children}
 
       {/* Toast Container — top right corner */}
-      {toasts.length > 0 && (
-        <div className="fixed top-4 right-4 z-[9998] flex flex-col gap-2 max-w-sm w-full pointer-events-auto">
-          {toasts.map((toast) => (
-            <Toast
-              key={toast.id}
-              id={toast.id}
-              message={toast.message}
-              type={toast.type}
-              duration={toast.duration}
-              onDismiss={dismissToast}
-            />
-          ))}
-        </div>
-      )}
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={dismissToast}
+        position="top-right"
+      />
 
       {/* Confirm Dialog — centered modal */}
       {confirmState && (
@@ -116,3 +111,5 @@ export const useUI = () => {
   if (!ctx) throw new Error("useUI must be used within UIProvider");
   return ctx;
 };
+
+export default UIProvider;

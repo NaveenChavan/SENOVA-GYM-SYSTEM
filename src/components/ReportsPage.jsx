@@ -1,3 +1,4 @@
+import { IconActivity, IconBarChart, IconDumbbell, IconFileText, IconLineChart, IconTimer, IconWallet } from "../design/icons";
 import React, { useState } from "react";
 import PendingPaymentsReport from "./reports/PendingPaymentsReport";
 import ExpiringMembersReport from "./reports/ExpiringMembersReport";
@@ -9,13 +10,13 @@ import ReportSummaryCards from "./reports/ReportSummaryCards";
 import ChurnRadarReport from "./reports/ChurnRadarReport";
 
 const reportTabs = [
-  { id: "pending", label: "Dues and Daily Closing", icon: "💰" },
-  { id: "expiring", label: "Expiring Members", icon: "⏰" },
-  { id: "attendance", label: "Attendance", icon: "📋" },
-  { id: "revenue", label: "Revenue Snapshot", icon: "📈" },
-  { id: "growth", label: "Member Growth", icon: "🌱" },
-  { id: "churn", label: "Churn Radar", icon: "📉" },
-  { id: "trainer", label: "Trainer Load", icon: "🏋️" },
+  { id: "pending", label: "Dues and Daily Closing", icon: <IconWallet size={18} className="inline-block shrink-0" /> },
+  { id: "expiring", label: "Expiring Members", icon: <IconTimer size={18} className="inline-block shrink-0" /> },
+  { id: "attendance", label: "Attendance", icon: <IconFileText size={18} className="inline-block shrink-0" /> },
+  { id: "revenue", label: "Revenue Snapshot", icon: <IconLineChart size={18} className="inline-block shrink-0" /> },
+  { id: "growth", label: "Member Growth", icon: <IconActivity size={18} className="inline-block shrink-0" /> },
+  { id: "churn", label: "Churn Radar", icon: <IconLineChart size={18} className="inline-block shrink-0" /> },
+  { id: "trainer", label: "Trainer Load", icon: <IconDumbbell size={18} className="inline-block shrink-0" /> },
 ];
 
 const ReportsPage = () => {
@@ -26,9 +27,7 @@ const ReportsPage = () => {
       {/* Header */}
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            📊
-          </div>
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconBarChart size={18} className="inline-block shrink-0" /></div>
           <div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
               Reports & Analytics

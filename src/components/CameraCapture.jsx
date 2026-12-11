@@ -362,7 +362,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl camera-sheet">
         <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h2 id="camera-capture-title" className="text-lg font-black text-slate-900">Capture Member Photo</h2>
@@ -373,8 +373,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
         <div className="p-5">
           <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={() => switchTab("mobile")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "mobile" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}>📱 Mobile Camera</button>
-            <button type="button" onClick={() => switchTab("usb")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "usb" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}>📷 USB Camera</button>
+            <button type="button" onClick={() => switchTab("mobile")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "mobile" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}> Mobile Camera</button>
+            <button type="button" onClick={() => switchTab("usb")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "usb" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}> USB Camera</button>
           </div>
 
           {error && (
@@ -439,7 +439,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 </label>
               )}
               {!photo && (
-                <div className="overflow-hidden rounded-2xl bg-slate-950 aspect-square">
+                <div className="camera-preview overflow-hidden rounded-2xl bg-slate-950">
                   <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover -scale-x-100" />
                 </div>
               )}
@@ -448,7 +448,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
           {photo && (
             <div className="mx-auto max-w-md">
-              <img src={photo} alt="Member photo preview" className="aspect-square w-full rounded-2xl border border-slate-200 object-cover shadow-sm" />
+              <img src={photo} alt="Member photo preview" className="camera-preview w-full rounded-2xl border border-slate-200 object-contain shadow-sm" />
             </div>
           )}
 

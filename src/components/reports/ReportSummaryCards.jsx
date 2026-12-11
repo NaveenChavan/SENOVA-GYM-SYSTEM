@@ -1,3 +1,4 @@
+import { IconFileText, IconTimer, IconUsers, IconWallet, IconWarning } from "../../design/icons";
 import React, { useState, useEffect } from "react";
 const windowElectron = window.electron || null;
 
@@ -34,11 +35,11 @@ const ReportSummaryCards = () => {
   if (!summary) return null;
 
   const cards = [
-    { label: "Total Revenue", value: `₹${summary.totalRevenue || 0}`, color: "text-emerald-600", bg: "bg-emerald-50", icon: "💰" },
-    { label: "Pending Amount", value: `₹${summary.totalPending || 0}`, color: "text-rose-500", bg: "bg-rose-50", icon: "⚠️" },
-    { label: "Active Members", value: summary.activeMembers || 0, color: "text-blue-600", bg: "bg-blue-50", icon: "👥" },
-    { label: "Expiring (7 Days)", value: summary.expiringMembers || 0, color: "text-amber-500", bg: "bg-amber-50", icon: "⏰" },
-    { label: "Today's Attendance", value: summary.todayAttendance || 0, color: "text-purple-600", bg: "bg-purple-50", icon: "📋" },
+    { label: "Total Revenue", value: `₹${summary.totalRevenue || 0}`, color: "text-emerald-600", bg: "bg-emerald-50", icon: <IconWallet size={18} className="inline-block shrink-0" /> },
+    { label: "Pending Amount", value: `₹${summary.totalPending || 0}`, color: "text-rose-500", bg: "bg-rose-50", icon: <IconWarning size={18} className="inline-block shrink-0" /> },
+    { label: "Active Members", value: summary.activeMembers || 0, color: "text-blue-600", bg: "bg-blue-50", icon: <IconUsers size={18} className="inline-block shrink-0" /> },
+    { label: "Expiring (7 Days)", value: summary.expiringMembers || 0, color: "text-amber-500", bg: "bg-amber-50", icon: <IconTimer size={18} className="inline-block shrink-0" /> },
+    { label: "Today's Attendance", value: summary.todayAttendance || 0, color: "text-purple-600", bg: "bg-purple-50", icon: <IconFileText size={18} className="inline-block shrink-0" /> },
   ];
 
   return (

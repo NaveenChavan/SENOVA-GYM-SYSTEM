@@ -262,6 +262,9 @@ function broadcastMembersList(targetEvent = null) {
     rows = membersQuery.listMembers(db);
   } catch (err) {
     logger.error("[broadcastMembersList]", err.message);
+    const failure = { success: false, error: "Could not load members. Try refreshing the directory." };
+    if (targetEvent) targetEvent.reply("get-members-response", failure);
+    else if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("get-members-response", failure);
     return;
   }
   if (targetEvent) targetEvent.reply("get-members-response", { success: true, data: rows });
@@ -833,9 +836,11 @@ ipcMain.on("add-member", (event, rawData) => {
 
     const sendBill = remindersEnabled === 1 && isMessageTypeEnabled("bill", readSettingsObject().whatsappTemplateEnabled);
     const register = (details) => {
-      const owner = phoneRules.findPhoneOwner(db, details.phone);
+      const owner = phoneRules.findPhoneOwner(db, details.phone, { includeMemberId: true });
       if (owner) {
-        throw new Error(owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.`);
+        const error = new Error(owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.`);
+        if (owner.kind === "member") error.existingMemberId = owner.id;
+        throw error;
       }
       return ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson, remindersEnabled },
         localDateStr(), undefined, { details: true });
@@ -845,7 +850,7 @@ ipcMain.on("add-member", (event, rawData) => {
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
-    event.reply("add-member-response", { success: false, error: err.message });
+    event.reply("add-member-response", { success: false, error: err.message, existingMemberId: err.existingMemberId });
   }
 });
 

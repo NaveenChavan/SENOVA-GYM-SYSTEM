@@ -6,32 +6,33 @@ import PhotoConsent from "./PhotoConsent";
 import PaymentUpiQr from "./PaymentUpiQr";
 import PaymentReceiptDialog from "./PaymentReceiptDialog";
 import { localDateStr, addDays } from "../../shared/dates.js";
-import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
+import { normalizePlans, planDays } from "../../shared/plans.js";
 import { indianMobileDigits } from "../../shared/phone.js";
+import { validateRegistrationChoices } from "../../shared/registrationDraft.js";
+import { IconCamera, IconFilter, IconIdCard } from "../design/icons";
 const windowElectron = window.electron || null;
 
-// Blank registration form. The amount defaults to the first plan's price (still editable).
-const emptyForm = (plans) => ({
+const emptyForm = () => ({
   name: "",
   phone: "",
   age: "",
   sex: "Male",
-  plan: plans[0]?.name || "Monthly",
-  paymentMode: "Cash",
-  amountPaid: plans[0]?.price > 0 ? String(plans[0].price) : "",
+  plan: "",
+  paymentMode: "",
+  amountPaid: "",
   amountPending: "0",
   assignedTrainerId: "None",
   joinDate: localDateStr(),
   photo: null,
   consentGranted: false,
-  remindersEnabled: 1,
+  remindersEnabled: 0,
 });
 
 // Valid through join date + the plan's days.
 const expiryFor = (plans, planName, joinDate) =>
   addDays(joinDate || localDateStr(), planDays(plans, planName));
 
-const MembersPage = ({ enquiry, onEnquiryConverted }) => {
+const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const trainers = useGymStore((state) => state.trainers);
@@ -39,16 +40,21 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
   const { showToast } = useUI();
 
   const gymConfig = useMemo(() => ({
-    gymName: settings.gymName || "Your Gym",
     gymPlans: normalizePlans(settings.gymPlans),
   }), [settings]);
   const trainersList = trainers;
 
   const [formData, setFormData] = useState(() => ({
-    ...emptyForm(gymConfig.gymPlans),
+    ...emptyForm(),
     ...(enquiry ? { name: enquiry.name, phone: enquiry.phone } : {}),
   }));
   const [receipt, setReceipt] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  useEffect(() => {
+    if (enquiry) setFormData((draft) => ({ ...draft, name: enquiry.name, phone: enquiry.phone }));
+  }, [enquiry]);
 
   // DEFECT 2 fix: the face descriptor is computed as soon as a photo is
   // captured (not lazily, the first time Face Scan mode is opened), so it can
@@ -58,72 +64,25 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [faceDescriptorState, setFaceDescriptorState] = useState("idle"); // idle|computing|ready|no-face|error
 
-  // Refs prevent the useEffect from rebinding and crashing the IPC thread
-  const gymConfigRef = useRef(gymConfig);
   const showToastRef = useRef(showToast);
-
-  // BUG 1 FIX: correlates each "add-member" send with its response so that
-  // handleAddResponse can only ever act once per submitted request — even if
-  // the IPC listener were ever registered more than once (React StrictMode's
-  // dev-only double-invoke of effects, Vite Fast Refresh re-running this
-  // module, or any future regression that re-adds the listener without
-  // removing the old one first). Without this guard, N live listeners on the
-  // "add-member-response" channel would each independently call showToast(),
-  // dispatch send-whatsapp-bill, and reset the form — producing exactly the
-  // "toast fires N times" symptom. `main.js` only ever sends one reply per
-  // "add-member" send, so gating on "is this response for the request I'm
-  // currently waiting on, and have I already consumed it" makes the handler
-  // idempotent regardless of how many times it is (mis)registered.
-  const pendingRequestIdRef = useRef(null);
-  const requestIdCounterRef = useRef(0);
-
-  useEffect(() => {
-    gymConfigRef.current = gymConfig;
-  }, [gymConfig]);
-  useEffect(() => {
-    showToastRef.current = showToast;
-  }, [showToast]);
-
-  // Sync form plan default when gymConfig loads
-  useEffect(() => {
-    if (gymConfig.gymPlans && gymConfig.gymPlans.length > 0) {
-      setFormData((prev) => {
-        // Only update if current plan is not in the available plans
-        if (!gymConfig.gymPlans.some((p) => p.name === prev.plan)) {
-          const first = gymConfig.gymPlans[0];
-          return { ...prev, plan: first.name, amountPaid: first.price > 0 ? String(first.price) : prev.amountPaid };
-        }
-        return prev;
-      });
-    }
-  }, [gymConfig]);
+  const pendingRequest = useRef(false);
+  useEffect(() => { showToastRef.current = showToast; }, [showToast]);
 
   const [isCaptureOpen, setIsCaptureOpen] = useState(false);
 
-  // 🚨 FREEZE FIX: Empty dependency array means this listener mounts EXACTLY ONCE
   useEffect(() => {
     const handleAddResponse = (event, arg) => {
-      // BUG 1 FIX: ignore this response unless it corresponds to the request
-      // we are currently waiting on, and consume (null out) the pending ID
-      // immediately so a second delivery of the same logical response —
-      // whether from a genuinely duplicate listener or a duplicate IPC
-      // event — can only ever be acted on once.
-      const requestId = pendingRequestIdRef.current;
-      if (requestId === null) return;
-      pendingRequestIdRef.current = null;
+      if (!pendingRequest.current) return;
+      pendingRequest.current = false;
+      setSaving(false);
 
       if (arg.success) {
         setReceipt(arg.receipt);
-        // The success toast is shown when the bill outcome arrives (see
-        // handleBillResponse), so it never claims more than what happened.
+        setFeedback({ memberId: arg.id, saved: true, message: "Member registered." });
+        if (arg.sendBill) windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: arg.id, type: "bill" });
+        else showToastRef.current("Member saved.", "success");
 
-        const currentConfig = gymConfigRef.current;
-
-        if (windowElectron && arg.sendBill) {
-          windowElectron.ipcRenderer.send("send-whatsapp-bill", { memberId: arg.id, type: "bill" });
-        } else showToastRef.current("Member saved.", "success");
-
-        setFormData(emptyForm(currentConfig.gymPlans));
+        setFormData(emptyForm());
         setFaceDescriptor(null);
         setFaceDescriptorState("idle");
         if (enquiry) onEnquiryConverted();
@@ -131,7 +90,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
         // Refresh centralized store so all pages update
         refreshAll();
       } else {
-        showToastRef.current(arg.error || "Failed to add member.", "error");
+        setFeedback({ memberId: arg.existingMemberId, message: arg.error || "Could not save member." });
       }
     };
 
@@ -159,15 +118,8 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => {
-      const next = { ...prev, [name]: value };
-      // Choosing a plan fills the amount from its price (the owner can still edit it).
-      if (name === "plan") {
-        const price = planPrice(gymConfig.gymPlans, value);
-        if (price > 0) next.amountPaid = String(price);
-      }
-      return next;
-    });
+    setFeedback(null);
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // DEFECT 2 fix: compute the descriptor right after a photo is captured,
@@ -197,13 +149,8 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
   };
 
   const handleSave = () => {
-    // BUG 1 FIX: block a second submit while one is already in-flight — a
-    // fast double-click/double-Enter would otherwise send two "add-member"
-    // IPC messages, and (since main.js correctly replies once per send)
-    // produce two genuinely distinct, legitimate responses — each with its
-    // own toast. This is not the same defect as a duplicated listener, but
-    // it is the same user-visible symptom, so it is closed here too.
-    if (pendingRequestIdRef.current !== null) return;
+    if (pendingRequest.current || !windowElectron) return;
+    setFeedback(null);
 
     const trimmedName = formData.name.trim();
     const trimmedPhone = indianMobileDigits(formData.phone);
@@ -220,6 +167,9 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
         "error",
       );
 
+    const issue = validateRegistrationChoices(formData, gymConfig.gymPlans);
+    if (issue) { setFeedback({ message: issue }); return; }
+
     const now = new Date();
     const joinTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
@@ -233,9 +183,14 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
       faceDescriptor: formData.consentGranted && faceDescriptorState === "ready" ? faceDescriptor : null,
       ...(enquiry ? { enquiryId: enquiry.id } : {}),
     };
-    if (windowElectron) {
-      pendingRequestIdRef.current = ++requestIdCounterRef.current;
+    pendingRequest.current = true;
+    setSaving(true);
+    try {
       windowElectron.ipcRenderer.send("add-member", payload);
+    } catch {
+      pendingRequest.current = false;
+      setSaving(false);
+      setFeedback({ message: "Could not connect to the app. Your form is still here." });
     }
   };
 
@@ -243,39 +198,25 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
       {receipt && <PaymentReceiptDialog no={receipt} onClose={() => setReceipt(null)} />}
       {enquiry && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">Registering from an enquiry. To correct the name or phone, edit the enquiry first.</p>}
-      <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            👥
-          </div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Member Onboarding Terminal
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Active Station Instance:{" "}
-              <span className="text-blue-600 font-bold uppercase">
-                {gymConfig.gymName}
-              </span>
-            </p>
-          </div>
-        </div>
-      </div>
+      <header className="workspace-page-title">
+        <h2>Register a member</h2>
+        <p>Set up a membership and record any payment received today.</p>
+      </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-5">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
-              <span>📄</span> PRIMARY REGISTRATION MATRIX
+              Member details
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-name" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Member Full Name
                 </label>
                 <input
                   type="text"
-                  name="name"
+                  id="registration-name" name="name"
                   value={formData.name}
                   readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
@@ -283,12 +224,12 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-phone" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Mobile Number
                 </label>
                 <input
                   type="tel"
-                  name="phone"
+                  id="registration-phone" name="phone"
                   value={formData.phone}
                   readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
@@ -296,12 +237,12 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-age" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Age
                 </label>
                 <input
                   type="number"
-                  name="age"
+                  id="registration-age" name="age"
                   min="5"
                   max="100"
                   value={formData.age}
@@ -310,11 +251,11 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-sex" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Sex
                 </label>
                 <select
-                  name="sex"
+                  id="registration-sex" name="sex"
                   value={formData.sex}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold"
@@ -328,19 +269,20 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
 
           <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-5">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
-              <span>🎛️</span> SUBSCRIPTION & TRAINER MAPPING LEDGER
+              <span><IconFilter size={18} className="inline-block shrink-0" /></span> Membership and payment
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Select Target Plan
+                <label htmlFor="registration-plan" className="text-xs text-slate-500 block mb-1.5 font-bold">
+                  Membership plan
                 </label>
                 <select
-                  name="plan"
+                  id="registration-plan" name="plan"
                   value={formData.plan}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold"
                 >
+                  <option value="">Choose a plan</option>
                   {gymConfig.gymPlans.map((p) => (
                     <option key={p.name} value={p.name}>
                       {p.name}
@@ -349,11 +291,11 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Assign Personal Trainer
+                <label htmlFor="registration-assignedTrainerId" className="text-xs text-slate-500 block mb-1.5 font-bold">
+                  Personal trainer
                 </label>
                 <select
-                  name="assignedTrainerId"
+                  id="registration-assignedTrainerId" name="assignedTrainerId"
                   value={formData.assignedTrainerId}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold"
@@ -369,12 +311,12 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-joinDate" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Joining Date
                 </label>
                 <input
                   type="date"
-                  name="joinDate"
+                  id="registration-joinDate" name="joinDate"
                   value={formData.joinDate}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
@@ -383,22 +325,23 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
               <div className="flex items-end">
                 <div className="w-full bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
                   <p className="text-[11px] font-bold text-blue-600">
-                    📅 Expiry: <span className="font-mono font-black">{expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate)}</span>
+                    Expiry <span className="font-mono font-semibold">{formData.plan ? expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate) : "Select a plan"}</span>
                   </p>
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
+                <label htmlFor="registration-paymentMode" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Payment Mode
                 </label>
                 <select
-                  name="paymentMode"
+                  id="registration-paymentMode" name="paymentMode"
                   value={formData.paymentMode}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold"
                 >
+                  <option value="">Choose a method</option>
                   <option value="Cash">Cash</option>
                   <option value="UPI">UPI</option>
                   <option value="Google Pay">Google Pay</option>
@@ -408,24 +351,26 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Amount received (INR)
+                <label htmlFor="registration-amountPaid" className="text-xs text-slate-500 block mb-1.5 font-bold">
+                  Amount received (₹)
                 </label>
                 <input
                   type="number"
-                  name="amountPaid"
+                  id="registration-amountPaid" name="amountPaid"
+                  min="0" step="0.01"
                   value={formData.amountPaid}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Amount Pending (INR)
+                <label htmlFor="registration-amountPending" className="text-xs text-slate-500 block mb-1.5 font-bold">
+                  Outstanding (₹)
                 </label>
                 <input
                   type="number"
-                  name="amountPending"
+                  id="registration-amountPending" name="amountPending"
+                  min="0" step="0.01"
                   value={formData.amountPending}
                   onChange={handleInputChange}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
@@ -434,12 +379,28 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
             </div>
             <PaymentUpiQr mode={formData.paymentMode} amount={formData.amountPaid} note="Membership registration" />
           </div>
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            {feedback && (
+              <div role={feedback.saved ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${feedback.saved ? "border-emerald-200 text-emerald-800" : "border-rose-200 text-rose-800"}`}>
+                {feedback.message}
+                {feedback.memberId && <button type="button" className="block mt-1 font-semibold underline" onClick={() => onViewMember(feedback.memberId)}>Open member profile</button>}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={saving || faceDescriptorState === "computing"}
+              onClick={handleSave}
+              className="setup-primary !w-auto"
+            >
+              {saving ? "Saving…" : "Save member"}
+            </button>
+          </div>
         </div>
 
-        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm flex flex-col justify-between space-y-6">
+        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 self-start">
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
-              <span>🛂</span> PHOTO & FACE REGISTRATION
+              <span><IconIdCard size={18} className="inline-block shrink-0" /></span> Member photo
             </h3>
             <PhotoConsent checked={formData.consentGranted} onChange={(consentGranted) => {
               setFormData((previous) => ({ ...previous, consentGranted, photo: consentGranted ? previous.photo : null }));
@@ -450,7 +411,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
             }} />
 
             {/* MEMBER PHOTO */}
-            <div className="w-full aspect-square bg-slate-50 border border-slate-200/60 rounded-2xl flex flex-col items-center justify-center text-center p-3 relative overflow-hidden">
+            <div className="w-full aspect-[4/3] max-h-60 bg-slate-50 border border-slate-200/60 rounded-2xl flex flex-col items-center justify-center text-center p-3 relative overflow-hidden">
               {formData.photo ? (
                 <img
                   src={formData.photo}
@@ -460,7 +421,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
               ) : (
                 <div className="w-32 h-32 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center relative mb-3">
                   <div className="w-24 h-24 rounded-full bg-blue-100/50 flex items-center justify-center text-3xl">
-                    🪪
+                    <IconCamera size={30} />
                   </div>
                 </div>
               )}
@@ -472,19 +433,19 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
                   onClick={() => setIsCaptureOpen(true)}
                   className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold px-4 py-2 rounded-lg shadow-md transition-all"
                 >
-                  {formData.photo ? "🔄 Retake Photo" : "📷 Click Photo"}
+                  <IconCamera size={16} className="inline-block mr-2" />{formData.photo ? "Retake photo" : "Take photo"}
                 </button>
               </div>
             </div>
 
             {faceDescriptorState === "computing" && (
               <p className="text-[10px] font-bold text-blue-500 flex items-center gap-1">
-                <span className="animate-pulse">🧠</span> Analyzing face for attendance matching…
+                Analyzing face for attendance matching…
               </p>
             )}
             {faceDescriptorState === "no-face" && (
               <p className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
-                ⚠ No face detected in this photo — face-scan attendance won't work for
+                No face detected in this photo — face-scan attendance won't work for
                 this member unless retaken with a clear, front-facing photo.
               </p>
             )}
@@ -499,16 +460,12 @@ const MembersPage = ({ enquiry, onEnquiryConverted }) => {
               onChange={(event) => setFormData((current) => ({ ...current, remindersEnabled: event.target.checked ? 1 : 0 }))} />
             This member allows WhatsApp messages
           </label>
-          <button
-            onClick={handleSave}
-            className="w-full bg-blue-600 text-white font-bold text-sm py-4 rounded-xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 transition-all uppercase pt-3.5"
-          >
-            Save member
-          </button>
+          <p className="text-xs text-slate-600">A photo is optional. Members can check in by name or mobile.</p>
+
         </div>
       </div>
 
-      {isCaptureOpen && formData.consentGranted && (
+      {active && isCaptureOpen && formData.consentGranted && (
         <CameraCapture
           onCapture={(base64Photo) => {
             setFormData((prev) => ({ ...prev, photo: base64Photo }));

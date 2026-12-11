@@ -1,3 +1,4 @@
+import { IconWarning } from "../../design/icons";
 import React, { useState } from "react";
 
 /**
@@ -37,7 +38,7 @@ const ConfirmDialog = ({ message, onConfirm, onCancel }) => {
       {/* Dialog */}
       <div className="relative bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <span className="text-xl flex-shrink-0">⚠️</span>
+          <span className="text-xl flex-shrink-0"><IconWarning size={18} className="inline-block shrink-0" /></span>
           <p className="text-sm font-semibold text-slate-700 leading-relaxed">
             {message}
           </p>

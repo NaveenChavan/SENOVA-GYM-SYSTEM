@@ -1,3 +1,4 @@
+import { IconDumbbell } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
@@ -105,9 +106,7 @@ const TrainerDashboard = () => {
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            💪
-          </div>
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconDumbbell size={18} className="inline-block shrink-0" /></div>
           <div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
               Trainer Management Desk
@@ -122,7 +121,7 @@ const TrainerDashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-            {editingId !== null ? "✏ Edit Trainer" : "📋 Register New Trainer"}
+            {editingId !== null ? " Edit Trainer" : " Register New Trainer"}
           </h3>
           <input
             type="text"
@@ -168,7 +167,7 @@ const TrainerDashboard = () => {
 
         <div className="lg:col-span-2 space-y-4">
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">
-            👥 Active Trainers Roster ({trainers.length})
+             Trainers ({trainers.length})
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {trainers.map((t) => (
@@ -207,7 +206,7 @@ const TrainerDashboard = () => {
                             className="bg-slate-50 border border-slate-100 p-2 rounded-xl flex justify-between items-center text-xs"
                           >
                             <span className="font-bold text-slate-800">
-                              👤 {c.name}
+                               {c.name}
                             </span>
                             <span className="font-mono text-[10px] text-slate-400 font-bold">
                               {c.phone}
@@ -227,13 +226,13 @@ const TrainerDashboard = () => {
                     onClick={() => startEdit(t)}
                     className="text-blue-600 hover:text-blue-700 text-xs font-bold inline-flex items-center gap-1"
                   >
-                    ✏ Edit
+                     Edit
                   </button>
                   <button
                     onClick={() => handleDeleteTrainer(t.id)}
                     className="text-rose-500 hover:text-rose-600 text-xs font-bold inline-flex items-center gap-1"
                   >
-                    🗑️ Delete Trainer
+                     Delete Trainer
                   </button>
                 </div>
               </div>

@@ -1,3 +1,4 @@
+import { IconDownload, IconDumbbell, IconLock, IconSettings } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
@@ -352,9 +353,7 @@ const SettingsPage = () => {
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            ⚙️
-          </div>
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconSettings size={18} className="inline-block shrink-0" /></div>
           <div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
               SENOVA Software Setup Desk
@@ -557,7 +556,7 @@ const SettingsPage = () => {
           {/* STANDARD PLAN MANAGER CONTAINER */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">
-              🎛 Standard Membership Plans
+               Standard Membership Plans
             </h4>
             <p className="text-[10px] text-slate-400 font-medium">
               Each plan has a duration in days and a price. The price pre-fills the amount at
@@ -602,7 +601,7 @@ const SettingsPage = () => {
               ))}
               {gymConfig.gymPlans.some((p) => p.needsReview) && (
                 <p className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
-                  ⚠ Plans with a highlighted duration were set to 30 days automatically. Check the
+                   Plans with a highlighted duration were set to 30 days automatically. Check the
                   days, then save.
                 </p>
               )}
@@ -644,7 +643,7 @@ const SettingsPage = () => {
           {/* DYNAMIC PERSONAL TRAINING PLANS MANAGER */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-purple-600 uppercase tracking-widest flex items-center gap-1">
-              <span>🏋️‍♂️</span> PT / MENTORSHIP LEDGERS
+              <span><IconDumbbell size={18} className="inline-block shrink-0" /></span> Personal training plans
             </h4>
             <div className="flex gap-2">
               <input
@@ -718,7 +717,7 @@ const SettingsPage = () => {
       </div>
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
         <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
-          <span>🔑</span> License
+          <span><IconLock size={18} className="inline-block shrink-0" /></span> License
         </h4>
         <p className="text-xs font-bold text-slate-700">
           {!licenseState ? "Checking…"
@@ -770,7 +769,7 @@ const SettingsPage = () => {
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
         <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
-          <span>💾</span> Backup & Restore
+          <span><IconDownload size={18} className="inline-block shrink-0" /></span> Backup & Restore
         </h4>
         <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
           Protection for the local database depends on your operating system’s credential store.

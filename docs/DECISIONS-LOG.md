@@ -141,3 +141,7 @@ Accept Google RS256 ID tokens only after checking the signature, configured desk
 ## 8 December 2026 · B1 D1 sessions and replay protection
 
 Use one job-scoped nonce hash to consume each signed Google login, create the account if needed, and persist a 90-day session in an atomic D1 batch. Store only the SHA-256 hash of the 32-byte bearer token. Rate-limit before verification using a hashed source scope and limit authenticated requests by account. Local tests share the loopback rate limit regardless of request headers. Reject expired, revoked, and disabled-account sessions. Refresh-time rotation is wired with licensing in B2.
+
+## 12 December 2026 · Desktop UI refresh and member registration
+
+Use distinct SENOVA branding with a consistent type scale, restrained color, grouped navigation, and vector icons. Put explicit registration feedback beside Save and make the photo step optional. Require deliberate plan and payment entry. Keep the in-progress form throughout the unlocked session and keep members and trainers subscriptions in the central store. A duplicate member response points to the existing row. The owner's order is UI first, Firebase Auth next, and the database decision last. Live authentication and data storage are unchanged in this task. [Apple design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles)

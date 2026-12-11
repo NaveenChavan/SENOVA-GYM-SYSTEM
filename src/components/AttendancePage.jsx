@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
+import { IconFaceId, IconSearch, IconVideo, IconX } from "../design/icons";
 import MemberAvatar from "./ui/MemberAvatar";
 import PageControls from "./ui/PageControls";
 import { pageRange } from "../../shared/pagination.js";
@@ -173,10 +174,10 @@ const AttendancePage = () => {
     const accessGranted = status === "Active";
     const gateMessage =
       status === "Frozen"
-        ? "Access Denied: Account is Frozen! 🧊"
+        ? "Access Denied: Account is Frozen! "
         : status === "Expired"
-          ? "Access Denied: Membership Expired! ❌"
-          : "Access Granted: Welcome Active Member! 🎉";
+          ? "Access Denied: Membership Expired! "
+          : "Access Granted: Welcome Active Member! ";
 
     if (accessGranted && windowElectron) {
       windowElectron.ipcRenderer.send("mark-attendance", {
@@ -541,23 +542,17 @@ const AttendancePage = () => {
 
   return (
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
-      <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            🛂
-          </div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Attendance Check-in
-            </h2>
-          </div>
+      <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
+        <div className="workspace-page-title">
+          <h2>Attendance</h2>
+          <p>Check in members by name, mobile, or face scan.</p>
         </div>
-        <button type="button" onClick={() => void openKiosk()} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">
-          Open attendance kiosk
+        <button type="button" onClick={() => void openKiosk()} className="setup-secondary !w-auto">
+          <IconVideo size={17} /> Open kiosk
         </button>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(320px,1.1fr)_minmax(260px,1fr)] gap-6">
         <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
             Check-in Method
@@ -567,16 +562,18 @@ const AttendancePage = () => {
             <button
               type="button"
               onClick={() => setMode("phone")}
+              aria-pressed={mode === "phone"}
               className={`rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "phone" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}
             >
-              Name or Phone
+              <IconSearch size={15} className="inline-block mr-1" /> Name or mobile
             </button>
             <button
               type="button"
               onClick={() => setMode("face")}
+              aria-pressed={mode === "face"}
               className={`rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "face" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}
             >
-              🙂 Face Scan
+              <IconFaceId size={15} className="inline-block mr-1" /> Face scan
             </button>
           </div>
 
@@ -605,7 +602,7 @@ const AttendancePage = () => {
             </>
           ) : (
             <div className="space-y-3">
-              <div className="relative overflow-hidden rounded-xl bg-slate-950 aspect-[4/3]">
+              <div className="attendance-preview relative overflow-hidden rounded-xl bg-slate-950 aspect-[4/3]">
                 <video
                   ref={faceVideoRef}
                   autoPlay
@@ -613,6 +610,7 @@ const AttendancePage = () => {
                   muted
                   className="h-full w-full object-cover -scale-x-100"
                 />
+                {faceState === "ready" && <span className="attendance-viewfinder" aria-hidden="true" />}
                 <canvas
                   ref={faceOverlayCanvasRef}
                   className="absolute inset-0 h-full w-full pointer-events-none"
@@ -620,7 +618,7 @@ const AttendancePage = () => {
                 />
                 {(faceState === "loading" || faceState === "preparing") && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 text-center text-white">
-                    <span className="mb-2 animate-pulse text-2xl">🧠</span>
+                    <IconFaceId size={26} className="mb-3" />
                     <p className="text-xs font-bold">
                       {faceState === "loading"
                         ? "Loading face models…"
@@ -632,7 +630,7 @@ const AttendancePage = () => {
 
               {multiFaceWarning && (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700" role="alert">
-                  🚫 Multiple faces detected — one person at a time.
+                   Multiple faces detected — one person at a time.
                 </div>
               )}
               {faceError && (
@@ -652,8 +650,8 @@ const AttendancePage = () => {
                 {faceState === "scanning"
                   ? "Scanning…"
                   : Date.now() < cooldownUntil
-                    ? `⏳ Cooldown (${Math.ceil((cooldownUntil - Date.now()) / 1000)}s)`
-                    : "📸 Scan Face & Mark Attendance"}
+                    ? ` Cooldown (${Math.ceil((cooldownUntil - Date.now()) / 1000)}s)`
+                    : "Scan and check in"}
               </button>
               {faceState === "error" && (
                 <button
@@ -670,7 +668,7 @@ const AttendancePage = () => {
                 className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
                 title="Force-recompute and re-save face descriptors for all members with a photo — use after a bulk photo re-upload or changing the match threshold."
               >
-                {isResyncing ? "🔄 Resyncing…" : "🔄 Resync Faces"}
+                {isResyncing ? "Refreshing face data…" : "Refresh face data"}
               </button>
               <p className="text-[10px] leading-snug text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
                 Follow the movement prompt. Ask the front desk if the camera cannot confirm the check-in.
@@ -679,7 +677,7 @@ const AttendancePage = () => {
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm lg:col-span-2 space-y-4">
+        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm min-w-0 space-y-4">
           <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">
             Check-in Result
           </h3>
@@ -702,7 +700,7 @@ const AttendancePage = () => {
               </div>
             ) : scanResults.length === 0 ? (
               <div className="flex-grow flex flex-col items-center justify-center text-rose-500 py-12 text-center bg-rose-50/40 border border-dashed border-rose-200 rounded-xl">
-                <span className="text-2xl mb-1">❌</span>
+                <span className="text-2xl mb-1"><IconX size={18} className="inline-block shrink-0" /></span>
                 <p className="text-sm font-black">
                   No matching member found.
                 </p>
@@ -758,7 +756,7 @@ const AttendancePage = () => {
       <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-            📋 Today's Attendance ({todayLog.length})
+            Today's check-ins ({todayLog.length})
           </h3>
           <span className="text-[10px] font-bold text-slate-400">
             {localDateStr()}
@@ -792,7 +790,7 @@ const AttendancePage = () => {
       {/* Attendance History */}
       <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4">
         <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-          📅 Attendance History
+          Attendance history
         </h3>
         <div className="flex flex-col sm:flex-row gap-3">
           <input

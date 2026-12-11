@@ -4,6 +4,7 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberAvatar from "./ui/MemberAvatar";
+import { IconFilter, IconSearch, IconUsers } from "../design/icons";
 import PageControls from "./ui/PageControls";
 import { pageRange } from "../../shared/pagination.js";
 import MemberImportWizard from "./MemberImportWizard";
@@ -17,6 +18,9 @@ const windowElectron = window.electron || null;
 const MembersList = ({ onViewProfile }) => {
   // Consume from centralized store
   const members = useGymStore((state) => state.members);
+  const membersError = useGymStore((state) => state.membersError);
+  const membersLoading = useGymStore((state) => state.membersLoading);
+  const refreshMembers = useGymStore((state) => state.refreshMembers);
   const trainers = useGymStore((state) => state.trainers);
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
@@ -274,7 +278,7 @@ const MembersList = ({ onViewProfile }) => {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-[#F8FAFC] pb-2">
         <div className="space-y-1">
           <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Registered Client Directories
+            Members
           </h2>
           <p className="text-xs text-slate-400 font-medium">
             Execute modifications, track udhaari logs, or trigger instant
@@ -293,12 +297,12 @@ const MembersList = ({ onViewProfile }) => {
                 : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
             }`}
           >
-            <span>🎛️</span> Filter By Pending Dues
+            <span><IconFilter size={18} className="inline-block shrink-0" /></span> Filter By Pending Dues
           </button>
 
           <div className="relative w-full lg:w-72">
             <span className="absolute left-3.5 top-3.5 text-slate-400 text-xs">
-              🔍
+              <IconSearch size={16} />
             </span>
             <input
               type="text"
@@ -311,22 +315,26 @@ const MembersList = ({ onViewProfile }) => {
         </div>
       </div>
 
+      {membersError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
+        {membersError} <button type="button" className="font-semibold underline" onClick={refreshMembers}>Refresh members</button>
+      </div>}
+      {membersLoading && !members.length && <p role="status" className="text-sm text-slate-600">Loading members…</p>}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="w-full">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 text-slate-400 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest bg-[#F8FAFC]/60 select-none">
                 <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Client Identity
+                  Member
                 </th>
                 <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
                   Assigned Trainer
                 </th>
                 <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Ledger Statement
+                  Payments
                 </th>
                 <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Account Status
+                  Status
                 </th>
                 <th className="py-4 px-4 sm:px-6 text-right font-bold text-slate-400">
                   Actions
@@ -368,7 +376,7 @@ const MembersList = ({ onViewProfile }) => {
                               title="No face was detected in this member's registered photo — face-scan attendance won't recognize them until the photo is retaken with a clear, front-facing shot."
                               className="inline-block mt-1 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-100 tracking-tight"
                             >
-                              ⚠ No face detected — retake photo
+                               No face detected — retake photo
                             </span>
                           )}
                         </div>
@@ -432,13 +440,13 @@ const MembersList = ({ onViewProfile }) => {
                           onClick={() => onViewProfile && onViewProfile(member.id)}
                           className="bg-slate-50 text-slate-600 hover:bg-slate-100 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1"
                         >
-                          📋 Info
+                           Info
                         </button>
                         <button
                           onClick={() => openRenewModal(member)}
                           className="bg-emerald-50/60 text-emerald-600 hover:bg-emerald-100/80 px-2 sm:px-2.5 py-1.5 rounded-lg border border-emerald-100 text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1"
                         >
-                          🔄 Renew
+                           Renew
                         </button>
                         <div className="relative">
                           <button
@@ -464,7 +472,7 @@ const MembersList = ({ onViewProfile }) => {
                                   onClick={() => { setDuesMember(member); setMenuOpenId(null); }}
                                   className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-all flex items-center gap-2"
                                 >
-                                  💰 Collect Dues
+                                   Collect Dues
                                 </button>
                               )}
                               {Number(member.amountPending) > 0 && (
@@ -472,20 +480,20 @@ const MembersList = ({ onViewProfile }) => {
                                   onClick={() => { sendDuesReminder(member); setMenuOpenId(null); }}
                                   className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
                                 >
-                                  💬 Send Reminder
+                                   Send Reminder
                                 </button>
                               )}
                               <button
                                 onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
                                 className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
                               >
-                                ❄️ {status === "Frozen" ? "Unfreeze" : "Freeze"}
+                                 {status === "Frozen" ? "Unfreeze" : "Freeze"}
                               </button>
                               {owner && <button
                                 onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
                                 className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-rose-500 hover:bg-rose-50 transition-all flex items-center gap-2"
                               >
-                                🗑️ Delete
+                                 Delete
                               </button>}
                             </div>
                             </>,
@@ -498,11 +506,11 @@ const MembersList = ({ onViewProfile }) => {
                   </React.Fragment>
                 );
               })}
-              {filteredMembers.length === 0 && (
+              {!membersLoading && !membersError && filteredMembers.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center space-y-2">
-                      <span className="text-3xl">📭</span>
+                      <IconUsers size={30} />
                       <p className="font-bold text-sm text-slate-500">No members found</p>
                       <p className="text-xs text-slate-400">
                         {searchTerm || showOnlyPending
@@ -618,7 +626,7 @@ const MembersList = ({ onViewProfile }) => {
 
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
                 <p className="text-[11px] font-bold text-blue-600">
-                  📅 New Expiry: <span className="font-mono font-black">{(() => {
+                   New Expiry: <span className="font-mono font-black">{(() => {
                     const baseDate = isStillValid(renewMember) ? renewMember.expiryDate : renewForm.startDate;
                     return calculateExpiry(renewForm.plan, baseDate) || "—";
                   })()}</span>

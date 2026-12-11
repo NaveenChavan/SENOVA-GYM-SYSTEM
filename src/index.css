@@ -1,20 +1,285 @@
+@import './design/global.css';
+@import './design/workspace.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ─── Custom Utilities ────────────────────────────────────────────────── */
 
 @layer utilities {
   .animate-slide-in {
     animation: slideIn 0.25s ease-out;
   }
+
+  .animate-slide-in-right {
+    animation: slideInFromRight var(--motion-duration-normal) var(--motion-easing-decelerated);
+  }
+
+  .animate-slide-in-left {
+    animation: slideInFromLeft var(--motion-duration-normal) var(--motion-easing-decelerated);
+  }
+
+  .animate-slide-in-bottom {
+    animation: slideInFromBottom var(--motion-duration-normal) var(--motion-easing-decelerated);
+  }
+
+  .animate-slide-in-top {
+    animation: slideInFromTop var(--motion-duration-normal) var(--motion-easing-decelerated);
+  }
+
+  .animate-scale-in {
+    animation: scaleIn var(--motion-duration-normal) var(--motion-easing-spring);
+  }
+
+  .animate-scale-out {
+    animation: scaleOut var(--motion-duration-fast) var(--motion-easing-accelerated);
+  }
+
+  .animate-fade-in {
+    animation: fadeIn var(--motion-duration-normal) var(--motion-easing-decelerated);
+  }
+
+  .animate-fade-out {
+    animation: fadeOut var(--motion-duration-fast) var(--motion-easing-accelerated);
+  }
 }
 
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
+/* ─── Print Styles ────────────────────────────────────────────────────── */
+
+@media print {
+  .no-print {
+    display: none !important;
   }
-  to {
-    opacity: 1;
-    transform: translateX(0);
+
+  .print-only {
+    display: block !important;
   }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .card {
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+  }
+
+  .btn {
+    display: none !important;
+  }
+
+  .modal-backdrop,
+  .modal-content {
+    display: none !important;
+  }
+}
+
+/* ─── Scrollbar Utilities ─────────────────────────────────────────────── */
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-content-tertiary) var(--color-bg-tertiary);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: var(--color-bg-tertiary);
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: var(--color-content-tertiary);
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--color-content-secondary);
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ─── Focus Visible Polyfill ──────────────────────────────────────────── */
+
+.focus-visible:focus:not(.focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.focus-visible:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-border-focus);
+}
+
+/* ─── Text Selection ──────────────────────────────────────────────────── */
+
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+[data-theme="dark"] ::selection {
+  background-color: var(--color-brand-800);
+  color: var(--color-brand-100);
+}
+
+/* ─── Reduced Motion ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Form Element Reset ──────────────────────────────────────────────── */
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  width: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748B' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");
+  background-size: contain;
+  cursor: pointer;
+}
+
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%231e293b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E");
+}
+
+select:not([multiple]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem 1.25rem;
+  padding-right: 2.5rem;
+}
+
+/* ─── Table Utilities ─────────────────────────────────────────────────── */
+
+.table-sticky-header thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--color-bg-tertiary);
+}
+
+.table-sticky-first-col td:first-child,
+.table-sticky-first-col th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background-color: var(--color-bg-secondary);
+}
+
+/* ─── Loading States ──────────────────────────────────────────────────── */
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-tertiary) 25%,
+    var(--color-interactive-hover) 50%,
+    var(--color-bg-tertiary) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ─── Glass Morphism ──────────────────────────────────────────────────── */
+
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .glass {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ─── Gradient Text ───────────────────────────────────────────────────── */
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-brand-600), var(--color-brand-400));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Aspect Ratio Utilities ──────────────────────────────────────────── */
+
+.aspect-square { aspect-ratio: 1 / 1; }
+.aspect-video { aspect-ratio: 16 / 9; }
+.aspect-photo { aspect-ratio: 4 / 3; }
+.aspect-wide { aspect-ratio: 21 / 9; }
+.aspect-tall { aspect-ratio: 9 / 16; }
+
+/* ─── Truncate Utilities ──────────────────────────────────────────────── */
+
+.truncate-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.truncate-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ─── Touch Targets ──────────────────────────────────────────────────── */
+
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* ─── Skip Link ───────────────────────────────────────────────────────── */
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.75rem 1.5rem;
+  background: var(--color-brand-600);
+  color: white;
+  font-weight: 600;
+  border-radius: var(--radius-lg);
+  z-index: var(--z-max);
+  transition: top var(--motion-duration-fast) var(--motion-easing-standard);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* ─── Focus Ring Utilities ───────────────────────────────────────────── */
+
+.focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-secondary)];
+}
+
+.focus-ring-brand {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-secondary)];
+}
+
+.focus-ring-error {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error-500)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-secondary)];
 }

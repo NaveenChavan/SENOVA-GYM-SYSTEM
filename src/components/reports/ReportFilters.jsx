@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-const windowElectron = window.electron || null;
+import { useMemo } from "react";
+import useGymStore from "../../store/gymStore";
 
 /**
  * ReportFilters — Reusable filter bar for reports.
@@ -26,40 +26,9 @@ const ReportFilters = ({
   onFilterChange,
   onApply,
 }) => {
-  const [trainers, setTrainers] = useState([]);
-  const [plans, setPlans] = useState([]);
-
-  // Fetch trainers and plans for dropdown options
-  useEffect(() => {
-    if (!windowElectron) return;
-
-    if (showTrainer) {
-      const handleTrainers = (_e, arg) => {
-        if (arg.success) setTrainers(arg.data || []);
-      };
-      windowElectron.ipcRenderer.on("get-trainers-response", handleTrainers);
-      windowElectron.ipcRenderer.send("get-trainers");
-      return () => {
-        windowElectron.ipcRenderer.removeListener("get-trainers-response", handleTrainers);
-      };
-    }
-  }, [showTrainer]);
-
-  useEffect(() => {
-    if (!windowElectron || !showPlan) return;
-    // Fetch distinct plans from members
-    const handlePlans = (_e, arg) => {
-      if (arg.success) {
-        const uniquePlans = [...new Set((arg.data || []).map((m) => m.plan).filter(Boolean))];
-        setPlans(uniquePlans);
-      }
-    };
-    windowElectron.ipcRenderer.on("get-members-response", handlePlans);
-    windowElectron.ipcRenderer.send("get-members");
-    return () => {
-      windowElectron.ipcRenderer.removeListener("get-members-response", handlePlans);
-    };
-  }, [showPlan]);
+  const trainers = useGymStore((state) => state.trainers);
+  const members = useGymStore((state) => state.members);
+  const plans = useMemo(() => showPlan ? [...new Set(members.map(({ plan }) => plan).filter(Boolean))] : [], [members, showPlan]);
 
   const handleChange = (key, value) => {
     onFilterChange({ ...filters, [key]: value });
@@ -93,7 +62,7 @@ const ReportFilters = ({
 
   return (
     <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">🔍 Filters</span>
+      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1"> Filters</span>
 
       {showDateRange && (
         <>

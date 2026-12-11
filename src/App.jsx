@@ -15,7 +15,6 @@ import DataWarningsBanner from "./components/ui/DataWarningsBanner";
 import LicenseBanner from "./components/ui/LicenseBanner";
 import LockScreen from "./components/LockScreen";
 import useGymStore from "./store/gymStore";
-import { UIProvider } from "./context/UIContext";
 
 function App() {
   const [activeTab, setActiveTab] = useState("members");
@@ -100,7 +99,7 @@ function App() {
   // Until the gym details are saved (first run), show the setup wizard instead of the dashboard
   if (!isInitialized) {
     return (
-      <UIProvider>
+      <>
         <DataWarningsBanner />
         {showSetupRecovery ? (
           <div className="mx-auto max-w-5xl p-6">
@@ -111,26 +110,24 @@ function App() {
           <OnboardingWizard onOpenRecovery={() => setShowSetupRecovery(true)}
             onWizardComplete={() => { setIsInitialized(true); refreshAll(); }} />
         )}
-      </UIProvider>
+      </>
     );
   }
 
   return (
-    <UIProvider>
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 antialiased font-sans">
-      {/* Dynamic Deep Navy Side-Bar Layer */}
+    <div className="workspace-shell">
       <Sidebar
         role={role}
+        gymName={settings.gymName}
         onLock={() => window.electron?.ipcRenderer.invoke("lock-session")}
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setProfileMemberId(null);
-          setEnquiry(null);
           setActiveTab(tab);
         }}
       />
 
-      <div className="pl-64 min-h-screen bg-[#F8FAFC]">
+      <main className="workspace-main">
         <LicenseBanner />
         <DataWarningsBanner />
         {role === "owner" && (settings.backupHealth?.result === "failed" || settings.cloudBackupHealth?.result === "failed") && (
@@ -138,7 +135,10 @@ function App() {
             The last backup attempt failed. Open Backup health in Settings for the last verified backup.
           </div>
         )}
-        {activeTab === "members" && <MembersPage enquiry={enquiry} onEnquiryConverted={clearEnquiry} />}
+        <div hidden={activeTab !== "members"}>
+          <MembersPage active={activeTab === "members"} enquiry={enquiry} onEnquiryConverted={clearEnquiry}
+            onViewMember={(id) => { setProfileMemberId(id); setActiveTab("membersList"); }} />
+        </div>
 
         {activeTab === "enquiries" && <EnquiriesPage onConvert={(entry) => {
           setEnquiry(entry);
@@ -167,9 +167,8 @@ function App() {
         {activeTab === "whatsapp" && <WhatsAppHistory />}
 
         {activeTab === "settings" && role === "owner" && <SettingsPage />}
-      </div>
+      </main>
     </div>
-    </UIProvider>
   );
 }
 

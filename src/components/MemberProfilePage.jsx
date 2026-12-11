@@ -1,3 +1,4 @@
+import { IconFaceId } from "../design/icons";
 import React, { useState, useEffect, useRef } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
@@ -239,7 +240,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                 onClick={() => setIsDuesOpen(true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
               >
-                💰 Collect Dues
+                 Collect Dues
               </button>
             )}
             {owner && (
@@ -253,7 +254,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
               onClick={startEdit}
               className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-1.5"
             >
-              🖊️ Edit Profile
+               Edit Profile
             </button>
           </div>
         ) : (
@@ -302,19 +303,19 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                 }} />
                 <button type="button" disabled={!editForm.consentGranted} onClick={() => setIsCaptureOpen(true)}
                   className="bg-slate-900 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-slate-800 disabled:bg-slate-400 transition-all">
-                  📷 Retake Photo
+                   Retake Photo
                 </button>
               </>
             )}
 
             {isEditing && faceDescriptorState === "computing" && (
               <span className="text-[11px] font-bold text-blue-500 flex items-center gap-1">
-                <span className="animate-pulse">🧠</span> Analyzing new photo…
+                <span className="animate-pulse"><IconFaceId size={18} className="inline-block shrink-0" /></span> Analyzing new photo…
               </span>
             )}
             {isEditing && faceDescriptorState === "no-face" && (
               <span className="text-[11px] font-bold text-amber-600">
-                ⚠ No face detected — retake with a clear, front-facing shot.
+                 No face detected — retake with a clear, front-facing shot.
               </span>
             )}
             {isEditing && faceDescriptorState === "ready" && (
@@ -354,7 +355,7 @@ const MemberProfilePage = ({ memberId, onBack }) => {
                     title="No face was detected in this member's registered photo — face-scan attendance won't recognize them until the photo is retaken with a clear, front-facing shot."
                     className="text-[10px] font-black px-2 py-1 rounded bg-amber-50 text-amber-600 border border-amber-100 tracking-tight"
                   >
-                    ⚠ No face detected — retake photo
+                     No face detected — retake photo
                   </span>
                 )}
               </>

@@ -1,3 +1,4 @@
+import { IconBarChart } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { localDateStr, daysRemaining } from "../../shared/dates.js";
@@ -46,16 +47,13 @@ const OverviewGrid = () => {
     <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
       <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
         <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold">
-            📊
-          </div>
+          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconBarChart size={18} className="inline-block shrink-0" /></div>
           <div>
             <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              X-Intelligence Executive Overview
+              Overview
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Live enterprise metrics compiled directly from local engine
-              blocks.
+              Membership, attendance and payment totals.
             </p>
           </div>
         </div>
@@ -189,7 +187,7 @@ const OverviewGrid = () => {
 
         <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3 lg:col-span-2">
           <h4 className="text-xs font-bold text-slate-900 uppercase tracking-widest border-b border-slate-100 pb-2">
-            ⚠️ Critical Expiry Desk
+             Critical Expiry Desk
           </h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-40 overflow-y-auto">
             {upcomingExpiries.length === 0 ? (

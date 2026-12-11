@@ -91,6 +91,8 @@ Working branch `integration/full-build`. All work is local.
 
 | B1 | T1, signed Google identity and cached public keys | `aa8350e` | App lint clean, 349 tests pass, build 16.44 s, 84 IPC handlers checked. Checked generated contract and Worker types. Vitest 15 passed, including locally signed issuer, audience, expiry, consent, nonce, and key-rotation fixtures. | B1-T2, account and session storage, replay prevention, and auth routes. |
 
-| B1 | T2, D1 account sessions and replay prevention | `B1-T2: persist opaque sessions and prevent Google nonce replay` | Isolated app lint clean, 349 tests passed, build 6.22 s, 84 IPC handlers checked. Cloud contract and type checks passed, Vitest 18 passed. Wrangler applied migration 0001 to temporary local D1. Shared-workspace lint still reports unrelated UI errors. | B1-T3, run sign-in and logout against loopback Wrangler and review the B1 milestone. |
+| B1 | T2, D1 account sessions and replay prevention | `16cc960` | Isolated app lint clean, 349 tests passed, build 6.22 s, 84 IPC handlers checked. Cloud contract and type checks passed, Vitest 18 passed. Wrangler applied migration 0001 to temporary local D1. Shared-workspace lint still reports unrelated UI errors. | B1-T3, run sign-in and logout against loopback Wrangler and review the B1 milestone. |
+
+| UI | T1, desktop design refresh and registration pipeline | `UI-T1: refresh the desktop workspace and fix registration` | Lint exits 0 with warnings in existing UI scaffolding. Tests 351 passed, 0 failed. Build and IPC gates passed. Chromium fixture exercised form validation and retention, reports-to-directory refresh, and duplicate-profile navigation. | Owner requested the UI pass first. Firebase Auth design comes next when requested. Firestore remains deferred. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

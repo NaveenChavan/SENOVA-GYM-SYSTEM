@@ -4,6 +4,8 @@ import './index.css'
 import App from './App.jsx'
 import AttendanceKiosk from './components/AttendanceKiosk.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import { ThemeProvider } from './components/ui/ThemeProvider'
+import { UIProvider } from './context/UIContext'
 import { windowErrorPayload, rejectionPayload } from '../shared/rendererError.js'
 
 // A0-T4b: process-level failures must reach the log too, not only React render
@@ -23,8 +25,12 @@ window.addEventListener("unhandledrejection", (event) =>
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ErrorBoundary>
-      {window.attendanceKiosk ? <AttendanceKiosk /> : <App />}
-    </ErrorBoundary>
+    <ThemeProvider defaultTheme="system">
+      <UIProvider>
+        <ErrorBoundary>
+          {window.attendanceKiosk ? <AttendanceKiosk /> : <App />}
+        </ErrorBoundary>
+      </UIProvider>
+    </ThemeProvider>
   </StrictMode>,
 )
