@@ -97,4 +97,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T2, front-desk design prototype | [Members, profile and attendance preview](design/senova-front-desk.html) | Chromium checked navigation, filtering, dues and attendance previews, keyboard focus, both themes and compact layouts. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the three screens before applying the design to Electron. Firebase Auth and Firestore are later milestones. |
 
+| UI | T3, white workspace design revision | [Revised front-desk preview](design/senova-front-desk.html) | Chromium checked all three screens at five widths from 320 to 1920 px, plus search, dues, attendance and keyboard focus. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the white workspace before applying it to Electron. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
