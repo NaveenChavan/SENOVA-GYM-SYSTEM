@@ -116,6 +116,28 @@ Electron-only features are unavailable in the browser. Stop an existing
 renderer-only session before using `npm run dev` because both commands use
 port 5173.
 
+### Linux sandbox setup
+
+On Ubuntu with AppArmor user namespace restrictions enabled, Electron may exit
+with a `SUID sandbox helper` error. An administrator can allow user namespaces
+for this checkout’s Electron executable using an
+[application-specific AppArmor profile](https://discourse.ubuntu.com/t/mantic-minotaur-release-notes/35534).
+This keeps Chromium’s process sandbox enabled. Run from the repository folder:
+
+```bash
+electron_path=$(node -p 'require("electron")')
+sudo tee /etc/apparmor.d/senova-electron-dev >/dev/null <<EOF
+abi <abi/4.0>,
+include <tunables/global>
+
+profile senova-electron-dev "$electron_path" flags=(unconfined) {
+  userns,
+}
+EOF
+sudo apparmor_parser -r /etc/apparmor.d/senova-electron-dev
+npm run dev
+```
+
 ### Build for production
 
 ```bash

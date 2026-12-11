@@ -11,6 +11,7 @@ export default defineConfig({
   // absolute paths resolve correctly. Relative paths work under both.
   base: "./",
   plugins: [react()],
+  optimizeDeps: { entries: ["index.html"] },
   // .wwebjs_auth/ holds whatsapp-web.js's live Chromium profile (cookies,
   // LevelDB, cache, lock files) at the project root — main.js's initWhatsApp
   // writes to it constantly while connected. Vite's dev-server file watcher

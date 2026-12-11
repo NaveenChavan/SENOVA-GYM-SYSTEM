@@ -105,4 +105,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T6, one-command Electron development launch | `npm run dev` and `npm start` launch Vite and Electron. `npm run dev:renderer` starts Vite for browser-only work. | Linux Electron rendered the app using an isolated demo profile. Closing Electron and Ctrl+C both stopped Vite. A busy port returned a clear error without launching Electron. Lint exited 0 with existing warnings, 352 tests passed, the build completed and 85 IPC handlers checked. | Windows development launch remains unverified. |
 
+| UI | T7, Ubuntu Electron sandbox diagnosis | Added an actionable diagnostic to the dev launcher and documented an executable-specific AppArmor profile. | AppArmor parsed the example without loading it. A simulated sandbox abort printed the guidance and released Vite's port. Lint exited 0 with existing warnings, 352 tests passed, the build completed and 85 IPC handlers checked. | Loading the profile needs local administrator access. Confirm startup from a regular Ubuntu terminal after it is loaded. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
