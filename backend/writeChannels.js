@@ -88,6 +88,7 @@ const UNGUARDED_CHANNELS = Object.freeze([
   "get-churn-radar",
   "get-enquiries",
   "get-member-progress",
+  "get-member-activity",
   "get-kiosk-face-data",
   "get-report-pending-payments",
   "get-report-expiring-members",

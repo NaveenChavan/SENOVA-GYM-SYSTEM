@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
-import MemberAvatar from "./ui/MemberAvatar";
-import { IconFilter, IconSearch, IconUsers } from "../design/icons";
+import MemberProfilePage from "./MemberProfilePage";
+import { IconPlus, IconSearch, IconUsers } from "../design/icons";
 import PageControls from "./ui/PageControls";
 import { pageRange } from "../../shared/pagination.js";
 import MemberImportWizard from "./MemberImportWizard";
@@ -15,13 +15,12 @@ import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
-const MembersList = ({ onViewProfile }) => {
+const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegister }) => {
   // Consume from centralized store
   const members = useGymStore((state) => state.members);
   const membersError = useGymStore((state) => state.membersError);
   const membersLoading = useGymStore((state) => state.membersLoading);
   const refreshMembers = useGymStore((state) => state.refreshMembers);
-  const trainers = useGymStore((state) => state.trainers);
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
   const owner = useGymStore((state) => state.role === "owner");
@@ -29,14 +28,25 @@ const MembersList = ({ onViewProfile }) => {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
-  const [showOnlyPending, setShowOnlyPending] = useState(false);
+  const [filter, setFilter] = useState("all");
   const [menuOpenId, setMenuOpenId] = useState(null);
   const menuBtnRefs = useRef({});
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, openUp: false });
 
+  useEffect(() => {
+    if (menuOpenId === null) return;
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setMenuOpenId(null);
+      menuBtnRefs.current[menuOpenId]?.focus();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpenId]);
+
   // BUG FIX: guards against a mutation (delete/update/renew) being sent more
   // than once for the same in-flight action — e.g. a rapid double-click on
-  // "Delete"/"Confirm Renewal" before the response arrives and the UI
+  // "Delete"/"Confirm renewal" before the response arrives and the UI
   // updates. Each send that main.js receives gets its own legitimate reply
   // and its own toast, so multiple sends show up as stacked duplicate
   // notifications even though no single response was ever duplicated.
@@ -61,7 +71,7 @@ const MembersList = ({ onViewProfile }) => {
       const openUp = spaceBelow < MENU_HEIGHT;
       setMenuPos({
         top: openUp ? rect.top : rect.bottom + 4,
-        left: rect.right - 160, // 160 = w-40 (10rem)
+        left: Math.max(8, rect.right - 160),
         openUp,
       });
     }
@@ -140,34 +150,25 @@ const MembersList = ({ onViewProfile }) => {
     };
   }, [refreshAll, showToast]);
 
-  const getTrainerBadge = (id) => {
-    if (!id || id === "None")
-      return {
-        name: "GENERAL",
-        sub: "TRAINING",
-        style: "bg-slate-100 text-slate-500 border-slate-200",
-      };
-    const match = trainers.find((t) => String(t.id) === String(id));
-    if (!match)
-      return {
-        name: "GENERAL",
-        sub: "TRAINING",
-        style: "bg-slate-100 text-slate-500 border-slate-200",
-      };
-
-    const parts = match.name.toUpperCase().split(" ");
-    return {
-      name: parts[0] || "EXPERT",
-      sub: parts[1] || "",
-      style: "bg-purple-50 text-purple-600 border-purple-100",
-    };
-  };
-
-  const filteredMembers = members.filter((m) => {
-    const matchesSearch = matchesMemberSearch(m, searchTerm);
-    const matchesPending = showOnlyPending ? Number(m.amountPending) > 0 : true;
-    return matchesSearch && matchesPending;
-  });
+  const today = localDateStr();
+  const searchableMembers = members.filter((member) => matchesMemberSearch(member, searchTerm));
+  const expiring = [];
+  const expired = [];
+  const dues = [];
+  for (const member of searchableMembers) {
+    const status = memberStatus(member, today);
+    const days = daysRemaining(member.expiryDate, today);
+    if (status === "Expired") expired.push(member);
+    if (status === "Active" && days !== null && days <= 7) expiring.push(member);
+    if (Number(member.amountPending) > 0) dues.push(member);
+  }
+  const filters = [
+    ["all", "All", searchableMembers],
+    ["expiring", "Expiring", expiring],
+    ["expired", "Expired", expired],
+    ["dues", "Dues", dues],
+  ];
+  const filteredMembers = filters.find(([id]) => id === filter)[2];
 
   const pagination = pageRange(filteredMembers.length, page);
 
@@ -274,258 +275,124 @@ const MembersList = ({ onViewProfile }) => {
   };
 
   return (
-    <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-[#F8FAFC] pb-2">
-        <div className="space-y-1">
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            Members
-          </h2>
-          <p className="text-xs text-slate-400 font-medium">
-            Execute modifications, track udhaari logs, or trigger instant
-            notification alerts.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 w-full lg:w-auto">
-          {owner && <button type="button" onClick={() => setShowImport(true)}
-            className="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700">Import members</button>}
-          <button
-            onClick={() => { setShowOnlyPending(!showOnlyPending); setPage(1); }}
-            className={`font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-all flex items-center gap-2 border ${
-              showOnlyPending
-                ? "bg-rose-50 text-rose-600 border-rose-200"
-                : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
-            }`}
-          >
-            <span><IconFilter size={18} className="inline-block shrink-0" /></span> Filter By Pending Dues
-          </button>
-
-          <div className="relative w-full lg:w-72">
-            <span className="absolute left-3.5 top-3.5 text-slate-400 text-xs">
-              <IconSearch size={16} />
-            </span>
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-              placeholder="Search Name or Mobile..."
-              className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-xs font-semibold focus:outline-none focus:border-blue-600 transition-all shadow-sm text-slate-800"
-            />
+    <div className={`member-workspace${selectedMemberId ? " has-selection" : ""}`}>
+      <section className="member-directory" aria-labelledby="member-directory-title">
+        <div className="member-directory-tools">
+          <header>
+            <h1 id="member-directory-title">Members</h1>
+            <button type="button" className="desk-button desk-primary" onClick={onRegister}><IconPlus size={16} /> Register member</button>
+          </header>
+          <label className="member-search">
+            <IconSearch size={18} />
+            <input id="member-search" type="search" aria-label="Search name or mobile" placeholder="Search name or mobile" value={searchTerm}
+              onChange={(event) => { setSearchTerm(event.target.value); setPage(1); }} />
+          </label>
+          <div className="member-filters" role="group" aria-label="Member filters">
+            {filters.map(([id, label, rows]) => (
+              <button type="button" key={id} className="desk-button" aria-pressed={filter === id}
+                onClick={() => { setFilter(id); setPage(1); }}>{label} <span>{rows.length}</span></button>
+            ))}
+            {owner && <button type="button" className="desk-button desk-quiet" onClick={() => setShowImport(true)}>Import members</button>}
           </div>
         </div>
-      </div>
 
-      {membersError && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
-        {membersError} <button type="button" className="font-semibold underline" onClick={refreshMembers}>Refresh members</button>
-      </div>}
-      {membersLoading && !members.length && <p role="status" className="text-sm text-slate-600">Loading members…</p>}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="w-full">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-400 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest bg-[#F8FAFC]/60 select-none">
-                <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Member
-                </th>
-                <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Assigned Trainer
-                </th>
-                <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Payments
-                </th>
-                <th className="py-4 px-4 sm:px-6 font-bold text-slate-400">
-                  Status
-                </th>
-                <th className="py-4 px-4 sm:px-6 text-right font-bold text-slate-400">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="text-xs font-semibold divide-y divide-slate-100 text-slate-700">
-              {filteredMembers.slice(pagination.start, pagination.end).map((member) => {
-                const status = memberStatus(member);
-                const coach = getTrainerBadge(member.assignedTrainerId);
-
-                return (
-                  <React.Fragment key={member.id}>
-                  <tr
-                    className="hover:bg-slate-50/30 transition-all"
+        {membersError && <div role="alert" className="m-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-800">
+          {membersError} <button type="button" className="font-semibold underline" onClick={refreshMembers}>Refresh members</button>
+        </div>}
+        {membersLoading && !members.length && <p role="status" className="p-4 text-sm text-slate-600">Loading members…</p>}
+        <ul className="member-results" aria-label="Members">
+          {filteredMembers.slice(pagination.start, pagination.end).map((member) => {
+            const days = daysRemaining(member.expiryDate, today);
+            const status = memberStatus(member, today);
+            const displayStatus = status === "Active" && days !== null && days <= 7 ? "Expiring" : status;
+            const selected = String(selectedMemberId) === String(member.id);
+            const detail = Number(member.amountPending) > 0 ? `₹${Number(member.amountPending).toLocaleString("en-IN")} due`
+              : status === "Frozen" || days === null ? null
+              : days < 0 ? `Ended ${Math.abs(days)} ${days === -1 ? "day" : "days"} ago`
+              : days === 0 ? "Last valid day" : `${days} ${days === 1 ? "day" : "days"} left`;
+            return (
+              <li key={member.id} className={`member-row${selected ? " is-selected" : ""}`}>
+                <button type="button" className="member-row-main" aria-current={selected ? "true" : undefined}
+                  id={`member-row-${member.id}`}
+                  onClick={() => onViewProfile(member.id)}>
+                  <span className="member-row-identity"><strong>{member.name}</strong><small>{member.plan || "No plan"}</small></span>
+                  <span className="member-row-status"><strong data-status={displayStatus}>{displayStatus}</strong>{detail && <small>{detail}</small>}</span>
+                </button>
+                <button type="button" className="member-row-menu" aria-label={`Actions for ${member.name}`}
+                  aria-expanded={menuOpenId === member.id}
+                  ref={(el) => { menuBtnRefs.current[member.id] = el; }} onClick={() => toggleMenu(member.id)}>⋮</button>
+                {menuOpenId === member.id && createPortal(
+                  <>
+                  <div className="fixed inset-0 z-[9998]" onClick={() => setMenuOpenId(null)}></div>
+                  <div
+                    className="fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 w-40"
+                    style={{
+                      top: menuPos.openUp ? undefined : `${menuPos.top}px`,
+                      bottom: menuPos.openUp ? `${window.innerHeight - menuPos.top + 4}px` : undefined,
+                      left: `${menuPos.left}px`,
+                    }}
                   >
-                    <td className="py-4 px-4 sm:px-6">
+                    {Number(member.amountPending) > 0 && (
                       <button
-                        type="button"
-                        onClick={() => onViewProfile && onViewProfile(member.id)}
-                        className="flex items-center space-x-3.5 text-left rounded-lg -m-1 p-1 hover:bg-slate-100/70 transition-all cursor-pointer"
-                        title="Click to view full profile"
+                        onClick={() => { setDuesMember(member); setMenuOpenId(null); }}
+                        className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-all flex items-center gap-2"
                       >
-                        <MemberAvatar
-                          memberId={member.id}
-                          hasPhoto={member.hasPhoto}
-                          name={member.name}
-                          className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 text-xs"
-                        />
-                        <div>
-                          <p className="font-extrabold text-slate-900 text-sm truncate max-w-[120px]">
-                            {member.name}
-                          </p>
-                          <p className="text-[11px] text-slate-400 font-bold font-mono tracking-wide mt-0.5">
-                            {member.phone}
-                          </p>
-                          {member.hasPhoto && !member.hasFaceDescriptor && (
-                            <span
-                              title="No face was detected in this member's registered photo — face-scan attendance won't recognize them until the photo is retaken with a clear, front-facing shot."
-                              className="inline-block mt-1 text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-100 tracking-tight"
-                            >
-                               No face detected — retake photo
-                            </span>
-                          )}
-                        </div>
+                         Collect Dues
                       </button>
-                    </td>
+                    )}
+                    {Number(member.amountPending) > 0 && (
+                      <button
+                        onClick={() => { sendDuesReminder(member); setMenuOpenId(null); }}
+                        className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
+                      >
+                         Send Reminder
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { openRenewModal(member); setMenuOpenId(null); }}
+                      className="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-slate-50">
+                      Renew membership
+                    </button>
+                    <button
+                      onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
+                      className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
+                    >
+                       {status === "Frozen" ? "Unfreeze" : "Freeze"}
+                    </button>
+                    {owner && <button
+                      onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
+                      className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-rose-500 hover:bg-rose-50 transition-all flex items-center gap-2"
+                    >
+                       Delete
+                    </button>}
+                  </div>
+                  </>,
+                  document.body
+                )}
 
-                    <td className="py-4 px-4 sm:px-6">
-                      <div className="flex flex-col space-y-0.5 items-start">
-                        <span
-                          className={`text-[9px] font-black px-2 py-0.5 rounded border tracking-wider text-center min-w-[70px] ${coach.style}`}
-                        >
-                          {coach.name}
-                        </span>
-                        {coach.sub && (
-                          <span
-                            className={`text-[9px] font-black px-2 py-0.5 rounded border tracking-wider text-center min-w-[70px] ${coach.style}`}
-                          >
-                            {coach.sub}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="py-4 px-4 sm:px-6 font-sans">
-                      <p className="text-slate-500 font-bold">
-                        Paid:{" "}
-                        <span className="text-emerald-500 font-extrabold font-mono">
-                          ₹{member.amountPaid || "0"}
-                        </span>
-                      </p>
-                      <p className="text-[11px] text-slate-400 font-bold font-mono mt-0.5">
-                        Pending:{" "}
-                        <span
-                          className={
-                            Number(member.amountPending) > 0
-                              ? "text-rose-500 font-black"
-                              : "text-slate-400 font-bold"
-                          }
-                        >
-                          ₹{member.amountPending || "0"}
-                        </span>
-                      </p>
-                    </td>
-
-                    <td className="py-4 px-4 sm:px-6">
-                      <div className="flex items-center space-x-1.5">
-                        <span
-                          className={`w-2 h-2 rounded-full ${status === "Active" ? "bg-emerald-500" : "bg-slate-400"}`}
-                        ></span>
-                        <span
-                          className={`text-[10px] font-black uppercase tracking-wider ${status === "Active" ? "text-emerald-600" : "text-slate-500"}`}
-                        >
-                          {status}
-                        </span>
-                      </div>
-                    </td>
-
-                    <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
-                      <div className="flex items-center justify-end gap-1.5 sm:gap-2">
-                        <button
-                          onClick={() => onViewProfile && onViewProfile(member.id)}
-                          className="bg-slate-50 text-slate-600 hover:bg-slate-100 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1"
-                        >
-                           Info
-                        </button>
-                        <button
-                          onClick={() => openRenewModal(member)}
-                          className="bg-emerald-50/60 text-emerald-600 hover:bg-emerald-100/80 px-2 sm:px-2.5 py-1.5 rounded-lg border border-emerald-100 text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1"
-                        >
-                           Renew
-                        </button>
-                        <div className="relative">
-                          <button
-                            ref={(el) => { menuBtnRefs.current[member.id] = el; }}
-                            onClick={() => toggleMenu(member.id)}
-                            className="bg-slate-50 text-slate-500 hover:bg-slate-100 w-7 h-7 rounded-lg border border-slate-200 text-sm font-black transition-all flex items-center justify-center"
-                          >
-                            ⋮
-                          </button>
-                          {menuOpenId === member.id && createPortal(
-                            <>
-                            <div className="fixed inset-0 z-[9998]" onClick={() => setMenuOpenId(null)}></div>
-                            <div
-                              className="fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 w-40"
-                              style={{
-                                top: menuPos.openUp ? undefined : `${menuPos.top}px`,
-                                bottom: menuPos.openUp ? `${window.innerHeight - menuPos.top + 4}px` : undefined,
-                                left: `${menuPos.left}px`,
-                              }}
-                            >
-                              {Number(member.amountPending) > 0 && (
-                                <button
-                                  onClick={() => { setDuesMember(member); setMenuOpenId(null); }}
-                                  className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-all flex items-center gap-2"
-                                >
-                                   Collect Dues
-                                </button>
-                              )}
-                              {Number(member.amountPending) > 0 && (
-                                <button
-                                  onClick={() => { sendDuesReminder(member); setMenuOpenId(null); }}
-                                  className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
-                                >
-                                   Send Reminder
-                                </button>
-                              )}
-                              <button
-                                onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
-                                className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
-                              >
-                                 {status === "Frozen" ? "Unfreeze" : "Freeze"}
-                              </button>
-                              {owner && <button
-                                onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
-                                className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-rose-500 hover:bg-rose-50 transition-all flex items-center gap-2"
-                              >
-                                 Delete
-                              </button>}
-                            </div>
-                            </>,
-                            document.body
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                  </React.Fragment>
-                );
-              })}
-              {!membersLoading && !membersError && filteredMembers.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-slate-400">
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <IconUsers size={30} />
-                      <p className="font-bold text-sm text-slate-500">No members found</p>
-                      <p className="text-xs text-slate-400">
-                        {searchTerm || showOnlyPending
-                          ? "Try clearing the search or filter"
-                          : "New members can be added from 'Register Member' in the sidebar"}
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </li>
+            );
+          })}
+        </ul>
+        {!membersLoading && !membersError && filteredMembers.length === 0 && (
+          <div className="member-empty">
+            <IconUsers size={26} />
+            <strong>No members found</strong>
+            <p>{searchTerm || filter !== "all" ? "Try a different search or filter." : "Use Register member to add your first member."}</p>
+          </div>
+        )}
         <PageControls pagination={pagination} onPage={setPage} label="Member list pages" />
-      </div>
+      </section>
+      <section className="member-detail-pane" aria-label="Member details">
+        {selectedMemberId ? (
+          <MemberProfilePage key={selectedMemberId} memberId={selectedMemberId} onBack={() => {
+            onCloseProfile();
+            requestAnimationFrame(() => (document.getElementById(`member-row-${selectedMemberId}`) || document.getElementById("member-search"))?.focus());
+          }}
+            onRenew={openRenewModal} onSendReminder={sendDuesReminder} />
+        ) : (
+          <div className="member-empty"><IconUsers size={28} /><strong>Select a member</strong><p>See their membership, payments and visits here.</p></div>
+        )}
+      </section>
 
       {showImport && owner && <MemberImportWizard onClose={() => setShowImport(false)} onImported={refreshAll} />}
       {renewalReceipt && <PaymentReceiptDialog no={renewalReceipt} onClose={() => setRenewalReceipt(null)} />}
@@ -544,7 +411,7 @@ const MembersList = ({ onViewProfile }) => {
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg mx-4 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="text-lg font-black text-slate-900">Renew Membership</h3>
+                <h3 className="text-lg font-black text-slate-900">Renew membership</h3>
                 <p className="text-xs text-slate-400 font-semibold mt-0.5">
                   {renewMember.name} • {renewMember.phone}
                 </p>
@@ -696,7 +563,7 @@ const MembersList = ({ onViewProfile }) => {
                 onClick={handleRenew}
                 className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
               >
-                Confirm Renewal
+                Confirm renewal
               </button>
             </div>
           </div>

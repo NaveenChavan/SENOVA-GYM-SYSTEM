@@ -232,7 +232,7 @@ test("analyzer: a classified channel with no registration is reported", () => {
 test("analyzer: the real main.js has every channel classified and every guard first", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
   const handlers = splitHandlers(source);
-  assert.equal(handlers.length, 84, "update the channel lists when adding an IPC handler");
+  assert.equal(handlers.length, 85, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });
 

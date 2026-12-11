@@ -3,7 +3,7 @@ import Sidebar from "./components/Sidebar";
 import OverviewGrid from "./components/OverviewGrid";
 import MembersPage from "./components/MembersPage";
 import MembersList from "./components/MembersList";
-import MemberProfilePage from "./components/MemberProfilePage";
+import PendingPaymentsReport from "./components/reports/PendingPaymentsReport";
 import WhatsAppHistory from "./components/WhatsAppHistory";
 import SettingsPage from "./components/SettingsPage";
 import TrainerDashboard from "./components/TrainerDashboard";
@@ -17,13 +17,10 @@ import LockScreen from "./components/LockScreen";
 import useGymStore from "./store/gymStore";
 
 function App() {
-  const [activeTab, setActiveTab] = useState("members");
+  const [activeTab, setActiveTab] = useState("membersList");
   const [isInitialized, setIsInitialized] = useState(false);
   const [showSetupRecovery, setShowSetupRecovery] = useState(false);
   const [session, setSession] = useState(null);
-  // Full-page member profile view, opened by clicking a member's name in
-  // MembersList. Kept in App (not MembersList's own state) so it renders as
-  // its own page instead of expanding inline within the members table.
   const [profileMemberId, setProfileMemberId] = useState(null);
   const [enquiry, setEnquiry] = useState(null);
   const clearEnquiry = useCallback(() => setEnquiry(null), []);
@@ -42,7 +39,7 @@ function App() {
     setRole(next);
     setIsInitialized(false);
     setShowSetupRecovery(false);
-    setActiveTab("members");
+    setActiveTab("membersList");
     setProfileMemberId(null);
     setEnquiry(null);
     if (next) refreshAll();
@@ -124,6 +121,7 @@ function App() {
         setActiveTab={(tab) => {
           setProfileMemberId(null);
           setActiveTab(tab);
+          window.scrollTo(0, 0);
         }}
       />
 
@@ -146,19 +144,21 @@ function App() {
         }} />}
 
         {activeTab === "membersList" && (
-          profileMemberId ? (
-            <MemberProfilePage
-              memberId={profileMemberId}
-              onBack={() => setProfileMemberId(null)}
-            />
-          ) : (
-            <MembersList onViewProfile={(id) => setProfileMemberId(id)} />
-          )
+          <MembersList selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
+            onCloseProfile={() => setProfileMemberId(null)}
+            onRegister={() => { setActiveTab("members"); window.scrollTo(0, 0); }} />
         )}
 
         {activeTab === "trainer" && <TrainerDashboard />}
 
         {activeTab === "attendance" && <AttendancePage />}
+
+        {activeTab === "payments" && (
+          <section className="workspace-section">
+            <header className="workspace-page-title"><h2>Payments</h2></header>
+            <PendingPaymentsReport />
+          </section>
+        )}
 
         {activeTab === "analysis" && <OverviewGrid />}
 
@@ -166,7 +166,9 @@ function App() {
 
         {activeTab === "whatsapp" && <WhatsAppHistory />}
 
-        {activeTab === "settings" && role === "owner" && <SettingsPage />}
+        {role === "owner" && (activeTab === "settings" || activeTab === "plans") && (
+          <SettingsPage key={activeTab} openPlans={activeTab === "plans"} />
+        )}
       </main>
     </div>
   );

@@ -101,4 +101,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T4, lighter navigation and palette review | [Front-desk preview](design/senova-front-desk.html) | Chromium checked navigation, the current-page marker, keyboard focus, forced colors and four window widths. The chosen palette had at least 5.73:1 contrast across tested sidebar text pairs. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the updated sidebar before the Electron rollout. |
 
+| UI | T5, Design D rollout in Electron | Members and profile split view, white navigation, teal accents, member payment and visit history, and coordinated desktop screens. | App lint exited 0 with existing warnings, 352 tests passed, build completed and 85 IPC handlers checked. A live Linux Electron window with an isolated synthetic gym exercised filtering, member history, registration draft retention, check-in, dues collection and the receipt. | Windows, camera and live WhatsApp remain unverified. Use `--offline-preview` with a temporary XDG profile to skip automatic WhatsApp startup in a development review. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

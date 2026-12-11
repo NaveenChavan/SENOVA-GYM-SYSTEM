@@ -541,7 +541,7 @@ const AttendancePage = () => {
   }, [membersList]);
 
   return (
-    <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
+    <div className="workspace-section space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
         <div className="workspace-page-title">
           <h2>Attendance</h2>
@@ -552,18 +552,17 @@ const AttendancePage = () => {
         </button>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(320px,1.1fr)_minmax(260px,1fr)] gap-6">
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
+      <div className="attendance-desk">
+        <section className="attendance-check-in space-y-4">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
-            Check-in Method
+            Check in
           </h3>
 
-          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
+          <div className="member-profile-nav" role="group" aria-label="Check-in method">
             <button
               type="button"
               onClick={() => setMode("phone")}
               aria-pressed={mode === "phone"}
-              className={`rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "phone" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}
             >
               <IconSearch size={15} className="inline-block mr-1" /> Name or mobile
             </button>
@@ -571,7 +570,6 @@ const AttendancePage = () => {
               type="button"
               onClick={() => setMode("face")}
               aria-pressed={mode === "face"}
-              className={`rounded-lg px-3 py-2 text-xs font-bold transition ${mode === "face" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}
             >
               <IconFaceId size={15} className="inline-block mr-1" /> Face scan
             </button>
@@ -580,12 +578,13 @@ const AttendancePage = () => {
           {mode === "phone" ? (
             <>
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                  Member Name or Mobile Number
+                <label htmlFor="attendance-lookup" className="text-sm text-slate-600 block mb-1.5 font-semibold">
+                  Member name or mobile
                 </label>
                 <input
                   ref={inputRef}
-                  type="text"
+                  id="attendance-lookup"
+                  type="search"
                   value={searchPhone}
                   onChange={(e) => { setSearchPhone(e.target.value); setSearchMatches([]); }}
                   onKeyDown={(e) => e.key === "Enter" && handlePhoneCheckIn()}
@@ -595,9 +594,9 @@ const AttendancePage = () => {
               </div>
               <button
                 onClick={handlePhoneCheckIn}
-                className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition-all uppercase tracking-wider"
+                className="desk-button desk-primary"
               >
-                Find Member
+                Find member
               </button>
             </>
           ) : (
@@ -645,7 +644,7 @@ const AttendancePage = () => {
               <button
                 onClick={scanFace}
                 disabled={faceState !== "ready" || Date.now() < cooldownUntil}
-                className="w-full bg-blue-600 text-white font-bold text-sm py-3.5 rounded-xl shadow-md hover:bg-blue-700 transition-all uppercase tracking-wider disabled:cursor-not-allowed disabled:bg-slate-300"
+                className="desk-button desk-primary"
               >
                 {faceState === "scanning"
                   ? "Scanning…"
@@ -675,13 +674,8 @@ const AttendancePage = () => {
               </p>
             </div>
           )}
-        </div>
-
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm min-w-0 space-y-4">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 pb-2">
-            Check-in Result
-          </h3>
-          <div className="space-y-3 min-h-[250px] flex flex-col justify-start">
+        {(hasSearched || (mode === "phone" && searchMatches.length > 0)) && (
+          <div aria-live="polite" className="space-y-3 border-t border-slate-200 pt-4">
             {mode === "phone" && searchMatches.length > 0 ? (
               <div className="space-y-2">
                 <p className="text-sm font-bold text-slate-700">Select a member to check in.</p>
@@ -691,12 +685,6 @@ const AttendancePage = () => {
                     {member.name} · {member.phone}
                   </button>
                 ))}
-              </div>
-            ) : !hasSearched ? (
-              <div className="flex-grow flex flex-col items-center justify-center text-slate-400 py-12 text-center">
-                <p className="text-xs font-bold">
-                  Search for a member or use Face Scan.
-                </p>
               </div>
             ) : scanResults.length === 0 ? (
               <div className="flex-grow flex flex-col items-center justify-center text-rose-500 py-12 text-center bg-rose-50/40 border border-dashed border-rose-200 rounded-xl">
@@ -749,11 +737,10 @@ const AttendancePage = () => {
               ))
             )}
           </div>
-        </div>
-      </div>
+        )}
+        </section>
 
-      {/* Today's Attendance Log */}
-      <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4">
+        <section className="attendance-today space-y-4">
         <div className="flex justify-between items-center">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
             Today's check-ins ({todayLog.length})
@@ -785,6 +772,7 @@ const AttendancePage = () => {
           </div>
         )}
         <PageControls pagination={todayPagination} onPage={setTodayPage} label="Today’s attendance pages" />
+        </section>
       </div>
 
       {/* Attendance History */}

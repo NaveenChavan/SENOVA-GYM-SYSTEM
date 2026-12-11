@@ -1,5 +1,5 @@
-import { IconDownload, IconDumbbell, IconLock, IconSettings } from "../design/icons";
-import React, { useState, useEffect } from "react";
+import { IconDownload, IconDumbbell, IconLock } from "../design/icons";
+import React, { useState, useEffect, useRef } from "react";
 import useGymStore from "../store/gymStore";
 import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
 import { useUI } from "../context/UIContext";
@@ -18,7 +18,11 @@ const templateLabels = {
   churn: "Member check-in", owner_summary: "Owner daily summary",
 };
 
-const SettingsPage = () => {
+const SettingsPage = ({ openPlans = false }) => {
+  const plansHeading = useRef(null);
+  useEffect(() => {
+    if (openPlans) plansHeading.current?.focus();
+  }, [openPlans]);
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
@@ -350,21 +354,11 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
-      <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconSettings size={18} className="inline-block shrink-0" /></div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              SENOVA Software Setup Desk
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Configure your local business credentials and manage core systemic
-              arrays.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="workspace-section space-y-6">
+      <header className="workspace-page-title">
+        <h2>Settings</h2>
+        <p>Manage gym details, membership plans, privacy and backups.</p>
+      </header>
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -555,8 +549,8 @@ const SettingsPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
           {/* STANDARD PLAN MANAGER CONTAINER */}
           <div className="space-y-3">
-            <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">
-               Standard Membership Plans
+            <h4 ref={plansHeading} tabIndex={-1} className="text-xs font-black text-blue-600 uppercase tracking-widest">
+               Membership plans
             </h4>
             <p className="text-[10px] text-slate-400 font-medium">
               Each plan has a duration in days and a price. The price pre-fills the amount at

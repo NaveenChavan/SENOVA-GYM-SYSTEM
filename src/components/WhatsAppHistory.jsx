@@ -83,14 +83,11 @@ const WhatsAppHistory = () => {
   }, []);
 
   return (
-    <div className="p-8 space-y-8 bg-[#F8FAFC] min-h-screen font-sans">
-      {/* Premium Light Header */}
+    <div className="workspace-section space-y-6">
       <div className="flex justify-between items-center border-b border-slate-200 pb-4">
-        <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            WhatsApp
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className="workspace-page-title">
+          <h2>WhatsApp</h2>
+          <p>
             Link the gym's WhatsApp number and review every message sent from this app.
           </p>
         </div>

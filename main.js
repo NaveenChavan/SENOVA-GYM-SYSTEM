@@ -22,6 +22,7 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const cameraServer = require("./src/services/cameraServer");
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
+const { readMemberActivity } = require("./backend/memberActivity.js");
 const { hasTable } = require("./backend/schema.js");
 const { runMigrations, pendingMigrations } = require("./backend/migrations/index.js");
 const license = require("./backend/license.js");
@@ -660,6 +661,8 @@ app.whenReady().then(async () => {
     height: 800,
     minWidth: 1020,
     minHeight: 700,
+    backgroundColor: "#ffffff",
+    autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -682,6 +685,7 @@ app.whenReady().then(async () => {
 
   mainWindow.webContents.on("did-finish-load", async () => {
     logger.info("[Startup] BrowserWindow fully loaded.");
+    if (!app.isPackaged && process.argv.includes("--offline-preview")) return;
     logger.info("[Startup] Checking network connectivity...");
     await waitForConnectivity();
     logger.info("[Startup] Starting WhatsApp engine...");
@@ -2279,6 +2283,15 @@ ipcMain.handle("save-backup-recovery-sheet", async (event, gymLabel) => {
     return { success: true };
   } catch (error) {
     return { success: false, error: error.message || "Could not save the recovery sheet." };
+  }
+});
+
+ipcMain.handle("get-member-activity", (event, memberId) => {
+  if (!isWindowMainFrame(mainWindow, event) || !roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+  try {
+    return { success: true, data: readMemberActivity(db, memberId) };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 

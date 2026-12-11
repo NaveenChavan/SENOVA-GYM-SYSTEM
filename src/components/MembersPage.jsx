@@ -195,7 +195,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
   };
 
   return (
-    <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
+    <div className="workspace-section space-y-6">
       {receipt && <PaymentReceiptDialog no={receipt} onClose={() => setReceipt(null)} />}
       {enquiry && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">Registering from an enquiry. To correct the name or phone, edit the enquiry first.</p>}
       <header className="workspace-page-title">

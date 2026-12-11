@@ -1,4 +1,3 @@
-import { IconBarChart } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import useGymStore from "../store/gymStore";
 import { localDateStr, daysRemaining } from "../../shared/dates.js";
@@ -44,20 +43,11 @@ const OverviewGrid = () => {
   });
 
   return (
-    <div className="p-8 space-y-6 bg-[#F8FAFC] min-h-screen font-sans text-slate-800">
-      <div className="flex justify-between items-center bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl font-bold"><IconBarChart size={18} className="inline-block shrink-0" /></div>
-          <div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Overview
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Membership, attendance and payment totals.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="workspace-section space-y-6">
+      <header className="workspace-page-title">
+        <h2>Overview</h2>
+        <p>Membership, attendance and payment totals.</p>
+      </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm relative overflow-hidden">

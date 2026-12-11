@@ -85,7 +85,7 @@ function PinRecoveryForm({ onCancel, reloadStatus }) {
             Confirm new PIN
             <input className={inputClass} type="password" inputMode="numeric" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} pattern="[0-9]{6,8}" maxLength={8} required disabled={busy} />
           </label>
-          <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-700 disabled:bg-slate-300 px-4 py-3 text-sm font-bold text-white">
+          <button type="submit" disabled={busy} className="desk-button desk-primary w-full disabled:opacity-50">
             {busy ? "Waiting for recovery…" : method === "google" ? "Sign in with Google and reset PIN" : "Reset PIN"}
           </button>
         </>
@@ -147,7 +147,8 @@ export default function LockScreen({ status, reloadStatus }) {
   return (
     <main className="min-h-screen grid place-items-center bg-slate-100 p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 shadow-sm space-y-5">
-        <h1 className="text-2xl font-black text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock SENOVA Gym"}</h1>
+        <div className="workspace-brand !p-0"><span className="workspace-mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
+        <h1 className="text-2xl font-bold text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock SENOVA Gym"}</h1>
         {needsSetup && <p className="text-sm text-slate-600">Choose a PIN with 6 to 8 digits. You can set a separate Staff PIN in Settings.</p>}
         {!needsSetup && status?.hasStaff && (
           <label className="block text-sm font-semibold text-slate-700">
@@ -169,7 +170,7 @@ export default function LockScreen({ status, reloadStatus }) {
         )}
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {remaining > 0 && <p className="text-sm text-slate-600">Try again in {remaining} seconds.</p>}
-        <button type="submit" disabled={!status || busy || (!needsSetup && remaining > 0)} className="w-full rounded-xl bg-blue-700 disabled:bg-slate-300 px-4 py-3 text-sm font-bold text-white">
+        <button type="submit" disabled={!status || busy || (!needsSetup && remaining > 0)} className="desk-button desk-primary w-full disabled:opacity-50">
           {needsSetup ? "Set PIN and continue" : "Unlock"}
         </button>
         {!needsSetup && status && (

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useUI } from "../context/UIContext";
 import { DEFAULT_PLANS } from "../../shared/plans.js";
-import logo from "../assets/logo.jpeg";
 import { IconArrowRight, IconShieldCheck } from "../design/icons";
 import { indianMobileDigits } from "../../shared/phone.js";
 import DraftPolicies from "./DraftPolicies";
@@ -79,8 +78,8 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
   return (
     <main className="workspace-setup">
       <section className="setup-identity">
-        <div><img src={logo} alt="" width="48" height="48" /><strong>SENOVA Gym</strong></div>
-        <h1>Set up your<br />gym workspace.</h1>
+        <div><span className="workspace-mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
+        <h1>Set up your gym.</h1>
         <p><IconShieldCheck size={19} /> Member records are stored on this computer.</p>
       </section>
       <section className="setup-content">

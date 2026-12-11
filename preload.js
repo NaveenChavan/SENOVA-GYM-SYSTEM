@@ -182,6 +182,7 @@ const INVOKE_CHANNELS = new Set([
   "get-enquiries",
   "save-enquiry",
   "get-member-progress",
+  "get-member-activity",
   "add-member-measurement",
   "save-progress-card",
   "start-attendance-kiosk",

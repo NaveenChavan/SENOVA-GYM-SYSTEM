@@ -56,7 +56,7 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
       <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-auto mx-4 p-6 space-y-5">
         <div className="flex justify-between items-center">
           <div>
-            <h3 className="text-lg font-black text-slate-900">Collect Dues</h3>
+            <h3 className="text-lg font-black text-slate-900">Collect dues</h3>
             <p className="text-xs text-slate-400 font-semibold mt-0.5">
               {member.name} • {member.phone}
             </p>
@@ -72,8 +72,9 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
 
         <div className="space-y-4">
           <div>
-            <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount Received (₹)</label>
+            <label htmlFor="dues-received" className="text-sm text-slate-600 block mb-1.5 font-semibold">Amount received (₹)</label>
             <input
+              id="dues-received"
               type="number"
               min="0"
               value={amount}
@@ -82,8 +83,9 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
             />
           </div>
           <div>
-            <label className="text-xs text-slate-500 block mb-1.5 font-bold">Payment Mode</label>
+            <label htmlFor="dues-mode" className="text-sm text-slate-600 block mb-1.5 font-semibold">Payment method</label>
             <select
+              id="dues-mode"
               value={mode}
               onChange={(e) => setMode(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
@@ -100,14 +102,14 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
           <button
             onClick={onClose}
             disabled={busy}
-            className="flex-1 px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm hover:bg-slate-200 transition-all"
+            className="desk-button flex-1"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={busy}
-            className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
+            className="desk-button desk-primary flex-1"
           >
             Record payment received
           </button>

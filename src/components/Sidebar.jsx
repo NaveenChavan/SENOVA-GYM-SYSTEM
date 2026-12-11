@@ -1,17 +1,17 @@
-import logo from "../assets/logo.jpeg";
-import { IconActivity, IconBarChart, IconDumbbell, IconFileText, IconLock, IconMessageSquare, IconSettings, IconUserPlus, IconUsers } from "../design/icons";
+import { IconActivity, IconBarChart, IconDumbbell, IconFileText, IconLock, IconMessageSquare, IconSettings, IconUsers, IconWallet } from "../design/icons";
 
 const groups = [
   { label: "Front desk", items: [
-    ["members", "Register member", IconUserPlus],
     ["membersList", "Members", IconUsers],
     ["attendance", "Attendance", IconActivity],
-    ["enquiries", "Enquiries", IconMessageSquare],
+    ["payments", "Payments", IconWallet],
+    ["plans", "Plans", IconFileText],
+    ["reports", "Reports", IconBarChart],
   ] },
   { label: "Management", items: [
+    ["enquiries", "Enquiries", IconMessageSquare],
     ["trainer", "Trainers", IconDumbbell],
     ["analysis", "Overview", IconBarChart],
-    ["reports", "Reports", IconFileText],
     ["whatsapp", "WhatsApp", IconMessageSquare],
     ["settings", "Settings", IconSettings],
   ] },
@@ -21,15 +21,16 @@ export default function Sidebar({ activeTab, setActiveTab, gymName, role, onLock
   return (
     <aside className="workspace-sidebar">
       <div className="workspace-brand">
-        <img src={logo} alt="" width="38" height="38" />
-        <div><strong>SENOVA Gym</strong><small>{gymName || "Gym workspace"}</small></div>
+        <span className="workspace-mark" aria-hidden="true">S</span>
+        <div><strong>SENOVA Gym</strong>{gymName && <small title={gymName}>{gymName}</small>}</div>
       </div>
       <nav aria-label="Main navigation">
         {groups.map(({ label, items }) => (
           <div className="workspace-nav-group" key={label}>
-            <p>{label}</p>
-            {items.filter(([id]) => id !== "settings" || role === "owner").map(([id, title, Icon]) => (
-              <button type="button" key={id} aria-current={activeTab === id ? "page" : undefined} onClick={() => setActiveTab(id)}>
+            {items.filter(([id]) => !["settings", "plans"].includes(id) || role === "owner").map(([id, title, Icon]) => (
+              <button type="button" key={id} title={title}
+                aria-current={activeTab === id || (activeTab === "members" && id === "membersList") ? "page" : undefined}
+                onClick={() => setActiveTab(id)}>
                 <Icon size={18} /><span>{title}</span>
               </button>
             ))}
