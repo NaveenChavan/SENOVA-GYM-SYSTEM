@@ -99,4 +99,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T3, white workspace design revision | [Revised front-desk preview](design/senova-front-desk.html) | Chromium checked all three screens at five widths from 320 to 1920 px, plus search, dues, attendance and keyboard focus. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the white workspace before applying it to Electron. |
 
+| UI | T4, lighter navigation and palette review | [Front-desk preview](design/senova-front-desk.html) | Chromium checked navigation, the current-page marker, keyboard focus, forced colors and four window widths. The chosen palette had at least 5.73:1 contrast across tested sidebar text pairs. App lint exited 0 with existing warnings, 351 tests passed, build completed and 84 IPC handlers checked. | Review the updated sidebar before the Electron rollout. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

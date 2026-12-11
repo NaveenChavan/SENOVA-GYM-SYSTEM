@@ -8,7 +8,9 @@
 :root {
   color-scheme: light;
   --canvas: #fff; --panel: #fff; --surface: #f5f7f6; --line: #dce2de; --control: #87958e; --ink: #18241e; --muted: #516059;
-  --deep: #132921; --rail-text: #edf6ee; --rail-muted: #aec5b8;
+  --deep: #132921;
+  --rail-surface: #f3f7f5; --rail-text: #233a34; --rail-muted: #53655e;
+  --rail-hover: #e8f1ec; --rail-selected: #dceee5; --rail-accent: #175b49;
   --action: #24563f; --action-ink: #fff; --soft: #e6eee4; --soft-ink: #274835;
   --amber: #fbefda; --amber-ink: #794711; --red: #fae7e2; --red-ink: #843a30;
   --focus: #28764f;
@@ -26,18 +28,21 @@ h2 { font-size: 1.02rem; font-weight: 680; letter-spacing: -.016em; }
 .skip { position: absolute; top: -60px; left: 240px; z-index: 4; padding: 8px; background: var(--panel); }
 .skip:focus { top: 10px; }
 .shell { --gutter: clamp(20px, 2.75vw, 48px); display: grid; grid-template-columns: 192px minmax(0, 1fr); min-height: 100dvh; }
-.rail { --focus: #c0edd0; position: sticky; top: 0; max-height: 100dvh; display: flex; flex-direction: column; gap: 28px; padding: 18px 12px 16px; background: var(--deep); color: var(--rail-text); }
-.brand { display: flex; gap: 10px; align-items: center; padding: 0 6px; }
-.mark { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #a2beaa; border-radius: 7px; font-size: .95rem; font-weight: 700; background: #d6e9d8; color: #143223; }
-.brand strong { font-size: 1rem; letter-spacing: -.03em; }
-.nav-caption { color: var(--rail-muted); padding: 0 10px 8px; font-size: .76rem; }
-.nav-link { display: flex; gap: 10px; align-items: center; min-height: 42px; text-decoration: none; border-radius: 6px; padding: 0 10px; margin-bottom: 3px; font-weight: 590; }
-.nav-link:hover { background: #294738; }
-.nav-link[aria-current] { background: #2b493b; color: #edf6ee; box-shadow: inset 3px 0 #9ac6aa; }
+.rail { --focus: var(--rail-accent); position: sticky; top: 0; max-height: 100dvh; overflow: auto; display: flex; flex-direction: column; gap: 18px; padding: 16px 12px; border-inline-end: 1px solid var(--line); background: var(--rail-surface); color: var(--rail-text); }
+.brand { display: flex; gap: 9px; align-items: center; padding: 0 6px 16px; border-block-end: 1px solid var(--line); }
+.mark { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; font-size: .95rem; font-weight: 720; background: var(--rail-accent); color: white; }
+.brand strong { font-size: .98rem; letter-spacing: -.03em; }
+.rail nav { display: grid; gap: 4px; }
+.nav-link { position: relative; display: flex; gap: 9px; align-items: center; min-height: 44px; text-decoration: none; border-radius: 8px; padding: 6px 11px; font-weight: 570; }
+.nav-link .icon { color: var(--rail-muted); }
+.nav-link:hover { background: var(--rail-hover); }
+.nav-link[aria-current] { background: var(--rail-selected); color: var(--rail-accent); font-weight: 710; }
+.nav-link[aria-current] .icon { color: currentColor; }
+.nav-link[aria-current]::before { content: ""; position: absolute; inset-block: 11px; inset-inline-start: 0; border-inline-start: 3px solid currentColor; border-radius: 2px; }
 .icon { width: 17px; height: 17px; flex: 0 0 auto; display: inline-flex; }
 .icon svg { display: block; width: 100%; height: 100%; }
-.rail-foot { margin-top: auto; border-top: 1px solid #426353; display: flex; align-items: center; gap: 10px; padding: 14px 3px 0; }
-.owner-mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #355444; font-size: .71rem; }
+.rail-foot { margin-top: auto; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 14px 5px 0; }
+.owner-mark { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; background: var(--canvas); color: var(--rail-accent); font-size: .71rem; font-weight: 700; }
 .rail-foot small { display: block; color: var(--rail-muted); }
 .workspace { min-width: 0; }
 .top { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -133,12 +138,18 @@ dialog form { display: grid; gap: 12px; }
 @media (max-width: 1100px) { .shell { grid-template-columns: 172px minmax(0,1fr); } }
 @media (max-width: 940px) { .layout { grid-template-columns: minmax(0,1fr); gap: 8px; } .payment-summary { border-inline-start: 0; border-block-start: 1px solid var(--line); padding-inline-start: 0; } .payment-summary .primary { width: auto; } }
 @media (max-width: 640px) {
-  .shell { grid-template-columns: minmax(0, 1fr); } .rail { position: static; padding: 10px 16px; gap: 7px; } .rail nav { display: flex; flex-wrap: wrap; gap: 7px; }
-  .nav-caption,.rail-foot { display: none; } .nav-link { margin: 0; min-height: 44px; } .top { min-height: 46px; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; padding: 10px 12px; gap: 8px; border-inline-end: 0; border-block-end: 1px solid var(--line); }
+  .brand { border: 0; padding-block-end: 2px; }
+  .rail nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nav-link { justify-content: center; text-align: center; font-size: .8rem; padding: 5px; }
+  .rail-foot { display: none; } .top { min-height: 46px; }
   .shell { --gutter: 15px; } .page-head { align-items: start; }
   .snapshot > div { padding-inline: 9px; } .directory table { min-width: 560px; }
   .skip { left: 15px; }
 }
+@media (max-width: 420px) { .nav-link { flex-direction: column; gap: 3px; } }
+@media (forced-colors: active) { .nav-link[aria-current] { outline: 1px solid SelectedItem; outline-offset: -1px; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -148,7 +159,6 @@ dialog form { display: grid; gap: 12px; }
   <aside class="rail">
     <div class="brand"><span class="mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
     <nav aria-label="Review screens">
-      <p class="nav-caption">Front desk</p>
       <a class="nav-link" href="#members" data-nav="members"><span class="icon" data-icon="users"></span>Members</a>
       <a class="nav-link" href="#profile" data-nav="profile"><span class="icon" data-icon="profile"></span>Member profile</a>
       <a class="nav-link" href="#attendance" data-nav="attendance"><span class="icon" data-icon="activity"></span>Attendance</a>
