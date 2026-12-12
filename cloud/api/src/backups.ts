@@ -151,7 +151,14 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     if (!await verifyUpload(context.env.BACKUPS, row, context.env.UPLOAD_MODE === "presigned")) {
       throw new ApiError(422, "BACKUP_MISMATCH", "The uploaded backup failed verification.");
     }
-    await context.env.DB.prepare("UPDATE backups SET tier = 'daily' WHERE id = ? AND tier IS NULL AND deletedAt IS NULL").bind(row.id).run();
+    const cutoff = new Date(now() - TICKET_MS).toISOString();
+    const completed = await context.env.DB.prepare(`UPDATE backups SET tier = 'daily'
+      WHERE id = ? AND tier IS NULL AND deletedAt IS NULL AND createdAt > ?`).bind(row.id, cutoff).run();
+    if (!completed.meta.changes) {
+      const latest = await findBackup(context, row.id);
+      if (!latest || latest.deletedAt) return missing();
+      if (!latest.tier) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
+    }
     return context.json(publicBackup(row));
   });
 

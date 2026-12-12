@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { paths } from "./contract";
-import type { AppEnv } from "./env";
+import type { AppEnv, Bindings } from "./env";
+import { runBackupRetention } from "./backupRetention";
 import { attachBackups } from "./backups";
 import { attachAuth } from "./auth";
 import { GoogleTokenError } from "./google";
@@ -29,4 +30,11 @@ export function createApp({ now = Date.now, fetchImpl }: { now?: () => number; f
   return app;
 }
 
-export default createApp();
+const app = createApp();
+
+export default {
+  fetch: app.fetch,
+  async scheduled(controller, env) {
+    await runBackupRetention(env, controller.scheduledTime);
+  },
+} satisfies ExportedHandler<Bindings>;
