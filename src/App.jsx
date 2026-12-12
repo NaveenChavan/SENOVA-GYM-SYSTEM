@@ -18,6 +18,7 @@ import useGymStore from "./store/gymStore";
 
 function App() {
   const [activeTab, setActiveTab] = useState("membersList");
+  const [focusBackup, setFocusBackup] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [showSetupRecovery, setShowSetupRecovery] = useState(false);
   const [session, setSession] = useState(null);
@@ -42,6 +43,7 @@ function App() {
     setIsInitialized(false);
     setShowSetupRecovery(false);
     setActiveTab("membersList");
+    setFocusBackup(false);
     setProfileMemberId(null);
     setMemberAction(null);
     setEnquiry(null);
@@ -124,6 +126,7 @@ function App() {
         onLock={() => window.electron?.ipcRenderer.invoke("lock-session")}
         activeTab={activeTab}
         setActiveTab={(tab) => {
+          setFocusBackup(false);
           setProfileMemberId(null);
           setMemberAction(null);
           setActiveTab(tab);
@@ -168,6 +171,10 @@ function App() {
         )}
 
         {activeTab === "analysis" && <OverviewGrid
+          onOpenBackup={role === "owner" ? () => {
+            setFocusBackup(true);
+            setActiveTab("settings");
+          } : undefined}
           onOpenMember={(id) => {
             setProfileMemberId(id);
             setActiveTab("membersList");
@@ -185,7 +192,7 @@ function App() {
         {activeTab === "whatsapp" && <WhatsAppHistory />}
 
         {role === "owner" && (activeTab === "settings" || activeTab === "plans") && (
-          <SettingsPage key={activeTab} openPlans={activeTab === "plans"} />
+          <SettingsPage key={activeTab} openPlans={activeTab === "plans"} focusBackup={focusBackup} />
         )}
       </main>
     </div>

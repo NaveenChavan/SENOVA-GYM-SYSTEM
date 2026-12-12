@@ -76,6 +76,35 @@ test("real main-process IPC handlers reject Staff for every Owner-only channel",
   }
 });
 
+test("settings snapshots keep backup paths, controls, and health metadata Owner-only", () => {
+  const source = readMainSource();
+  const start = source.indexOf("function broadcastSettings(");
+  const end = source.indexOf('ipcMain.on("get-settings"', start);
+  let role = "staff";
+  const rows = Object.entries({
+    gymName: "Fixture Gym", autoBackupFolder: "/fixture/private", autoBackupEnabled: true,
+    autoBackupLast: "2026-12-12", autoBackupError: "fixture error",
+    backupHealth: { result: "failed" }, cloudBackupHealth: { result: "failed" }, cloudBackupEnabled: true,
+  }).map(([key, value]) => ({ key, value: JSON.stringify(value) }));
+  const read = vm.runInNewContext(source.slice(start, end) + "broadcastSettings;", {
+    roleSession: { getRole: () => role },
+    db: { prepare: () => ({ all: () => rows }) },
+    readOwnerSummaryConfig: () => ({}),
+    readBackupHealth: () => ({ result: "verified" }),
+    isAutoCloudBackupEnabled: () => false,
+    readTelemetryId: () => null,
+  });
+  let snapshot;
+  const event = { reply: (_channel, result) => { snapshot = result.data; } };
+  read(event);
+  assert.deepEqual(Object.keys(snapshot), ["gymName"]);
+  role = "owner";
+  read(event);
+  assert.equal(snapshot.autoBackupFolder, "/fixture/private");
+  assert.equal(snapshot.backupHealth.result, "verified");
+  assert.equal(snapshot.cloudBackupEnabled, false);
+});
+
 test("locked member photo and face-data IPC handlers return before reading the database", async () => {
   const handlers = new Map(splitHandlers(readMainSource()).map(({ channel, code }) => [channel, code]));
   for (const channel of ["get-member-photo", "get-face-data"]) {

@@ -18,11 +18,18 @@ const templateLabels = {
   churn: "Member check-in", owner_summary: "Owner daily summary",
 };
 
-const SettingsPage = ({ openPlans = false }) => {
+const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
   const plansHeading = useRef(null);
+  const backupHeading = useRef(null);
   useEffect(() => {
     if (openPlans) plansHeading.current?.focus();
   }, [openPlans]);
+  useEffect(() => {
+    if (focusBackup) {
+      backupHeading.current?.focus({ preventScroll: true });
+      backupHeading.current?.scrollIntoView({ block: "start" });
+    }
+  }, [focusBackup]);
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
   const refreshAll = useGymStore((state) => state.refreshAll);
@@ -176,16 +183,22 @@ const SettingsPage = ({ openPlans = false }) => {
 
   const runBackupAction = async (channel, args, successMessage) => {
     setBackupBusy(true);
+    let restarting = false;
     try {
       const result = await windowElectron.ipcRenderer.invoke(channel, args);
-      if (result?.success) showToast(successMessage(result), "success");
-      else if (!result?.canceled) showToast(result?.error || "That did not work.", "error");
+      if (result?.success) {
+        showToast(successMessage(result), "success");
+        if (channel === "restore-backup") {
+          restarting = true;
+          return;
+        }
+      } else if (!result?.canceled) showToast(result?.error || "That did not work.", "error");
       if (result?.success || result?.canceled) setPassphraseMode(null);
       refreshAll();
     } catch (err) {
       showToast(err?.message || "That did not work.", "error");
     } finally {
-      setBackupBusy(false);
+      if (!restarting) setBackupBusy(false);
     }
   };
 
@@ -808,7 +821,7 @@ const SettingsPage = ({ openPlans = false }) => {
       </form>
 
       <div className="bg-white border border-slate-200 p-6 rounded-2xl space-y-4">
-        <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-1">
+        <h4 tabIndex={-1} ref={backupHeading} className="scroll-mt-4 text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-1">
           <span><IconDownload size={18} className="inline-block shrink-0" /></span> Backup & Restore
         </h4>
         <p className="text-xs text-slate-500 font-semibold leading-relaxed">

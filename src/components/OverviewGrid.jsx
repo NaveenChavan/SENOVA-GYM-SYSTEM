@@ -2,15 +2,21 @@ import { useEffect, useMemo, useState } from "react";
 import useGymStore from "../store/gymStore";
 import { localDateStr, memberStatus } from "../../shared/dates.js";
 import { pageRange } from "../../shared/pagination.js";
-import { formatMoney, formatMonth } from "../utils/displayFormat";
+import { formatDateTime, formatMoney, formatMonth } from "../utils/displayFormat";
 import { membersNeedingAttention } from "../utils/memberDisplay";
+import { describeBackupHealth } from "../../shared/backupHealth.js";
 import MemberAttention from "./MemberAttention";
 import PageControls from "./ui/PageControls";
 
-export default function OverviewGrid({ onOpenMember, onMemberAction }) {
+export default function OverviewGrid({ onOpenMember, onMemberAction, onOpenBackup }) {
   const members = useGymStore((state) => state.members);
   const loading = useGymStore((state) => state.membersLoading);
   const readOnly = useGymStore((state) => state.licenseState?.readOnly);
+  const localBackup = useGymStore((state) => state.settings.backupHealth);
+  const cloudBackup = useGymStore((state) => state.settings.cloudBackupHealth);
+  const autoBackupEnabled = useGymStore((state) => state.settings.autoBackupEnabled);
+  const cloudEnabled = useGymStore((state) => state.licenseState?.cloudEnabled);
+  const autoCloudBackupEnabled = useGymStore((state) => state.settings.cloudBackupEnabled);
   const [summary, setSummary] = useState(null);
   const [monthTotal, setMonthTotal] = useState(null);
   const [page, setPage] = useState(1);
@@ -44,11 +50,27 @@ export default function OverviewGrid({ onOpenMember, onMemberAction }) {
   }
 
   return (
-    <div className="workspace-section space-y-5">
+    <div className="workspace-section home-dashboard">
       <header className="workspace-page-title">
         <h2>Home</h2>
         <p>Memberships, payments and what needs your attention.</p>
       </header>
+
+      {onOpenBackup && (
+        <section className="ui-card home-backup" aria-labelledby="home-backup-heading">
+          <div className="home-backup-heading">
+            <h3 id="home-backup-heading">Backup health</h3>
+            <button type="button" className="desk-button" onClick={onOpenBackup}>Open Backup &amp; Restore</button>
+          </div>
+          <dl className="home-backup-summary">
+            <BackupStatus label="Local backup" status={localBackup}
+              schedule={autoBackupEnabled ? "Automatic daily backup on" : "Automatic daily backup off"} />
+            {cloudEnabled ? <BackupStatus label="Cloud backup" status={cloudBackup} location="cloud"
+              schedule={autoCloudBackupEnabled ? "Automatic cloud backup on" : "Automatic cloud backup off"} />
+              : <div><dt>Cloud backup</dt><dd>Unavailable in this build.</dd></div>}
+          </dl>
+        </section>
+      )}
 
       <section className="ui-card" aria-labelledby="attention-heading" aria-busy={loading}>
         <h3 id="attention-heading">Needs attention</h3>
@@ -79,6 +101,19 @@ export default function OverviewGrid({ onOpenMember, onMemberAction }) {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+
+function BackupStatus({ label, status, schedule, location }) {
+  const health = describeBackupHealth(status, undefined, location);
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd data-backup-tone={health.tone}>{health.text}</dd>
+      {status?.verifiedAt && <dd>Last verified {formatDateTime(status.verifiedAt)}</dd>}
+      <dd>{schedule}</dd>
     </div>
   );
 }

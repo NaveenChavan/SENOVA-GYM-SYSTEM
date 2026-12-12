@@ -1325,7 +1325,13 @@ ipcMain.on("save-settings", (event, settingsData) => {
 // whatsappLinkedNumber) that needs to push a fresh settings snapshot to the
 // renderer without the renderer having to ask again.
 function broadcastSettings(targetEvent = null) {
-  if (!roleSession.getRole()) return;
+  const role = roleSession.getRole();
+  if (!role) return;
+  const owner = role === "owner";
+  const privateBackupFields = new Set([
+    "autoBackupEnabled", "autoBackupFolder", "autoBackupLast", "autoBackupError",
+    "backupHealth", "cloudBackupHealth", "cloudBackupEnabled",
+  ]);
   let rows;
   try {
     rows = db.prepare(`SELECT * FROM settings`).all();
@@ -1338,6 +1344,7 @@ function broadcastSettings(targetEvent = null) {
   }
   const config = {};
   rows.forEach((row) => {
+    if (!owner && privateBackupFields.has(row.key)) return;
     // A malformed/corrupt value must not crash the whole settings load.
     try {
       config[row.key] = JSON.parse(row.value);
@@ -1345,7 +1352,7 @@ function broadcastSettings(targetEvent = null) {
       config[row.key] = row.value;
     }
   });
-  if (roleSession.getRole() === "owner") {
+  if (owner) {
     config.ownerDailySummary = readOwnerSummaryConfig(db);
     config.backupHealth = readBackupHealth(db);
     config.cloudBackupHealth = readBackupHealth(db, "cloudBackupHealth");
