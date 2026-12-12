@@ -1,3 +1,4 @@
+import { formatDate, formatTime } from "../utils/displayFormat";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
@@ -495,7 +496,8 @@ const AttendancePage = () => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         try {
           const boxes = await lib.detectAllFaceBoxes(video);
-          const strokeColor = boxes.length > 1 ? "#f43f5e" : boxes.length === 1 ? "#22c55e" : "#94a3b8";
+          const palette = getComputedStyle(document.documentElement);
+          const strokeColor = palette.getPropertyValue(boxes.length > 1 ? "--ui-danger" : boxes.length === 1 ? "--ui-ok" : "--ui-muted").trim();
           ctx.lineWidth = 3;
           ctx.strokeStyle = strokeColor;
           boxes.forEach(({ box }) => {
@@ -588,7 +590,7 @@ const AttendancePage = () => {
                   value={searchPhone}
                   onChange={(e) => { setSearchPhone(e.target.value); setSearchMatches([]); }}
                   onKeyDown={(e) => e.key === "Enter" && handlePhoneCheckIn()}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 font-mono focus:outline-none focus:border-blue-600 focus:bg-white"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white"
                   placeholder="Search by name or mobile number"
                 />
               </div>
@@ -601,7 +603,7 @@ const AttendancePage = () => {
             </>
           ) : (
             <div className="space-y-3">
-              <div className="attendance-preview relative overflow-hidden rounded-xl bg-slate-950 aspect-[4/3]">
+              <div className="attendance-preview relative overflow-hidden rounded-xl bg-slate-50 aspect-[4/3]">
                 <video
                   ref={faceVideoRef}
                   autoPlay
@@ -616,7 +618,7 @@ const AttendancePage = () => {
                   aria-hidden="true"
                 />
                 {(faceState === "loading" || faceState === "preparing") && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 text-center text-white">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-white text-center text-slate-800">
                     <IconFaceId size={26} className="mb-3" />
                     <p className="text-xs font-bold">
                       {faceState === "loading"
@@ -628,17 +630,17 @@ const AttendancePage = () => {
               </div>
 
               {multiFaceWarning && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700" role="alert">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-rose-700" role="alert">
                    Multiple faces detected — one person at a time.
                 </div>
               )}
               {faceError && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700" role="alert">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-rose-700" role="alert">
                   {faceError}
                 </div>
               )}
               {!faceError && !multiFaceWarning && faceMsg && (
-                <p className="text-[11px] font-semibold text-slate-500">{faceMsg}</p>
+                <p className="text-xs font-semibold text-slate-500">{faceMsg}</p>
               )}
 
               <button
@@ -664,12 +666,12 @@ const AttendancePage = () => {
                 type="button"
                 onClick={resyncFaces}
                 disabled={isResyncing || faceState === "loading" || faceState === "preparing"}
-                className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300"
+                className="w-full rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-600"
                 title="Force-recompute and re-save face descriptors for all members with a photo — use after a bulk photo re-upload or changing the match threshold."
               >
                 {isResyncing ? "Refreshing face data…" : "Refresh face data"}
               </button>
-              <p className="text-[10px] leading-snug text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+              <p className="text-xs leading-snug text-amber-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                 Follow the movement prompt. Ask the front desk if the camera cannot confirm the check-in.
               </p>
             </div>
@@ -687,9 +689,9 @@ const AttendancePage = () => {
                 ))}
               </div>
             ) : scanResults.length === 0 ? (
-              <div className="flex-grow flex flex-col items-center justify-center text-rose-500 py-12 text-center bg-rose-50/40 border border-dashed border-rose-200 rounded-xl">
+              <div className="flex-grow flex flex-col items-center justify-center text-rose-500 py-12 text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl">
                 <span className="text-2xl mb-1"><IconX size={18} className="inline-block shrink-0" /></span>
-                <p className="text-sm font-black">
+                <p className="text-sm font-bold">
                   No matching member found.
                 </p>
               </div>
@@ -697,7 +699,7 @@ const AttendancePage = () => {
               scanResults.map((result) => (
                 <div
                   key={result.id}
-                  className={`border rounded-xl p-5 flex justify-between items-center ${result.success ? "border-emerald-200 bg-emerald-50/30" : "border-rose-200 bg-rose-50/30"}`}
+                  className="border border-slate-200 bg-slate-50 rounded-xl p-5 flex justify-between items-center"
                 >
                   <div className="flex items-center gap-4">
                     <MemberAvatar
@@ -707,29 +709,29 @@ const AttendancePage = () => {
                       className={`w-16 h-16 shrink-0 text-xl ${result.success ? "ring-2 ring-emerald-300" : "ring-2 ring-rose-300"}`}
                     />
                     <div>
-                      <h4 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
                         {result.name}
                         <span
-                          className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${result.success ? "bg-emerald-100 text-emerald-700" : "bg-orange-100 text-orange-700"}`}
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${result.success ? "bg-slate-50 text-emerald-700" : "bg-slate-50 text-slate-600"}`}
                         >
                           {result.status}
                         </span>
                       </h4>
                       <p className="text-xs text-slate-500 mt-1 font-semibold">
                         Plan: {result.plan} •{" "}
-                        <span className="font-mono">
-                          Expiry: {result.expiryDate}
+                        <span>
+                          Expiry: {formatDate(result.expiryDate)}
                         </span>
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p
-                      className={`text-sm font-black ${result.success ? "text-emerald-600" : "text-rose-600"}`}
+                      className={`text-sm font-bold ${result.success ? "text-emerald-600" : "text-rose-600"}`}
                     >
                       {result.success ? "ACCESS GRANTED" : "ACCESS DENIED"}
                     </p>
-                    <p className="text-[10px] text-slate-400 font-bold mt-0.5">
+                    <p className="text-xs text-slate-400 font-bold mt-0.5">
                       {result.message}
                     </p>
                   </div>
@@ -745,8 +747,8 @@ const AttendancePage = () => {
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
             Today's check-ins ({todayLog.length})
           </h3>
-          <span className="text-[10px] font-bold text-slate-400">
-            {localDateStr()}
+          <span className="text-xs font-bold text-slate-400">
+            {formatDate(localDateStr())}
           </span>
         </div>
         {todayLog.length === 0 ? (
@@ -761,11 +763,11 @@ const AttendancePage = () => {
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
                     <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
-                    <p className="text-[11px] font-mono text-slate-400">{entry.phone}</p>
+                    <p className="text-xs text-slate-400">{entry.phone}</p>
                   </div>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 font-mono">
-                  {new Date(entry.checkInTime).toLocaleTimeString()}
+                <span className="text-xs font-bold text-slate-500 ">
+                  {formatTime(entry.checkInTime)}
                 </span>
               </div>
             ))}
@@ -776,7 +778,7 @@ const AttendancePage = () => {
       </div>
 
       {/* Attendance History */}
-      <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4">
+      <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-4">
         <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
           Attendance history
         </h3>
@@ -795,7 +797,7 @@ const AttendancePage = () => {
             className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white"
           />
         </div>
-        <p className="text-[11px] font-bold text-slate-400">
+        <p className="text-xs font-bold text-slate-400">
           Total Records: {filteredHistory.length}
         </p>
         {filteredHistory.length === 0 ? (
@@ -810,14 +812,14 @@ const AttendancePage = () => {
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
                     <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
-                    <p className="text-[11px] font-mono text-slate-400">{entry.phone}</p>
+                    <p className="text-xs text-slate-400">{entry.phone}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] font-bold text-slate-500 font-mono">
-                    {new Date(entry.checkInTime).toLocaleTimeString()}
+                  <span className="text-xs font-bold text-slate-500 ">
+                    {formatTime(entry.checkInTime)}
                   </span>
-                  <p className="text-[10px] text-slate-400 font-mono">{entry.date}</p>
+                  <p className="text-xs text-slate-400 ">{formatDate(entry.date)}</p>
                 </div>
               </div>
             ))}

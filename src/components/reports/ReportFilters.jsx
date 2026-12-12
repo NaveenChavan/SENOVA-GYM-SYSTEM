@@ -61,27 +61,29 @@ const ReportFilters = ({
   const hasActiveFilters = Object.values(filters).some((v) => v !== "" && v !== undefined && v !== null);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-sm">
-      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1"> Filters</span>
+    <div className="report-filters flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1"> Filters</span>
 
       {showDateRange && (
         <>
           <div className="flex items-center gap-1.5">
-            <label className="text-[10px] font-bold text-slate-500">From</label>
+            <label className="text-xs font-bold text-slate-500">From</label>
             <input
               type="date"
+              aria-label="From date"
               value={filters.startDate || ""}
               onChange={(e) => handleChange("startDate", e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold font-mono focus:outline-none focus:ring-1 focus:ring-blue-300"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <label className="text-[10px] font-bold text-slate-500">To</label>
+            <label className="text-xs font-bold text-slate-500">To</label>
             <input
               type="date"
+              aria-label="To date"
               value={filters.endDate || ""}
               onChange={(e) => handleChange("endDate", e.target.value)}
-              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold font-mono focus:outline-none focus:ring-1 focus:ring-blue-300"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
             />
           </div>
         </>
@@ -89,6 +91,7 @@ const ReportFilters = ({
 
       {showMonth && (
         <select
+          aria-label="Month"
           value={filters.month || ""}
           onChange={(e) => handleChange("month", e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -102,6 +105,7 @@ const ReportFilters = ({
 
       {showYear && (
         <select
+          aria-label="Year"
           value={filters.year || ""}
           onChange={(e) => handleChange("year", e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -115,6 +119,7 @@ const ReportFilters = ({
 
       {showPlan && (
         <select
+          aria-label="Plan"
           value={filters.plan || ""}
           onChange={(e) => handleChange("plan", e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -128,6 +133,7 @@ const ReportFilters = ({
 
       {showTrainer && (
         <select
+          aria-label="Trainer"
           value={filters.trainer || ""}
           onChange={(e) => handleChange("trainer", e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -141,6 +147,7 @@ const ReportFilters = ({
 
       {showStatus && (
         <select
+          aria-label="Membership status"
           value={filters.status || ""}
           onChange={(e) => handleChange("status", e.target.value)}
           className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -155,7 +162,7 @@ const ReportFilters = ({
       {onApply && (
         <button
           onClick={onApply}
-          className="bg-slate-900 text-white text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-slate-800 transition-all"
+          className="bg-blue-600 text-white text-xs font-bold px-4 py-1.5 rounded-lg hover:bg-blue-600 transition-all"
         >
           Apply
         </button>

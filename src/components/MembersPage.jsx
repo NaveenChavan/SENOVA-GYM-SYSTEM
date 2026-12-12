@@ -1,3 +1,4 @@
+import { formatDate } from "../utils/displayFormat";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
@@ -195,9 +196,9 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
   };
 
   return (
-    <div className="workspace-section space-y-6">
+    <div className="workspace-section workspace-section-with-footer space-y-6">
       {receipt && <PaymentReceiptDialog no={receipt} onClose={() => setReceipt(null)} />}
-      {enquiry && <p className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm">Registering from an enquiry. To correct the name or phone, edit the enquiry first.</p>}
+      {enquiry && <p className="rounded-lg border border-slate-200 bg-blue-50 p-3 text-sm">Registering from an enquiry. To correct the name or phone, edit the enquiry first.</p>}
       <header className="workspace-page-title">
         <h2>Register a member</h2>
         <p>Set up a membership and record any payment received today.</p>
@@ -205,7 +206,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-5">
+          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-5">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               Member details
             </h3>
@@ -216,7 +217,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                 </label>
                 <input
                   type="text"
-                  id="registration-name" name="name"
+                  id="registration-name" name="name" placeholder="e.g. Mira Rao"
                   value={formData.name}
                   readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
@@ -229,7 +230,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                 </label>
                 <input
                   type="tel"
-                  id="registration-phone" name="phone"
+                  id="registration-phone" name="phone" placeholder="10-digit mobile number"
                   value={formData.phone}
                   readOnly={Boolean(enquiry)}
                   onChange={handleInputChange}
@@ -242,7 +243,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                 </label>
                 <input
                   type="number"
-                  id="registration-age" name="age"
+                  id="registration-age" name="age" placeholder="Age in years"
                   min="5"
                   max="100"
                   value={formData.age}
@@ -267,7 +268,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-5">
+          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-5">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               <span><IconFilter size={18} className="inline-block shrink-0" /></span> Membership and payment
             </h3>
@@ -319,15 +320,13 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                   id="registration-joinDate" name="joinDate"
                   value={formData.joinDate}
                   onChange={handleInputChange}
-                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
+                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold "
                 />
               </div>
-              <div className="flex items-end">
-                <div className="w-full bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-                  <p className="text-[11px] font-bold text-blue-600">
-                    Expiry <span className="font-mono font-semibold">{formData.plan ? expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate) : "Select a plan"}</span>
-                  </p>
-                </div>
+              <div>
+                <label className="block text-sm" htmlFor="registration-expiry">Membership expiry</label>
+                <input id="registration-expiry" className="w-full" readOnly
+                  value={formData.plan && formData.joinDate ? `Expires ${formatDate(expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate))}` : "Choose a plan"} />
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
@@ -356,11 +355,11 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                 </label>
                 <input
                   type="number"
-                  id="registration-amountPaid" name="amountPaid"
+                  id="registration-amountPaid" name="amountPaid" placeholder="0"
                   min="0" step="0.01"
                   value={formData.amountPaid}
                   onChange={handleInputChange}
-                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
+                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold "
                 />
               </div>
               <div>
@@ -369,35 +368,19 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                 </label>
                 <input
                   type="number"
-                  id="registration-amountPending" name="amountPending"
+                  id="registration-amountPending" name="amountPending" placeholder="0"
                   min="0" step="0.01"
                   value={formData.amountPending}
                   onChange={handleInputChange}
-                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono"
+                  className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold "
                 />
               </div>
             </div>
             <PaymentUpiQr mode={formData.paymentMode} amount={formData.amountPaid} note="Membership registration" />
           </div>
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            {feedback && (
-              <div role={feedback.saved ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${feedback.saved ? "border-emerald-200 text-emerald-800" : "border-rose-200 text-rose-800"}`}>
-                {feedback.message}
-                {feedback.memberId && <button type="button" className="block mt-1 font-semibold underline" onClick={() => onViewMember(feedback.memberId)}>Open member profile</button>}
-              </div>
-            )}
-            <button
-              type="button"
-              disabled={saving || faceDescriptorState === "computing"}
-              onClick={handleSave}
-              className="setup-primary !w-auto"
-            >
-              {saving ? "Saving…" : "Save member"}
-            </button>
-          </div>
         </div>
 
-        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 self-start">
+        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-4 self-start">
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               <span><IconIdCard size={18} className="inline-block shrink-0" /></span> Member photo
@@ -410,47 +393,26 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
               }
             }} />
 
-            {/* MEMBER PHOTO */}
-            <div className="w-full aspect-[4/3] max-h-60 bg-slate-50 border border-slate-200/60 rounded-2xl flex flex-col items-center justify-center text-center p-3 relative overflow-hidden">
-              {formData.photo ? (
-                <img
-                  src={formData.photo}
-                  alt="Captured Profile"
-                  className="w-full h-full object-cover rounded-xl shadow-sm"
-                />
-              ) : (
-                <div className="w-32 h-32 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center relative mb-3">
-                  <div className="w-24 h-24 rounded-full bg-blue-100/50 flex items-center justify-center text-3xl">
-                    <IconCamera size={30} />
-                  </div>
-                </div>
-              )}
-
-              <div className="absolute bottom-4 left-0 right-0 flex justify-center px-4">
-                <button
-                  type="button"
-                  disabled={!formData.consentGranted}
-                  onClick={() => setIsCaptureOpen(true)}
-                  className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-[11px] font-bold px-4 py-2 rounded-lg shadow-md transition-all"
-                >
-                  <IconCamera size={16} className="inline-block mr-2" />{formData.photo ? "Retake photo" : "Take photo"}
-                </button>
-              </div>
+            <div className="registration-photo">
+              {formData.photo ? <img src={formData.photo} alt="Captured member photo" /> : <IconCamera size={22} />}
+              <button type="button" disabled={!formData.consentGranted} onClick={() => setIsCaptureOpen(true)} className="desk-button">
+                {formData.photo ? "Retake photo" : "Take photo"}
+              </button>
             </div>
 
             {faceDescriptorState === "computing" && (
-              <p className="text-[10px] font-bold text-blue-500 flex items-center gap-1">
+              <p className="text-xs font-bold text-blue-500 flex items-center gap-1">
                 Analyzing face for attendance matching…
               </p>
             )}
             {faceDescriptorState === "no-face" && (
-              <p className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
+              <p className="text-xs font-bold text-amber-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
                 No face detected in this photo — face-scan attendance won't work for
                 this member unless retaken with a clear, front-facing photo.
               </p>
             )}
             {faceDescriptorState === "ready" && (
-              <p className="text-[10px] font-bold text-emerald-600">
+              <p className="text-xs font-bold text-emerald-600">
                 ✓ Face data captured — ready for face-scan attendance.
               </p>
             )}
@@ -463,6 +425,23 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
           <p className="text-xs text-slate-600">A photo is optional. Members can check in by name or mobile.</p>
 
         </div>
+      </div>
+
+      <div className="workspace-sticky-footer">
+        {feedback && (
+          <div role={feedback.saved ? "status" : "alert"} className={`rounded-xl border p-3 text-sm ${feedback.saved ? "border-slate-200 text-emerald-800" : "border-slate-200 text-rose-800"}`}>
+            {feedback.message}
+            {feedback.memberId && <button type="button" className="block mt-1 font-semibold underline" onClick={() => onViewMember(feedback.memberId)}>Open member profile</button>}
+          </div>
+        )}
+        <button
+          type="button"
+          disabled={saving || faceDescriptorState === "computing"}
+          onClick={handleSave}
+          className="desk-button desk-primary"
+        >
+          {saving ? "Saving…" : "Register member"}
+        </button>
       </div>
 
       {active && isCaptureOpen && formData.consentGranted && (

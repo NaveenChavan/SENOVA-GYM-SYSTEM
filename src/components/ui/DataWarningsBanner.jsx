@@ -24,16 +24,16 @@ const DataWarningsBanner = () => {
 
   if (!weakerProtection && duplicates.length === 0) return null;
   return (
-    <div className="mx-8 mt-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1" role="alert">
+    <div className="mx-8 mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-amber-800 space-y-1" role="alert">
       {weakerProtection && (
         <div className="space-y-1">
-          <p className="font-black uppercase tracking-wide">Database protection is weaker on this PC</p>
+          <p className="font-bold uppercase tracking-wide">Database protection is weaker on this PC</p>
           <p>The fallback key offers no reliable protection for stored data. Use an OS account with working credential storage or contact support.</p>
         </div>
       )}
       {duplicates.length > 0 && (
         <div className="space-y-1">
-          <p className="font-black uppercase tracking-wide">Duplicate phone numbers found</p>
+          <p className="font-bold uppercase tracking-wide">Duplicate phone numbers found</p>
           <p>Each number should belong to one person. Edit these records so the numbers are unique:</p>
           <ul className="list-disc pl-5 font-semibold">
             {duplicates.map((d) => (

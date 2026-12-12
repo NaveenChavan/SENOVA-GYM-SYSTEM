@@ -1,3 +1,4 @@
+import { formatDate } from "../../utils/displayFormat";
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
@@ -67,7 +68,7 @@ const ExpiringMembersReport = () => {
       {/* Controls Row */}
       <div className="flex flex-wrap items-start gap-3">
         {/* Days Selector */}
-        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm">
+        <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 ">
           <span className="text-xs font-bold text-slate-500">Expiring within:</span>
           {[7, 15, 30].map((d) => (
             <button
@@ -104,19 +105,19 @@ const ExpiringMembersReport = () => {
       />
 
       {/* Summary */}
-      <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm inline-block">
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Members Expiring</p>
-        <h3 className="text-xl font-black text-amber-500 mt-1 font-mono">{data.length}</h3>
+      <div className="bg-white border border-slate-200 p-4 rounded-2xl inline-block">
+        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Members Expiring</p>
+        <h3 className="text-xl font-bold text-amber-500 mt-1 ">{data.length}</h3>
       </div>
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {data.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-8 font-bold">No members expiring within {daysFilter} days.</p>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-[#F8FAFC]/60">
+              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50">
                 <th className="py-3 px-5">Name</th>
                 <th className="py-3 px-5">Phone</th>
                 <th className="py-3 px-5">Plan</th>
@@ -130,10 +131,10 @@ const ExpiringMembersReport = () => {
                 return (
                   <tr key={m.id} className="hover:bg-slate-50/50">
                     <td className="py-3 px-5 font-bold text-slate-800">{m.name}</td>
-                    <td className="py-3 px-5 font-mono text-slate-500">{m.phone}</td>
+                    <td className="py-3 px-5 text-slate-500">{m.phone}</td>
                     <td className="py-3 px-5 text-slate-600">{m.plan}</td>
-                    <td className="py-3 px-5 font-mono text-slate-500">{m.expiryDate}</td>
-                    <td className={`py-3 px-5 font-mono font-black ${daysLeft <= 3 ? "text-rose-500" : "text-amber-500"}`}>
+                    <td className="py-3 px-5 text-slate-500">{formatDate(m.expiryDate)}</td>
+                    <td className={`py-3 px-5 font-bold ${daysLeft <= 3 ? "text-rose-500" : "text-amber-500"}`}>
                       {daysLeft} days
                     </td>
                   </tr>

@@ -1,3 +1,4 @@
+import { formatDate } from "../utils/displayFormat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useUI } from "../context/UIContext";
 import useGymStore from "../store/gymStore";
@@ -52,9 +53,9 @@ export default function EnquiriesPage({ onConvert }) {
   return (
     <section className="workspace-section space-y-4">
       <div className="flex items-center justify-between">
-        <div className="workspace-page-title"><h2>Enquiries</h2></div>
-        <button type="button" onClick={() => setEditing({ ...empty })} disabled={readOnly || busy}
-          className="desk-button desk-primary">New enquiry</button>
+        <div className="workspace-page-title"><h2>Enquiries</h2><p>Track prospective members and their next follow-up.</p></div>
+        {(rows?.length > 0 || editing) && <button type="button" onClick={() => setEditing({ ...empty })} disabled={readOnly || busy}
+          className="desk-button desk-primary">New enquiry</button>}
       </div>
       {editing && <form onSubmit={save} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="font-semibold">{editing.id ? "Edit enquiry" : "New enquiry"}</h3>
@@ -88,7 +89,7 @@ export default function EnquiriesPage({ onConvert }) {
                 <td className="py-3 font-semibold">{row.name}</td>
                 <td className="pr-3">{row.phone}</td>
                 <td className="pr-3">{statusLabel[row.status]}</td>
-                <td className="whitespace-nowrap pr-3">{row.nextFollowUp || "—"}</td>
+                <td className="whitespace-nowrap pr-3">{formatDate(row.nextFollowUp)}</td>
                 <td>
                   {row.status !== "converted" && <div className="flex gap-3">
                     <button type="button" className={actionClass} disabled={readOnly || busy} onClick={() => setEditing(row)}>Edit</button>
@@ -99,7 +100,12 @@ export default function EnquiriesPage({ onConvert }) {
               </tr>)}
             </tbody>
           </table>
-        ) : <p role="status" className="text-sm text-slate-600">{rows ? "No enquiries yet." : "Loading enquiries…"}</p>}
+        ) : (
+          <div className="ui-empty">
+            <p role="status">{rows ? "Add an enquiry to keep track of a prospective member." : "Loading enquiries…"}</p>
+            {rows && !editing && <button type="button" className="desk-button desk-primary" onClick={() => setEditing({ ...empty })} disabled={readOnly || busy}>New enquiry</button>}
+          </div>
+        )}
       </div>
     </section>
   );

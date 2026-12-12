@@ -1,3 +1,4 @@
+import { formatMoney } from "../../utils/displayFormat";
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
@@ -51,8 +52,8 @@ const RevenueReport = () => {
   const exportRows = data.map((r) => [r.plan || "No Plan", r.memberCount, r.totalPaid || 0, r.totalPending || 0]);
   exportRows.push(["TOTAL", totalMembers, totalRevenue, totalPending]);
   const summaryCards = [
-    { label: "Total Revenue", value: `₹${totalRevenue}` },
-    { label: "Total Pending", value: `₹${totalPending}` },
+    { label: "Total Revenue", value: formatMoney(totalRevenue) },
+    { label: "Total Pending", value: formatMoney(totalPending) },
     { label: "Collection Rate", value: `${collectionRate}%` },
   ];
 
@@ -89,28 +90,28 @@ const RevenueReport = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Revenue</p>
-          <h3 className="text-xl font-black text-emerald-600 mt-1 font-mono">₹{totalRevenue}</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Revenue</p>
+          <h3 className="text-xl font-bold text-emerald-600 mt-1 ">{formatMoney(totalRevenue)}</h3>
         </div>
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pending</p>
-          <h3 className="text-xl font-black text-rose-500 mt-1 font-mono">₹{totalPending}</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Pending</p>
+          <h3 className="text-xl font-bold text-rose-500 mt-1 ">{formatMoney(totalPending)}</h3>
         </div>
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Collection Rate</p>
-          <h3 className="text-xl font-black text-blue-600 mt-1 font-mono">{collectionRate}%</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Collection Rate</p>
+          <h3 className="text-xl font-bold text-blue-600 mt-1 ">{collectionRate}%</h3>
         </div>
       </div>
 
       {/* Revenue by Plan Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {data.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-8 font-bold">No revenue data available.</p>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-[#F8FAFC]/60">
+              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50">
                 <th className="py-3 px-5">Plan</th>
                 <th className="py-3 px-5">Members</th>
                 <th className="py-3 px-5">Revenue</th>
@@ -124,15 +125,15 @@ const RevenueReport = () => {
                 return (
                   <tr key={idx} className="hover:bg-slate-50/50">
                     <td className="py-3 px-5 font-bold text-slate-800">{r.plan || "No Plan"}</td>
-                    <td className="py-3 px-5 font-mono text-slate-600">{r.memberCount}</td>
-                    <td className="py-3 px-5 font-mono text-emerald-600 font-bold">₹{r.totalPaid || 0}</td>
-                    <td className="py-3 px-5 font-mono text-rose-500">₹{r.totalPending || 0}</td>
+                    <td className="py-3 px-5 text-slate-600">{r.memberCount}</td>
+                    <td className="py-3 px-5 text-emerald-600 font-bold">{formatMoney(r.totalPaid || 0)}</td>
+                    <td className="py-3 px-5 text-rose-500">{formatMoney(r.totalPending || 0)}</td>
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-2">
                         <div className="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
                           <div className="bg-blue-600 h-full rounded-full" style={{ width: `${share}%` }}></div>
                         </div>
-                        <span className="text-[10px] font-bold text-slate-500 font-mono">{share}%</span>
+                        <span className="text-xs font-bold text-slate-500 ">{share}%</span>
                       </div>
                     </td>
                   </tr>
@@ -140,11 +141,11 @@ const RevenueReport = () => {
               })}
               {/* Total Row */}
               <tr className="bg-slate-50 border-t-2 border-slate-200">
-                <td className="py-3 px-5 font-black text-slate-900">TOTAL</td>
-                <td className="py-3 px-5 font-mono font-black text-slate-900">{totalMembers}</td>
-                <td className="py-3 px-5 font-mono font-black text-emerald-700">₹{totalRevenue}</td>
-                <td className="py-3 px-5 font-mono font-black text-rose-600">₹{totalPending}</td>
-                <td className="py-3 px-5 font-mono font-black text-blue-700">100%</td>
+                <td className="py-3 px-5 font-bold text-slate-900">TOTAL</td>
+                <td className="py-3 px-5 font-bold text-slate-900">{totalMembers}</td>
+                <td className="py-3 px-5 font-bold text-emerald-700">{formatMoney(totalRevenue)}</td>
+                <td className="py-3 px-5 font-bold text-rose-600">{formatMoney(totalPending)}</td>
+                <td className="py-3 px-5 font-bold text-blue-700">100%</td>
               </tr>
             </tbody>
           </table>

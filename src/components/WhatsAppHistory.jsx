@@ -1,3 +1,4 @@
+import { formatDateTime } from "../utils/displayFormat";
 import { IconCheck, IconLink } from "../design/icons";
 import React, { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -17,9 +18,9 @@ const MESSAGE_TYPE_LABELS = {
 };
 
 const STATUS_STYLES = {
-  sent: "bg-emerald-50 text-emerald-600 border-emerald-200",
-  queued: "bg-amber-50 text-amber-600 border-amber-200",
-  failed: "bg-rose-100 text-rose-600 border-rose-200",
+  sent: "bg-slate-50 text-emerald-600 border-slate-200",
+  queued: "bg-slate-50 text-amber-600 border-slate-200",
+  failed: "bg-slate-50 text-rose-600 border-slate-200",
 };
 
 const WhatsAppHistory = () => {
@@ -95,9 +96,9 @@ const WhatsAppHistory = () => {
         <span
           className={`text-xs px-3 py-1 rounded-full font-bold uppercase border tracking-wider ${
             status === "CONNECTED"
-              ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+              ? "bg-slate-50 text-emerald-600 border-slate-200"
               : status === "QR_READY"
-                ? "bg-amber-50 text-amber-600 border-amber-200 animate-pulse"
+                ? "bg-slate-50 text-amber-600 border-slate-200 animate-pulse"
                 : "bg-slate-100 text-slate-600 border-slate-200"
           }`}
         >
@@ -105,7 +106,7 @@ const WhatsAppHistory = () => {
         </span>
       </div>
 
-      <div className="max-w-4xl bg-white border border-slate-200 p-8 rounded-3xl shadow-sm grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+      <div className="max-w-4xl bg-white border border-slate-200 p-8 rounded-3xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
         {/* Left Side: Dynamic QR Slot */}
         <div className="w-full aspect-square bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
           {status === "CONNECTED" ? (
@@ -130,7 +131,7 @@ const WhatsAppHistory = () => {
               </p>
             </div>
           ) : qrCode ? (
-            <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <div className="bg-white p-4 rounded-xl border border-slate-100">
               {/* Rendered locally (offline) — the WhatsApp pairing token must
                   never be sent to a third-party QR service. */}
               <QRCodeSVG
@@ -140,7 +141,7 @@ const WhatsAppHistory = () => {
                 className="w-52 h-52 select-none"
                 title="WhatsApp linking QR code"
               />
-              <p className="text-[10px] text-slate-400 mt-3 font-medium">
+              <p className="text-xs text-slate-400 mt-3 font-medium">
                 Scan to link WhatsApp
               </p>
             </div>
@@ -150,7 +151,7 @@ const WhatsAppHistory = () => {
               <p className="text-xs font-bold text-slate-700">
                 Booting WhatsApp Kernel...
               </p>
-              <p className="text-[10px] text-slate-400 max-w-[180px] mx-auto">
+              <p className="text-xs text-slate-400 max-w-[180px] mx-auto">
                 Initializing chromium background driver socket layers.
               </p>
             </div>
@@ -159,7 +160,7 @@ const WhatsAppHistory = () => {
 
         {/* Right Side: Informational Context */}
         <div className="space-y-4">
-          <h3 className="text-base font-black text-slate-900 tracking-tight">
+          <h3 className="text-base font-bold text-slate-900 tracking-tight">
             Link WhatsApp
           </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
@@ -169,8 +170,8 @@ const WhatsAppHistory = () => {
             Digital Labs core service layer.
           </p>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[11px] text-amber-800 space-y-1.5">
-            <p className="font-black uppercase tracking-wide">Tip: use a dedicated WhatsApp number</p>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-amber-800 space-y-1.5">
+            <p className="font-bold uppercase tracking-wide">Tip: use a dedicated WhatsApp number</p>
             <p>
               This links an ordinary WhatsApp account, not the official WhatsApp Business API.
               WhatsApp can restrict a number that sends many automated messages. Use a separate
@@ -181,12 +182,12 @@ const WhatsAppHistory = () => {
         </div>
       </div>
 
-      <div className="max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
+      <div className="max-w-4xl bg-white border border-slate-200 rounded-3xl overflow-hidden">
         <div className="flex flex-wrap justify-between items-center gap-2 px-6 py-4 border-b border-slate-100">
-          <h3 className="text-sm font-black text-slate-900 tracking-tight">Message History (last 100)</h3>
-          <p className="text-[11px] font-bold text-slate-500">
-            Sent today: <span className="font-mono">{messageLog.sentToday}/{messageLog.dailyCap}</span>
-            {" • "}Waiting: <span className="font-mono">{messageLog.queued}</span>
+          <h3 className="text-sm font-bold text-slate-900 tracking-tight">Message History (last 100)</h3>
+          <p className="text-xs font-bold text-slate-500">
+            Sent today: <span className="">{messageLog.sentToday}/{messageLog.dailyCap}</span>
+            {" • "}Waiting: <span className="">{messageLog.queued}</span>
           </p>
         </div>
         {messageLog.rows.length === 0 ? (
@@ -194,7 +195,7 @@ const WhatsAppHistory = () => {
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-[#F8FAFC]/60">
+              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50">
                 <th className="py-3 px-5">Member</th>
                 <th className="py-3 px-5">Message</th>
                 <th className="py-3 px-5">Status</th>
@@ -204,26 +205,26 @@ const WhatsAppHistory = () => {
             </thead>
             <tbody className="text-xs font-semibold divide-y divide-slate-100">
               {messageLog.rows.map((row) => (
-                <tr key={row.id} className={row.status === "failed" ? "bg-rose-50/60" : ""}>
+                <tr key={row.id} className={row.status === "failed" ? "bg-slate-50" : ""}>
                   <td className="py-3 px-5">
                     <p className="font-bold text-slate-800">{row.memberName || "—"}</p>
-                    <p className="text-[10px] font-mono text-slate-400">{row.phone}</p>
+                    <p className="text-xs text-slate-400">{row.phone}</p>
                   </td>
                   <td className="py-3 px-5 text-slate-600">{MESSAGE_TYPE_LABELS[row.type] || row.type}</td>
                   <td className="py-3 px-5">
-                    <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${STATUS_STYLES[row.status] || ""}`}>
+                    <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${STATUS_STYLES[row.status] || ""}`}>
                       {row.status}
                     </span>
-                    {row.error && <p className="text-[10px] text-rose-600 font-bold mt-1">{row.error}</p>}
+                    {row.error && <p className="text-xs text-rose-600 font-bold mt-1">{row.error}</p>}
                   </td>
-                  <td className="py-3 px-5 font-mono text-[10px] text-slate-500">
-                    {new Date(row.sentAt || row.createdAt).toLocaleString()}
+                  <td className="py-3 px-5 text-xs text-slate-500">
+                    {formatDateTime(row.sentAt || row.createdAt)}
                   </td>
                   <td className="py-3 px-5 text-right">
                     {row.status === "failed" && (
                       <button
                         onClick={() => retryMessage(row.id)}
-                        className="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black px-3 py-1.5 rounded-lg transition-all"
+                        className="bg-blue-600 hover:bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
                       >
                         Retry
                       </button>

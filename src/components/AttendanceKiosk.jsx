@@ -3,7 +3,7 @@ import { faceLandmarkMetrics, runLivenessCheck } from "../../shared/liveness.js"
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const styles = {
-  neutral: "border-slate-600 bg-slate-800 text-white",
+  neutral: "border-slate-200 bg-white text-slate-700",
   accepted: "border-emerald-400 bg-emerald-950 text-emerald-100",
   warning: "border-amber-400 bg-amber-950 text-amber-100",
   blocked: "border-rose-400 bg-rose-950 text-rose-100",
@@ -84,14 +84,14 @@ export default function AttendanceKiosk() {
   }, []);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-950 p-6 text-slate-100">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 p-6 text-slate-600">
       <header className="flex w-full max-w-4xl items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Attendance check-in</h1>
         <button type="button" onClick={() => void window.attendanceKiosk.close()} className="rounded-lg border border-slate-500 px-3 py-2 text-sm">
           Exit to lock screen
         </button>
       </header>
-      <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] max-h-[50vh] w-full max-w-xl rounded-2xl bg-black object-contain -scale-x-100" />
+      <video ref={videoRef} autoPlay playsInline muted className="aspect-[4/3] max-h-[50vh] w-full max-w-xl rounded-2xl bg-slate-50 object-contain -scale-x-100" />
       <section aria-live="polite" className={`w-full max-w-4xl rounded-2xl border p-6 text-center ${styles[display.kind]}`}>
         <p className="text-3xl font-bold sm:text-5xl">{display.text}</p>
         {display.detail && <p className="mt-3 text-lg">{display.detail}</p>}

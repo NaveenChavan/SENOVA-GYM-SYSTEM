@@ -1,0 +1,32 @@
+@font-face {
+  font-family: Inter;
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ui-font: Inter, sans-serif;
+  --ui-canvas: #f4f5f6;
+  --ui-surface: #ffffff;
+  --ui-border: #e3e5e8;
+  --ui-control: #7a838c;
+  --ui-ink: #16181a;
+  --ui-muted: #5f666d;
+  --ui-accent: #14604a;
+  --ui-selected: #edf3f0;
+  --ui-ok: #1b6b44;
+  --ui-warn: #8a4b00;
+  --ui-danger: #b3261e;
+  --ui-scrim: color-mix(in srgb, var(--ui-ink) 32%, transparent);
+  --ui-hover: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-ink));
+  --ui-control-radius: 8px;
+  --ui-card-radius: 12px;
+  --ui-control-height: 36px;
+  --ui-small: 12px;
+  --ui-body: 14px;
+  --ui-heading: clamp(24px, 2.1vw, 28px);
+  --z-toast: 10001;
+}

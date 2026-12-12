@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatMoney } from "../utils/displayFormat";
 import { IconDownload, IconDumbbell, IconLock } from "../design/icons";
 import React, { useState, useEffect, useRef } from "react";
 import useGymStore from "../store/gymStore";
@@ -73,9 +74,9 @@ const SettingsPage = ({ openPlans = false }) => {
   const tone = [backupHealth, cloudHealth].some((entry) => entry?.tone === "red") ? "red"
     : [backupHealth, cloudHealth].some((entry) => entry?.tone === "amber") ? "amber" : "green";
   const healthColor = {
-    green: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    amber: "border-amber-200 bg-amber-50 text-amber-800",
-    red: "border-rose-200 bg-rose-50 text-rose-800",
+    green: "border-slate-200 bg-slate-50 text-emerald-800",
+    amber: "border-slate-200 bg-slate-50 text-amber-800",
+    red: "border-slate-200 bg-slate-50 text-rose-800",
   }[tone];
 
   useEffect(() => {
@@ -353,14 +354,156 @@ const SettingsPage = ({ openPlans = false }) => {
     });
   };
 
+  if (openPlans) {
+    return (
+      <div className="workspace-section workspace-section-with-footer space-y-5">
+        <header className="workspace-page-title">
+          <h2>Plans</h2>
+          <p>Manage membership durations, prices and personal training plans.</p>
+        </header>
+        <div className="settings-plans">
+          {/* STANDARD PLAN MANAGER CONTAINER */}
+          <div className="ui-card space-y-3">
+            <h3 ref={plansHeading} tabIndex={-1} className="text-xs font-bold text-blue-600 uppercase tracking-widest">
+               Membership plans
+            </h3>
+            <p className="text-xs text-slate-400 font-medium">
+              Each plan has a duration in days and a price. The price pre-fills the amount at
+              registration and renewal (you can still change it).
+            </p>
+            <div className="space-y-2">
+              {gymConfig.gymPlans.map((p, index) => (
+                <div key={index} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label="Plan name"
+                    value={p.name}
+                    onChange={(e) => updatePlan(index, "name", e.target.value)}
+                    className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    aria-label="Days"
+                    value={p.days}
+                    onChange={(e) => updatePlan(index, "days", e.target.value)}
+                    className={`w-20 bg-slate-50 border rounded-xl px-2 py-2 text-xs font-bold focus:outline-none ${p.needsReview ? "border-amber-400 bg-slate-50" : "border-slate-200"}`}
+                  />
+                  <span className="text-xs text-slate-400 font-bold">days</span>
+                  <input
+                    type="number"
+                    min="0"
+                    aria-label="Price"
+                    value={p.price}
+                    onChange={(e) => updatePlan(index, "price", e.target.value)}
+                    className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold focus:outline-none"
+                  />
+                  <span className="text-xs text-slate-400 font-bold">₹</span>
+                  <button
+                    onClick={() => deletePlan(index)}
+                    className="text-slate-400 hover:text-rose-500 font-bold"
+                    title="Remove plan"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {gymConfig.gymPlans.some((p) => p.needsReview) && (
+                <p className="text-xs font-bold text-amber-600 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                   Plans with a highlighted duration were set to 30 days automatically. Check the
+                  days, then save.
+                </p>
+              )}
+            </div>
+            <div className="flex gap-2 pt-1">
+              <input
+                type="text"
+                placeholder="New plan name"
+                value={newPlan.name}
+                onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
+                onKeyDown={(e) => e.key === "Enter" && addPlan()}
+                className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Days"
+                value={newPlan.days}
+                onChange={(e) => setNewPlan({ ...newPlan, days: e.target.value })}
+                className="w-20 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold focus:outline-none"
+              />
+              <input
+                type="number"
+                min="0"
+                placeholder="₹ Price"
+                value={newPlan.price}
+                onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })}
+                className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold focus:outline-none"
+              />
+              <button
+                onClick={addPlan}
+                className="bg-blue-600 text-white text-xs font-bold px-3 py-2 rounded-xl"
+              >
+                Add
+              </button>
+            </div>
+          </div>
+
+          {/* DYNAMIC PERSONAL TRAINING PLANS MANAGER */}
+          <div className="ui-card space-y-3">
+            <h4 className="text-xs font-bold text-slate-600 uppercase tracking-widest flex items-center gap-1">
+              <span><IconDumbbell size={18} className="inline-block shrink-0" /></span> Personal training plans
+            </h4>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="e.g. PT Monthly - ₹5,000"
+                value={newPTPlan}
+                onChange={(e) => setNewPTPlan(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addPTPlan()}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
+              />
+              <button
+                onClick={addPTPlan}
+                className="desk-button whitespace-nowrap"
+              >
+                Add training plan
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {gymConfig.personalPlans.map((pt) => (
+                <span
+                  key={pt}
+                  className="bg-slate-50 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-md border border-slate-200 flex items-center gap-1.5 select-none"
+                >
+                  <span>{pt}</span>
+                  <button
+                    onClick={() => deletePTPlan(pt)}
+                    className="text-slate-600 hover:text-rose-500 font-bold"
+                  >
+                    ✕
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      <div className="workspace-sticky-footer">
+        <button type="button" onClick={handleSave} className="desk-button desk-primary">Save changes</button>
+      </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="workspace-section space-y-6">
+    <div className="workspace-section workspace-section-with-footer space-y-5">
       <header className="workspace-page-title">
         <h2>Settings</h2>
-        <p>Manage gym details, membership plans, privacy and backups.</p>
+        <p>Manage gym details, attendance, privacy and backups.</p>
       </header>
 
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-6">
+      <div className="ui-card space-y-5">
+        <h3>Gym and communication</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="text-xs text-slate-600 font-bold md:col-span-2">
             <span className="flex items-center gap-2">
@@ -378,7 +521,7 @@ const SettingsPage = ({ openPlans = false }) => {
           </label>
           <div>
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-              Gym Master Branding Name
+              Gym name
             </label>
             <input
               type="text"
@@ -399,9 +542,9 @@ const SettingsPage = ({ openPlans = false }) => {
               onChange={(e) =>
                 setGymConfig({ ...gymConfig, gymPhone: e.target.value })
               }
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wide font-mono text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wide text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
             />
-            <p className="text-[10px] text-slate-400 font-medium mt-1.5">
+            <p className="text-xs text-slate-400 font-medium mt-1.5">
               This is just a display label used in outgoing bill/reminder
               text — it does not control which WhatsApp account actually
               sends messages. Use "Reconnect WhatsApp" below to change that.
@@ -431,17 +574,17 @@ const SettingsPage = ({ openPlans = false }) => {
               "Save Configuration" below: it logs out the currently
               connected WhatsApp number and forces a fresh QR scan. Never
               triggered automatically by editing the label field above. */}
-          <div className="md:col-span-2 bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="md:col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <p className="text-xs font-black text-amber-700 uppercase tracking-wide">
+              <p className="text-xs font-bold text-amber-700 uppercase tracking-wide">
                 Currently Linked WhatsApp Account
               </p>
-              <p className="text-sm font-mono font-bold text-slate-800 mt-1">
+              <p className="text-sm font-bold text-slate-800 mt-1">
                 {settings?.whatsappLinkedNumber
                   ? `+${settings.whatsappLinkedNumber}`
                   : "Not linked yet"}
               </p>
-              <p className="text-[10px] text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 Status: <span className="font-bold">{waStatus}</span>
                 {settings?.whatsappLinkedNumber &&
                   gymConfig.gymPhone &&
@@ -458,7 +601,7 @@ const SettingsPage = ({ openPlans = false }) => {
             <button
               onClick={handleRelinkWhatsApp}
               disabled={relinkBusy}
-              className="bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-xs px-4 py-3 rounded-xl transition-all uppercase tracking-wider whitespace-nowrap"
+              className="bg-blue-600 hover:bg-blue-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs px-4 py-3 rounded-xl transition-all uppercase tracking-wider whitespace-nowrap"
             >
               {isRelinking || waStatus === "INITIALIZING" || waStatus === "RETRYING"
                 ? "Reconnecting…"
@@ -479,16 +622,16 @@ const SettingsPage = ({ openPlans = false }) => {
               onChange={(e) =>
                 setGymConfig({ ...gymConfig, whatsappDailyCap: Number(e.target.value) })
               }
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-blue-600 focus:bg-white transition-all"
             />
-            <p className="text-[10px] text-slate-400 font-medium mt-1.5">
+            <p className="text-xs text-slate-400 font-medium mt-1.5">
               Maximum messages sent per day (default 150, max 500). Messages are sent one at a
               time, 20 to 45 seconds apart, to lower the risk of WhatsApp restricting the number.
             </p>
           </div>
           <div className="md:col-span-2">
             <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-              Head Trainer Name
+              Head trainer
             </label>
             <input
               type="text"
@@ -546,145 +689,11 @@ const SettingsPage = ({ openPlans = false }) => {
           </div>}
         </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-slate-100">
-          {/* STANDARD PLAN MANAGER CONTAINER */}
-          <div className="space-y-3">
-            <h4 ref={plansHeading} tabIndex={-1} className="text-xs font-black text-blue-600 uppercase tracking-widest">
-               Membership plans
-            </h4>
-            <p className="text-[10px] text-slate-400 font-medium">
-              Each plan has a duration in days and a price. The price pre-fills the amount at
-              registration and renewal (you can still change it).
-            </p>
-            <div className="space-y-2">
-              {gymConfig.gymPlans.map((p, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    aria-label="Plan name"
-                    value={p.name}
-                    onChange={(e) => updatePlan(index, "name", e.target.value)}
-                    className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    min="1"
-                    aria-label="Days"
-                    value={p.days}
-                    onChange={(e) => updatePlan(index, "days", e.target.value)}
-                    className={`w-20 bg-slate-50 border rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none ${p.needsReview ? "border-amber-400 bg-amber-50" : "border-slate-200"}`}
-                  />
-                  <span className="text-[10px] text-slate-400 font-bold">days</span>
-                  <input
-                    type="number"
-                    min="0"
-                    aria-label="Price"
-                    value={p.price}
-                    onChange={(e) => updatePlan(index, "price", e.target.value)}
-                    className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
-                  />
-                  <span className="text-[10px] text-slate-400 font-bold">₹</span>
-                  <button
-                    onClick={() => deletePlan(index)}
-                    className="text-slate-400 hover:text-rose-500 font-bold"
-                    title="Remove plan"
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
-              {gymConfig.gymPlans.some((p) => p.needsReview) && (
-                <p className="text-[10px] font-bold text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
-                   Plans with a highlighted duration were set to 30 days automatically. Check the
-                  days, then save.
-                </p>
-              )}
-            </div>
-            <div className="flex gap-2 pt-1">
-              <input
-                type="text"
-                placeholder="New plan name"
-                value={newPlan.name}
-                onChange={(e) => setNewPlan({ ...newPlan, name: e.target.value })}
-                onKeyDown={(e) => e.key === "Enter" && addPlan()}
-                className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
-              />
-              <input
-                type="number"
-                min="1"
-                placeholder="Days"
-                value={newPlan.days}
-                onChange={(e) => setNewPlan({ ...newPlan, days: e.target.value })}
-                className="w-20 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
-              />
-              <input
-                type="number"
-                min="0"
-                placeholder="₹ Price"
-                value={newPlan.price}
-                onChange={(e) => setNewPlan({ ...newPlan, price: e.target.value })}
-                className="w-24 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-mono font-bold focus:outline-none"
-              />
-              <button
-                onClick={addPlan}
-                className="bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl"
-              >
-                Add
-              </button>
-            </div>
-          </div>
-
-          {/* DYNAMIC PERSONAL TRAINING PLANS MANAGER */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-black text-purple-600 uppercase tracking-widest flex items-center gap-1">
-              <span><IconDumbbell size={18} className="inline-block shrink-0" /></span> Personal training plans
-            </h4>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="e.g. PT Monthly - ₹5000"
-                value={newPTPlan}
-                onChange={(e) => setNewPTPlan(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addPTPlan()}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none"
-              />
-              <button
-                onClick={addPTPlan}
-                className="bg-purple-600 text-white text-xs font-bold px-3 py-2 rounded-xl whitespace-nowrap"
-              >
-                Add Bracket
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {gymConfig.personalPlans.map((pt) => (
-                <span
-                  key={pt}
-                  className="bg-purple-50 text-purple-600 text-[10px] font-black px-2.5 py-1 rounded-md border border-purple-100 flex items-center gap-1.5 select-none"
-                >
-                  <span>{pt}</span>
-                  <button
-                    onClick={() => deletePTPlan(pt)}
-                    className="text-purple-400 hover:text-rose-500 font-bold"
-                  >
-                    ✕
-                  </button>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <button
-          onClick={handleSave}
-          className="w-full bg-blue-600 text-white font-bold text-sm py-4 rounded-xl shadow-lg shadow-blue-600/10 hover:bg-blue-700 transition-all uppercase tracking-wider"
-        >
-          Save Configuration & Initialize Platform
-        </button>
       </div>
 
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
-        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
-          <span>🙂</span> Face-Scan Attendance Tuning
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl space-y-4">
+        <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-1">
+          Face-scan attendance
         </h4>
         <div>
           <label className="text-xs text-slate-500 block mb-1.5 font-bold">
@@ -701,7 +710,7 @@ const SettingsPage = ({ openPlans = false }) => {
             }
             className="w-full"
           />
-          <p className="text-[11px] text-slate-400 font-semibold mt-1.5">
+          <p className="text-xs text-slate-400 font-semibold mt-1.5">
             Lower = stricter match (fewer false accepts, more false rejects).
             Higher = looser match. Default is 0.50; the new value applies the
             next time Face Scan mode is opened (existing sessions keep using
@@ -709,8 +718,8 @@ const SettingsPage = ({ openPlans = false }) => {
           </p>
         </div>
       </div>
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
-        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl space-y-3">
+        <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-1">
           <span><IconLock size={18} className="inline-block shrink-0" /></span> License
         </h4>
         <p className="text-xs font-bold text-slate-700">
@@ -719,7 +728,7 @@ const SettingsPage = ({ openPlans = false }) => {
             : licenseState.mode === "unactivated" ? `Activate within ${licenseState.daysLeft} day(s).`
             : licenseState.mode === "trial" ? `Free trial: ${licenseState.daysLeft} day(s) left.`
             : licenseState.mode === "offline-grace" ? `Offline grace: ${licenseState.daysLeft} day(s) left.`
-            : `Licensed (${licenseState.plan}). Valid through ${licenseState.expiresAt?.slice(0, 10)}.`}
+            : `Licensed (${licenseState.plan}). Valid through ${formatDate(licenseState.expiresAt?.slice(0, 10))}.`}
         </p>
         {licenseState?.cloudEnabled && (
           <div className="flex flex-wrap items-center gap-2">
@@ -739,33 +748,33 @@ const SettingsPage = ({ openPlans = false }) => {
           onChange={(e) => setLicenseKey(e.target.value)}
           rows={2}
           placeholder="Paste this PC’s offline license key"
-          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-600"
+          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-600"
         />
         <button
           onClick={activateLicenseKey}
           disabled={!licenseKey.trim()}
-          className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+          className="bg-blue-600 hover:bg-blue-600 disabled:opacity-60 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
         >
           Activate License
         </button>
       </div>
 
-      <form onSubmit={saveStaffPin} className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3">
-        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">Staff PIN</h4>
+      <form onSubmit={saveStaffPin} className="bg-white border border-slate-200 p-6 rounded-2xl space-y-3">
+        <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest">Staff PIN</h4>
         <div className="flex flex-wrap items-end gap-3">
           <label className="block text-xs font-bold text-slate-600">
             New Staff PIN (6 to 8 digits)
             <input type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{6,8}" maxLength={8} required value={staffPin} onChange={(event) => setStaffPin(event.target.value)} className="block mt-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           </label>
-          <button type="submit" disabled={staffPinBusy} className="rounded-xl bg-slate-900 disabled:bg-slate-300 text-white px-4 py-2.5 text-xs font-bold">Save Staff PIN</button>
+          <button type="submit" disabled={staffPinBusy} className="rounded-xl bg-blue-600 disabled:opacity-60 text-white px-4 py-2.5 text-xs font-bold">Save Staff PIN</button>
         </div>
       </form>
 
-      <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
-        <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest flex items-center gap-1">
+      <div className="bg-white border border-slate-200 p-6 rounded-2xl space-y-4">
+        <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-1">
           <span><IconDownload size={18} className="inline-block shrink-0" /></span> Backup & Restore
         </h4>
-        <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
+        <p className="text-xs text-slate-500 font-semibold leading-relaxed">
           Protection for the local database depends on your operating system’s credential store.
           The fallback key offers no reliable protection for stored data. A backup uses a passphrase
           you choose and can be restored on another PC. Keep the passphrase safe.
@@ -774,11 +783,11 @@ const SettingsPage = ({ openPlans = false }) => {
           <h5 className="font-bold">Backup health</h5>
           <p className="text-sm">{backupHealth.text}</p>
           {settings?.backupHealth?.verifiedAt && <p className="text-sm">
-            Last verified {new Date(settings.backupHealth.verifiedAt).toLocaleString()}
+            Last verified {formatDateTime(settings.backupHealth.verifiedAt)}
           </p>}
           {cloudHealth && <p className="text-sm">
             {cloudHealth.text}
-            {settings.cloudBackupHealth?.verifiedAt && ` Last verified ${new Date(settings.cloudBackupHealth.verifiedAt).toLocaleString()}.`}
+            {settings.cloudBackupHealth?.verifiedAt && ` Last verified ${formatDateTime(settings.cloudBackupHealth.verifiedAt)}.`}
           </p>}
           <p className="text-xs">Keep a copy on a USB drive each week and test recovery monthly.</p>
           <button type="button" disabled={backupBusy} onClick={() => { setBackupTestResult(null); setPassphraseMode("test"); }}
@@ -786,33 +795,33 @@ const SettingsPage = ({ openPlans = false }) => {
           <RecoverySheetButton disabled={backupBusy} />
           {backupTestResult && <p role="status" className="text-sm">
             {backupTestResult.formatVersion === 1 ? "Legacy backup passed the integrity check." : "Backup integrity and totals verified."}
-            {" "}{backupTestResult.memberCount} members, {backupTestResult.paymentCount} payments, ₹{backupTestResult.paymentSum.toFixed(2)} in the ledger.
+            {" "}{backupTestResult.memberCount} members, {backupTestResult.paymentCount} payments, {formatMoney(backupTestResult.paymentSum)} in the ledger.
           </p>}
         </section>
         <div className="flex flex-wrap gap-3">
           <button
             onClick={() => setPassphraseMode("backup")}
             disabled={backupBusy}
-            className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all"
+            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-xs px-4 py-3 rounded-xl transition-all"
           >
             Create Backup Now
           </button>
           <button
             onClick={() => startRestore()}
             disabled={backupBusy}
-            className="bg-rose-50 hover:bg-rose-100 disabled:bg-slate-100 text-rose-600 border border-rose-200 font-bold text-xs px-4 py-3 rounded-xl transition-all"
+            className="bg-slate-50 hover:bg-slate-50 disabled:opacity-60 text-rose-600 border border-slate-200 font-bold text-xs px-4 py-3 rounded-xl transition-all"
           >
             Restore From Backup
           </button>
         </div>
 
         <div className="border-t border-slate-100 pt-4 space-y-2">
-          <p className="text-xs font-black text-slate-700">Automatic daily backup</p>
+          <p className="text-xs font-bold text-slate-700">Automatic daily backup</p>
           {settings?.autoBackupEnabled ? (
             <>
-              <p className="text-[11px] text-slate-500 font-semibold">
-                On. Folder: <span className="font-mono">{settings.autoBackupFolder}</span>
-                {" • "}Last backup: <span className="font-mono">{settings.autoBackupLast || "not yet"}</span>
+              <p className="text-xs text-slate-500 font-semibold">
+                On. Folder: <span className="">{settings.autoBackupFolder}</span>
+                {" • "}Last backup: <span className="">{settings.autoBackupLast || "not yet"}</span>
                 {" • "}Keeps the newest 7.
               </p>
               <button
@@ -827,18 +836,18 @@ const SettingsPage = ({ openPlans = false }) => {
             <button
               onClick={() => setPassphraseMode("auto")}
               disabled={backupBusy}
-              className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
+              className="bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all"
             >
               Turn On…
             </button>
           )}
           {settings?.autoBackupError && (
-            <p className="text-[11px] font-bold text-rose-600">Last automatic backup failed: {settings.autoBackupError}</p>
+            <p className="text-xs font-bold text-rose-600">Last automatic backup failed: {settings.autoBackupError}</p>
           )}
         </div>
         {licenseState?.cloudEnabled && (
           <section className="border-t border-slate-100 pt-4 space-y-3">
-            <h5 className="text-xs font-black text-slate-700">Encrypted cloud backups</h5>
+            <h5 className="text-xs font-bold text-slate-700">Encrypted cloud backups</h5>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setPassphraseMode("cloud-upload")} disabled={backupBusy || !licenseState.features?.cloudBackup} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">Back up to cloud now</button>
               <button type="button" onClick={loadCloudBackups} disabled={backupBusy || !licenseState.email} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">List cloud backups</button>
@@ -853,7 +862,7 @@ const SettingsPage = ({ openPlans = false }) => {
               <ul className="space-y-2">
                 {cloudBackups.map(({ id, createdAt, sizeBytes }) => (
                   <li key={id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
-                    <span>{new Date(createdAt).toLocaleString()} · {(sizeBytes / 1_000_000).toFixed(2)} MB</span>
+                    <span>{formatDateTime(createdAt)} · {(sizeBytes / 1_000_000).toFixed(2)} MB</span>
                     <button type="button" onClick={() => startRestore(id)} disabled={backupBusy} className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold disabled:opacity-60">Restore</button>
                   </li>
                 ))}
@@ -865,7 +874,7 @@ const SettingsPage = ({ openPlans = false }) => {
 
       {licenseState?.cloudEnabled && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
-          <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">Crash reporting</h4>
+          <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest">Crash reporting</h4>
           <p className="text-sm text-slate-700">Send the app and OS versions, an anonymous installation ID, and sanitized crash locations to SENOVA.</p>
           <button type="button" disabled={crashSettingsBusy} onClick={toggleCrashReporting} aria-pressed={Boolean(settings?.crashTelemetryEnabled)}
             className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">
@@ -876,6 +885,10 @@ const SettingsPage = ({ openPlans = false }) => {
 
       <DraftPolicies />
       <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || crashSettingsBusy || staffPinBusy || isRelinking)} />
+
+      <div className="workspace-sticky-footer">
+        <button type="button" onClick={handleSave} className="desk-button desk-primary">Save changes</button>
+      </div>
 
       {passphraseMode && (
         <PassphraseModal

@@ -1,3 +1,4 @@
+import { formatDate } from "../utils/displayFormat";
 import { useEffect, useRef, useState } from "react";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
@@ -113,7 +114,7 @@ export default function MemberProgress({ memberId, owner }) {
           <thead><tr className="text-xs text-slate-600"><th>Date</th>
             {MEASUREMENT_FIELDS.map(([key, label]) => <th key={key}>{label}</th>)}<th>Notes</th></tr></thead>
           <tbody>{measured.map((row) => <tr key={row.id} className="border-t border-slate-100">
-            <td className="py-2 pr-3">{row.takenOn}</td>
+            <td className="py-2 pr-3">{formatDate(row.takenOn)}</td>
             {MEASUREMENT_FIELDS.map(([key]) => <td key={key}>{row[key] ?? "—"}</td>)}
             <td className="break-words">{row.notes}</td>
           </tr>)}</tbody>

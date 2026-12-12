@@ -22,6 +22,7 @@ function App() {
   const [showSetupRecovery, setShowSetupRecovery] = useState(false);
   const [session, setSession] = useState(null);
   const [profileMemberId, setProfileMemberId] = useState(null);
+  const [memberAction, setMemberAction] = useState(null);
   const [enquiry, setEnquiry] = useState(null);
   const clearEnquiry = useCallback(() => setEnquiry(null), []);
 
@@ -30,6 +31,7 @@ function App() {
   const settingsLoaded = useGymStore((state) => state.settingsLoaded);
   const settingsError = useGymStore((state) => state.settingsError);
   const role = useGymStore((state) => state.role);
+  const accountEmail = useGymStore((state) => state.licenseState?.email);
   const setRole = useGymStore((state) => state.setRole);
   const initializeListeners = useGymStore((state) => state.initializeListeners);
   const refreshAll = useGymStore((state) => state.refreshAll);
@@ -41,6 +43,7 @@ function App() {
     setShowSetupRecovery(false);
     setActiveTab("membersList");
     setProfileMemberId(null);
+    setMemberAction(null);
     setEnquiry(null);
     if (next) refreshAll();
   }, [setRole, refreshAll]);
@@ -116,10 +119,12 @@ function App() {
       <Sidebar
         role={role}
         gymName={settings.gymName}
+        ownerIdentity={role === "owner" ? settings.ownerName || accountEmail : undefined}
         onLock={() => window.electron?.ipcRenderer.invoke("lock-session")}
         activeTab={activeTab}
         setActiveTab={(tab) => {
           setProfileMemberId(null);
+          setMemberAction(null);
           setActiveTab(tab);
           window.scrollTo(0, 0);
         }}
@@ -129,7 +134,7 @@ function App() {
         <LicenseBanner />
         <DataWarningsBanner />
         {role === "owner" && (settings.backupHealth?.result === "failed" || settings.cloudBackupHealth?.result === "failed") && (
-          <div role="alert" className="border-b border-rose-200 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-800">
+          <div role="alert" className="border-b border-slate-200 bg-slate-50 px-5 py-3 text-sm font-semibold text-rose-800">
             The last backup attempt failed. Open Backup health in Settings for the last verified backup.
           </div>
         )}
@@ -145,6 +150,7 @@ function App() {
 
         {activeTab === "membersList" && (
           <MembersList selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
+            requestedAction={memberAction} onActionHandled={() => setMemberAction(null)}
             onCloseProfile={() => setProfileMemberId(null)}
             onRegister={() => { setActiveTab("members"); window.scrollTo(0, 0); }} />
         )}
@@ -160,7 +166,18 @@ function App() {
           </section>
         )}
 
-        {activeTab === "analysis" && <OverviewGrid />}
+        {activeTab === "analysis" && <OverviewGrid
+          onOpenMember={(id) => {
+            setProfileMemberId(id);
+            setActiveTab("membersList");
+            window.scrollTo(0, 0);
+          }}
+          onMemberAction={(id, type) => {
+            setMemberAction({ id, type });
+            setProfileMemberId(id);
+            setActiveTab("membersList");
+            window.scrollTo(0, 0);
+          }} />}
 
         {activeTab === "reports" && <ReportsPage />}
 

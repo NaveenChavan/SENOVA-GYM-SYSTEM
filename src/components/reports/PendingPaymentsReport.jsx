@@ -4,6 +4,7 @@ import ReportExportBar from "./ReportExportBar";
 import { localDateStr } from "../../../shared/dates.js";
 import CollectDuesModal from "../CollectDuesModal";
 import useGymStore from "../../store/gymStore";
+import { formatDate, formatMoney } from "../../utils/displayFormat";
 import { useUI } from "../../context/UIContext";
 const windowElectron = window.electron || null;
 const bands = ["All", "0–7", "8–30", "31+", "Unknown"];
@@ -11,14 +12,12 @@ const amounts = [
   ["Cash", "cash"], ["UPI", "upi"], ["Other payments", "other"],
   ["Collected", "collected"], ["Adjustments", "adjustments"], ["Net ledger total", "net"],
 ];
-const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
 const PendingPaymentsReport = () => {
   const { showToast } = useUI();
   const readOnly = useGymStore((state) => state.licenseState?.readOnly);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [todayCollection, setTodayCollection] = useState(null);
   const [closing, setClosing] = useState(null);
   const [closingDate, setClosingDate] = useState(localDateStr);
   const [band, setBand] = useState("All");
@@ -46,7 +45,6 @@ const PendingPaymentsReport = () => {
         return;
       }
       setData(arg.data || []);
-      setTodayCollection(arg.todayCollection);
       setClosing(arg.closing);
     };
     const handleReminder = (_e, arg) => {
@@ -77,10 +75,10 @@ const PendingPaymentsReport = () => {
   const exportRows = visible.map((m) => [m.name, m.phone, m.plan, m.amountPaid, m.amountPending, m.expiryDate, m.status, m.age?.days ?? ""]);
   const summaryCards = [
     { label: "Members with Dues", value: visible.length },
-    { label: "Total Pending", value: rupees.format(totalPending) },
+    { label: "Total Pending", value: formatMoney(totalPending) },
   ];
 
-  if (loading && !todayCollection) {
+  if (loading && !closing) {
     return (
       <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
         <div className="w-6 h-6 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -91,16 +89,25 @@ const PendingPaymentsReport = () => {
 
   return (
     <div className="space-y-4" aria-busy={loading}>
-      {todayCollection && <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h3 className="font-bold">Today’s collection</h3>
-        <dl className="mt-2 flex flex-wrap gap-x-8 gap-y-2">
-          {amounts.slice(0, 4).map(([label, key]) => <div key={key}>
-            <dt className="text-xs text-slate-600">{label}</dt><dd className="font-mono font-bold">{rupees.format(todayCollection[key])}</dd>
+      {closing && <section className="ui-card space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold">Daily closing</h3>
+          <label className="text-sm">Ledger date
+            <input type="date" value={closingDate} onChange={(e) => { if (e.target.value) setClosingDate(e.target.value); }}
+              className="ml-2 rounded-lg border border-slate-200 p-2" />
+          </label>
+        </div>
+        <dl className="closing-totals">
+          {amounts.map(([label, key]) => <div key={key}>
+            <dt className="text-xs text-slate-600">{label}</dt><dd className="font-bold">{formatMoney(closing[key])}</dd>
           </div>)}
         </dl>
+        <ReportExportBar title="Daily closing" subtitle={formatDate(closing.date)} headers={["Ledger date", "Category", "Amount (INR)"]}
+          rows={amounts.map(([label, key]) => [closing.date, label, closing[key].toFixed(2)])}
+          csvFilename={`daily-closing-${closing.date}.csv`} pdfFilename={`daily-closing-${closing.date}.pdf`} disabled={loading} />
       </section>}
       {/* Filters & Export Bar */}
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="payment-filters">
         <ReportFilters
           showPlan
           showTrainer
@@ -108,9 +115,9 @@ const PendingPaymentsReport = () => {
           filters={filters}
           onFilterChange={setFilters}
         />
-        <label className="text-sm">Days since membership expiry
+        <label className="text-sm"><span className="sr-only">Days since membership expiry</span>
           <select value={band} onChange={(e) => setBand(e.target.value)} className="ml-2 rounded-lg border border-slate-200 p-2">
-            {bands.map((option) => <option key={option}>{option}</option>)}
+            {bands.map((option) => <option value={option} key={option}>{option === "All" ? "All overdue ages" : option}</option>)}
           </select>
         </label>
         <ReportExportBar
@@ -124,26 +131,19 @@ const PendingPaymentsReport = () => {
         />
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Members with Dues</p>
-          <h3 className="text-xl font-black text-slate-900 mt-1 font-mono">{visible.length}</h3>
-        </div>
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Pending</p>
-          <h3 className="text-xl font-black text-rose-500 mt-1 font-mono">{rupees.format(totalPending)}</h3>
-        </div>
+      <div className="quiet-stats" aria-label="Filtered dues summary">
+        <div><span>Members with dues</span><strong>{visible.length}</strong></div>
+        <div><span>Dues pending</span><strong className="status-danger">{formatMoney(totalPending)}</strong></div>
       </div>
 
       {/* Data Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
         {visible.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-8 font-bold">No pending payments found.</p>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-400 bg-[#F8FAFC]/60">
+              <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-widest text-slate-400 bg-slate-50">
                 <th className="py-3 px-5">Name</th>
                 <th className="py-3 px-5">Phone</th>
                 <th className="py-3 px-5">Plan</th>
@@ -158,18 +158,18 @@ const PendingPaymentsReport = () => {
               {visible.map((m) => (
                 <tr key={m.id} className="hover:bg-slate-50/50">
                   <td className="py-3 px-5 font-bold text-slate-800">{m.name}</td>
-                  <td className="py-3 px-5 font-mono text-slate-500">{m.phone}</td>
+                  <td className="py-3 px-5 text-slate-500">{m.phone}</td>
                   <td className="py-3 px-5 text-slate-600">{m.plan}</td>
-                  <td className="py-3 px-5 font-mono text-emerald-600">₹{m.amountPaid || 0}</td>
-                  <td className="py-3 px-5 font-mono text-rose-500 font-black">₹{m.amountPending}</td>
-                  <td className="py-3 px-5 font-mono text-slate-500">{m.expiryDate || "—"}</td>
-                  <td className="py-3 px-5 font-mono text-slate-500">{m.age?.days ?? "—"}</td>
+                  <td className="py-3 px-5">{formatMoney(m.amountPaid || 0)}</td>
+                  <td className="py-3 px-5 status-danger font-semibold">{formatMoney(m.amountPending)}</td>
+                  <td className="py-3 px-5 text-slate-500">{formatDate(m.expiryDate)}</td>
+                  <td className="py-3 px-5 text-slate-500">{m.age?.days ?? "—"}</td>
                   <td className="py-3 px-5">
                     <div className="flex gap-3">
                       <button type="button" disabled={loading || readOnly} onClick={() => setCollecting(m)}
-                        className="text-blue-700 disabled:opacity-50">Collect</button>
+                        className="ui-link disabled:opacity-50">Collect</button>
                       <button type="button" disabled={loading || readOnly || reminding || m.remindersEnabled !== 1}
-                        onClick={() => remind(m.id)} className="text-blue-700 disabled:opacity-50">Remind</button>
+                        onClick={() => remind(m.id)} className="ui-link disabled:opacity-50">Remind</button>
                     </div>
                   </td>
                 </tr>
@@ -179,23 +179,6 @@ const PendingPaymentsReport = () => {
         )}
       </div>
 
-      {closing && <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold">Daily closing</h3>
-          <label className="text-sm">Ledger date
-            <input type="date" value={closingDate} onChange={(e) => { if (e.target.value) setClosingDate(e.target.value); }}
-              className="ml-2 rounded-lg border border-slate-200 p-2" />
-          </label>
-        </div>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {amounts.map(([label, key]) => <div key={key}>
-            <dt className="text-xs text-slate-600">{label}</dt><dd className="font-mono font-bold">{rupees.format(closing[key])}</dd>
-          </div>)}
-        </dl>
-        <ReportExportBar title="Daily closing" subtitle={closing.date} headers={["Ledger date", "Category", "Amount (INR)"]}
-          rows={amounts.map(([label, key]) => [closing.date, label, closing[key].toFixed(2)])}
-          csvFilename={`daily-closing-${closing.date}.csv`} pdfFilename={`daily-closing-${closing.date}.pdf`} disabled={loading} />
-      </section>}
       {collecting && <CollectDuesModal member={collecting} onClose={() => setCollecting(null)}
         onDone={() => { setCollecting(null); fetchReport(filters, closingDate); }} />}
     </div>

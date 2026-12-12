@@ -31,12 +31,12 @@ const ConfirmDialog = ({ message, onConfirm, onCancel }) => {
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/30 backdrop-blur-[1px]"
+        className="absolute inset-0 ui-scrim"
         onClick={handleCancelClick}
       ></div>
 
       {/* Dialog */}
-      <div className="relative bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+      <div className="relative bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-6 space-y-4">
         <div className="flex items-start gap-3">
           <span className="text-xl flex-shrink-0"><IconWarning size={18} className="inline-block shrink-0" /></span>
           <p className="text-sm font-semibold text-slate-700 leading-relaxed">
@@ -55,7 +55,7 @@ const ConfirmDialog = ({ message, onConfirm, onCancel }) => {
           <button
             onClick={handleConfirmClick}
             disabled={isResolved}
-            className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-xl transition-all shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-600 text-white text-xs font-bold rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50"
           >
             Confirm
           </button>

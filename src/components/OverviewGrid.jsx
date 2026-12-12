@@ -1,217 +1,84 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useGymStore from "../store/gymStore";
-import { localDateStr, daysRemaining } from "../../shared/dates.js";
-const windowElectron = window.electron || null;
+import { localDateStr, memberStatus } from "../../shared/dates.js";
+import { pageRange } from "../../shared/pagination.js";
+import { formatMoney, formatMonth } from "../utils/displayFormat";
+import { membersNeedingAttention } from "../utils/memberDisplay";
+import MemberAttention from "./MemberAttention";
+import PageControls from "./ui/PageControls";
 
-const OverviewGrid = () => {
-  // Consume from centralized store
-  const membersList = useGymStore((state) => state.members);
+export default function OverviewGrid({ onOpenMember, onMemberAction }) {
+  const members = useGymStore((state) => state.members);
+  const loading = useGymStore((state) => state.membersLoading);
+  const readOnly = useGymStore((state) => state.licenseState?.readOnly);
+  const [summary, setSummary] = useState(null);
+  const [monthTotal, setMonthTotal] = useState(null);
+  const [page, setPage] = useState(1);
+  const today = localDateStr();
 
-  // Revenue comes from the payment ledger (main process), not from summing
-  // members.amountPaid, which renewals overwrite.
-  const [ledgerTotals, setLedgerTotals] = useState({ totalRevenue: 0, totalPending: 0 });
   useEffect(() => {
-    if (!windowElectron) return;
-    const handleSummary = (_e, arg) => {
-      if (arg.success) setLedgerTotals(arg.data);
+    const ipc = window.electron?.ipcRenderer;
+    if (!ipc) return;
+    const [year, month] = today.split("-");
+    const stopSummary = ipc.on("get-report-summary-response", (_event, result) => {
+      if (result.success) setSummary(result.data);
+    });
+    const stopRevenue = ipc.on("get-report-revenue-summary-response", (_event, result) => {
+      if (result.success) setMonthTotal(result.data.reduce((total, row) => total + Number(row.totalPaid || 0), 0));
+    });
+    ipc.send("get-report-summary");
+    ipc.send("get-report-revenue-summary", { year, month });
+    return () => {
+      stopSummary();
+      stopRevenue();
     };
-    windowElectron.ipcRenderer.on("get-report-summary-response", handleSummary);
-    windowElectron.ipcRenderer.send("get-report-summary");
-    return () => windowElectron.ipcRenderer.removeListener("get-report-summary-response", handleSummary);
-  }, [membersList]);
+  }, [members, today]);
 
-  const activeMembers = membersList.filter((m) => m.status === "Active").length;
-  const frozenMembers = membersList.filter((m) => m.status === "Frozen").length;
-  const totalRevenue = ledgerTotals.totalRevenue;
-  const totalPendingDues = ledgerTotals.totalPending;
-  const totalExpected = totalRevenue + totalPendingDues;
-  const collectionPercentage =
-    totalExpected > 0 ? Math.round((totalRevenue / totalExpected) * 100) : 0;
-
-  const planDistribution = membersList.reduce((acc, m) => {
-    if (m.plan) acc[m.plan] = (acc[m.plan] || 0) + 1;
-    return acc;
-  }, {});
-
-  const plansKeys = Object.keys(planDistribution);
-  const maxPlanCount = Math.max(...Object.values(planDistribution), 1);
-
-  const upcomingExpiries = membersList.filter((m) => {
-    if (m.status !== "Active") return false;
-    const diffDays = daysRemaining(m.expiryDate, localDateStr());
-    return diffDays !== null && diffDays >= 0 && diffDays <= 7;
-  });
+  const attention = useMemo(() => membersNeedingAttention(members, today), [members, today]);
+  const pagination = pageRange(attention.length, page);
+  const plans = new Map();
+  let active = 0;
+  for (const member of members) {
+    if (memberStatus(member, today) === "Active") active += 1;
+    if (member.plan) plans.set(member.plan, (plans.get(member.plan) || 0) + 1);
+  }
 
   return (
-    <div className="workspace-section space-y-6">
+    <div className="workspace-section space-y-5">
       <header className="workspace-page-title">
-        <h2>Overview</h2>
-        <p>Membership, attendance and payment totals.</p>
+        <h2>Home</h2>
+        <p>Memberships, payments and what needs your attention.</p>
       </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 h-1 bg-blue-500 w-full"></div>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Active Rosters
-          </p>
-          <h3 className="text-2xl font-black text-slate-900 mt-1.5 font-mono">
-            {activeMembers}
-          </h3>
-        </div>
-        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 h-1 bg-amber-500 w-full"></div>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Frozen Accounts
-          </p>
-          <h3 className="text-2xl font-black text-amber-500 mt-1.5 font-mono">
-            {frozenMembers}
-          </h3>
-        </div>
-        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 h-1 bg-emerald-500 w-full"></div>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Gross Revenue
-          </p>
-          <h3 className="text-2xl font-black text-emerald-600 mt-1.5 font-mono">
-            ₹{totalRevenue}
-          </h3>
-        </div>
-        <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 h-1 bg-rose-500 w-full"></div>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            Outstanding Dues
-          </p>
-          <h3 className="text-2xl font-black text-rose-500 mt-1.5 font-mono">
-            ₹{totalPendingDues}
-          </h3>
-        </div>
-      </div>
+      <section className="ui-card" aria-labelledby="attention-heading" aria-busy={loading}>
+        <h3 id="attention-heading">Needs attention</h3>
+        {loading && members.length === 0 ? <p className="ui-empty" role="status">Loading members…</p> : (
+          <>
+            <MemberAttention items={attention.slice(pagination.start, pagination.end)} onOpen={onOpenMember} onAction={onMemberAction} readOnly={readOnly} />
+            <PageControls pagination={pagination} onPage={setPage} label="Members who need attention" />
+          </>
+        )}
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-4">
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-widest">
-            Subscription Plan Distribution
-          </h4>
-          <div className="space-y-4">
-            {plansKeys.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-6">
-                No plan allocation detected.
-              </p>
-            ) : (
-              plansKeys.map((plan) => {
-                const count = planDistribution[plan];
-                return (
-                  <div key={plan} className="space-y-1">
-                    <div className="flex justify-between text-xs font-bold">
-                      <span className="text-slate-500">{plan}</span>
-                      <span className="text-slate-800 font-mono">
-                        {count} Profiles
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full rounded-full"
-                        style={{ width: `${(count / maxPlanCount) * 100}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+      <dl className="quiet-stats" aria-label="Gym totals">
+        <div><dt>Active members</dt><dd>{loading && members.length === 0 ? "—" : active}</dd><small>As of today</small></div>
+        <div><dt>Collected this month</dt><dd>{formatMoney(monthTotal)}</dd><small>{formatMonth(today.slice(0, 7))}</small></div>
+        <div><dt>Dues pending</dt><dd>{formatMoney(summary?.totalPending)}</dd><small>Current balance, rounded</small></div>
+      </dl>
 
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm flex flex-col justify-between">
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-widest mb-3">
-            Financial Liquidity Matrix
-          </h4>
-          <div className="flex items-center justify-around gap-4">
-            <div className="space-y-2 w-1/2">
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-500">Paid</span>
-                <span className="text-xs font-bold font-mono text-emerald-600">
-                  ₹{totalRevenue}
-                </span>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-500">
-                  Pending
-                </span>
-                <span className="text-xs font-bold font-mono text-rose-500">
-                  ₹{totalPendingDues}
-                </span>
-              </div>
-            </div>
-            <div className="relative w-24 h-24 flex items-center justify-center">
-              <svg
-                className="w-full h-full transform -rotate-90"
-                viewBox="0 0 36 36"
-              >
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  fill="none"
-                  stroke="#F1F5F9"
-                  strokeWidth="3"
-                ></circle>
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  fill="none"
-                  stroke="#10B981"
-                  strokeWidth="3"
-                  strokeDasharray={`${collectionPercentage} ${100 - collectionPercentage}`}
-                ></circle>
-              </svg>
-              <div className="absolute text-center">
-                <p className="text-sm font-black text-slate-900 font-mono">
-                  {collectionPercentage}%
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm space-y-3 lg:col-span-2">
-          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-widest border-b border-slate-100 pb-2">
-             Critical Expiry Desk
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-40 overflow-y-auto">
-            {upcomingExpiries.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4 col-span-2 text-center">
-                No rosters critical for renewal this week.
-              </p>
-            ) : (
-              upcomingExpiries.map((m) => (
-                <div
-                  key={m.id}
-                  className="bg-slate-50 border border-slate-100 rounded-xl p-3 flex justify-between items-center"
-                >
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">{m.name}</p>
-                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-                      {m.phone} • {m.plan}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-rose-500 font-bold font-mono block">
-                      Expires Soon
-                    </span>
-                    <span className="text-[9px] text-slate-400 font-mono">
-                      {m.expiryDate}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
+      <section className="ui-card" aria-labelledby="plans-overview-heading">
+        <h3 id="plans-overview-heading">Plan distribution</h3>
+        {plans.size === 0 ? <p className="ui-empty">Plans with enrolled members appear here.</p> : (
+          <ul className="plan-distribution">
+            {[...plans].map(([plan, count]) => (
+              <li key={plan}>
+                <div><span>{plan}</span><span>{count} {count === 1 ? "member" : "members"}</span></div>
+                <progress aria-label={plan} value={count} max={members.length} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
-};
-
-export default OverviewGrid;
+}

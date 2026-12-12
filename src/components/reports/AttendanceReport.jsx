@@ -1,8 +1,8 @@
+import { formatDate, formatTime } from "../../utils/displayFormat";
 import React, { useState, useEffect, useCallback } from "react";
 import ReportFilters from "./ReportFilters";
 import ReportExportBar from "./ReportExportBar";
 import PageControls from "../ui/PageControls";
-import { localAttendanceTime } from "../../../shared/attendanceHours.js";
 const windowElectron = window.electron || null;
 
 import { localDateStr, addDays } from "../../../shared/dates.js";
@@ -91,7 +91,7 @@ const AttendanceReport = () => {
         />
         <ReportExportBar
           title="Attendance Report"
-          subtitle={`${range.startDate} to ${range.endDate}`}
+          subtitle={`${formatDate(range.startDate)} to ${formatDate(range.endDate)}`}
           headers={exportHeaders}
           loadExport={loadExport}
           csvFilename={`attendance-${rangeSlug}.csv`}
@@ -102,17 +102,17 @@ const AttendanceReport = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Check-ins</p>
-          <h3 className="text-xl font-black text-slate-900 mt-1 font-mono">{total}</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Check-ins</p>
+          <h3 className="text-xl font-bold text-slate-900 mt-1 ">{total}</h3>
         </div>
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Days Covered</p>
-          <h3 className="text-xl font-black text-blue-600 mt-1 font-mono">{days.length}</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Days Covered</p>
+          <h3 className="text-xl font-bold text-blue-600 mt-1 ">{days.length}</h3>
         </div>
-        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avg per Day</p>
-          <h3 className="text-xl font-black text-emerald-600 mt-1 font-mono">{avgPerDay}</h3>
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl ">
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Avg per Day</p>
+          <h3 className="text-xl font-bold text-emerald-600 mt-1 ">{avgPerDay}</h3>
         </div>
       </div>
 
@@ -138,23 +138,23 @@ const AttendanceReport = () => {
               </figure>
             </> : <p className="text-sm text-slate-600">No recorded times for this date range.</p>}
             {hours.unknown > 0 && <p className="text-sm text-slate-600">Check-ins with an unreadable time: {hours.unknown}</p>}
-            <ReportExportBar title="Peak check-in hours" subtitle={`${range.startDate} to ${range.endDate}`}
+            <ReportExportBar title="Peak check-in hours" subtitle={`${formatDate(range.startDate)} to ${formatDate(range.endDate)}`}
               headers={["Local hour", "Check-ins"]}
               rows={[...hours.counts.map((count, hour) => [hourLabel(hour), count]), ["Unknown", hours.unknown]]}
               csvFilename={`attendance-hours-${rangeSlug}.csv`} pdfFilename={`attendance-hours-${rangeSlug}.pdf`}
               disabled={Boolean(error) || total === 0} />
           </section>}
           {/* Daily Breakdown */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
-            <h4 className="text-xs font-black text-slate-700 uppercase tracking-widest">Daily Breakdown</h4>
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <h4 className="text-xs font-bold text-slate-700 uppercase tracking-widest">Daily Breakdown</h4>
             {days.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-4">No attendance data for this range.</p>
             ) : (
               <div className="space-y-2 max-h-[200px] overflow-y-auto">
                 {days.map(({ date, count }) => (
                   <div key={date} className="flex justify-between items-center bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5">
-                    <span className="text-xs font-bold text-slate-700 font-mono">{date}</span>
-                    <span className="text-xs font-black text-blue-600 font-mono">{count} check-ins</span>
+                    <span className="text-xs font-bold text-slate-700 ">{date}</span>
+                    <span className="text-xs font-bold text-blue-600 ">{count} check-ins</span>
                   </div>
                 ))}
               </div>
@@ -162,14 +162,14 @@ const AttendanceReport = () => {
           </div>
 
           {/* Full Records Table */}
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
             {data.length === 0 ? (
               <p className="text-xs text-slate-400 text-center py-8 font-bold">No attendance records found.</p>
             ) : (
               <div className="max-h-[400px] overflow-y-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-[#F8FAFC]">
-                    <tr className="border-b border-slate-200 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  <thead className="sticky top-0 bg-slate-50">
+                    <tr className="border-b border-slate-200 text-xs font-bold uppercase tracking-widest text-slate-400">
                       <th className="py-3 px-5">Date</th>
                       <th className="py-3 px-5">Member</th>
                       <th className="py-3 px-5">Phone</th>
@@ -179,10 +179,10 @@ const AttendanceReport = () => {
                   <tbody className="text-xs font-semibold divide-y divide-slate-100">
                     {data.map((a) => (
                       <tr key={a.id} className="hover:bg-slate-50/50">
-                        <td className="py-2.5 px-5 font-mono text-slate-500">{a.date}</td>
+                        <td className="py-2.5 px-5 text-slate-500">{formatDate(a.date)}</td>
                         <td className="py-2.5 px-5 font-bold text-slate-800">{a.memberName}</td>
-                        <td className="py-2.5 px-5 font-mono text-slate-500">{a.phone}</td>
-                        <td className="py-2.5 px-5 font-mono text-slate-500">{localAttendanceTime(a.checkInTime) || "Unknown"}</td>
+                        <td className="py-2.5 px-5 text-slate-500">{a.phone}</td>
+                        <td className="py-2.5 px-5 text-slate-500">{formatTime(a.checkInTime)}</td>
                       </tr>
                     ))}
                   </tbody>

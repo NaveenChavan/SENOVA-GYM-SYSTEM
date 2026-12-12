@@ -7,10 +7,10 @@ import { icons } from '../../design/icons';
  */
 
 const variantStyles = {
-  success: 'bg-[var(--color-success-50)] border-[var(--color-success-200)] text-[var(--color-success-800)]',
-  error: 'bg-[var(--color-error-50)] border-[var(--color-error-200)] text-[var(--color-error-800)]',
-  warning: 'bg-[var(--color-warning-50)] border-[var(--color-warning-200)] text-[var(--color-warning-800)]',
-  info: 'bg-[var(--color-info-50)] border-[var(--color-info-200)] text-[var(--color-info-800)]',
+  success: 'status-ok',
+  error: 'status-danger',
+  warning: 'status-warn',
+  info: 'text-slate-700',
 };
 
 const variantIcons = {
@@ -62,7 +62,7 @@ const Toast = ({
       aria-live="polite"
       aria-atomic="true"
       className={`
-        flex items-start gap-3 px-4 py-3.5 rounded-xl border shadow-[var(--shadow-4)]
+        relative flex items-start gap-3 px-4 py-3.5 rounded-xl border border-slate-200 bg-white
         animate-slide-in-right
         ${variantStyles[type]}
         ${className}
@@ -79,7 +79,7 @@ const Toast = ({
           <button
             type="button"
             onClick={action.onClick}
-            className="mt-2 text-sm font-semibold underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] rounded"
+            className="mt-2 text-sm font-semibold underline hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-accent)] rounded"
           >
             {action.label}
           </button>
@@ -89,7 +89,7 @@ const Toast = ({
       <button
         type="button"
         onClick={() => onDismiss(id)}
-        className="flex-shrink-0 p-1 rounded-lg text-current opacity-50 hover:opacity-100 hover:bg-[var(--color-interactive-hover)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]"
+        className="flex-shrink-0 p-1 rounded-lg text-current hover:bg-[var(--ui-selected)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-accent)]"
         aria-label="Dismiss notification"
       >
         <icons.x size={16} aria-hidden="true" />
@@ -102,7 +102,7 @@ const Toast = ({
           className="absolute bottom-0 left-0 h-1 rounded-b-xl transition-all duration-50 ease-linear"
           style={{
             width: `${progress}%`,
-            backgroundColor: `var(--color-${type === 'success' ? 'success' : type === 'error' ? 'error' : type === 'warning' ? 'warning' : 'info'}-500)`,
+            backgroundColor: "var(--ui-border)",
           }}
           role="progressbar"
           aria-valuenow={Math.round(progress)}

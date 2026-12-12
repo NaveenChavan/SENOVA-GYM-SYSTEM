@@ -1,14 +1,21 @@
+import { useId, useRef } from "react";
 import { PHOTO_CONSENT_NOTICE } from "../../shared/photoConsent.js";
 
 export default function PhotoConsent({ checked, onChange }) {
+  const notice = useRef(null);
+  const titleId = useId();
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-xs text-slate-700">
-      <p className="font-bold">DRAFT — owner/lawyer review</p>
-      <p>{PHOTO_CONSENT_NOTICE}</p>
-      <label className="flex items-start gap-2 font-semibold">
-        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-0.5" />
-        The member has read the notice and agrees to photo and face matching.
+    <div className="photo-consent">
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+        Member agrees to photo and face matching.
       </label>
+      <button type="button" className="ui-link" onClick={() => notice.current.showModal()}>Learn more</button>
+      <dialog ref={notice} className="ui-dialog" aria-labelledby={titleId}>
+        <h3 id={titleId}>Photo and face matching notice</h3>
+        <p>{PHOTO_CONSENT_NOTICE}</p>
+        <button type="button" className="desk-button" onClick={() => notice.current.close()}>Close</button>
+      </dialog>
     </div>
   );
 }

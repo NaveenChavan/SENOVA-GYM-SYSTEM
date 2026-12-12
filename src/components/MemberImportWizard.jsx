@@ -62,16 +62,16 @@ export default function MemberImportWizard({ onClose, onImported }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center ui-scrim p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="import-members-title"
-        className="w-full max-w-2xl max-h-[90vh] overflow-auto rounded-2xl bg-white p-6 shadow-xl space-y-4">
+        className="w-full max-w-2xl max-h-[90vh] overflow-auto rounded-2xl bg-white p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h3 id="import-members-title" className="text-lg font-black text-slate-900">Import members</h3>
+          <h3 id="import-members-title" className="text-lg font-bold text-slate-900">Import members</h3>
           <button type="button" className={buttonClass} onClick={onClose} disabled={busy}>Close</button>
         </div>
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         {result?.undone ? <p role="status">Import undone. SENOVA is restarting.</p> : result ? (
-          <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+          <div className="rounded-xl bg-slate-50 p-3 text-sm text-emerald-900">
             <p>{result.imported} members imported. Automatic reminders are off for these members.</p>
             <p className="mt-1 text-xs">Pre-import safety copy {result.snapshotName}</p>
             <button type="button" className={`${buttonClass} mt-3`} onClick={undoImport} disabled={busy}>Undo last import</button>

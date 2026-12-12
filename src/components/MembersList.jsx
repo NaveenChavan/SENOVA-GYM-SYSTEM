@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CollectDuesModal from "./CollectDuesModal";
 import MemberProfilePage from "./MemberProfilePage";
+import MemberAttention from "./MemberAttention";
+import { formatDate, formatMoney, formatTime } from "../utils/displayFormat";
+import { membersNeedingAttention } from "../utils/memberDisplay";
 import { IconPlus, IconSearch, IconUsers } from "../design/icons";
 import PageControls from "./ui/PageControls";
 import { pageRange } from "../../shared/pagination.js";
@@ -15,7 +18,7 @@ import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
-const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegister }) => {
+const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegister, requestedAction, onActionHandled }) => {
   // Consume from centralized store
   const members = useGymStore((state) => state.members);
   const membersError = useGymStore((state) => state.membersError);
@@ -91,7 +94,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
     amountPending: "0",
   });
 
-  const gymPlans = normalizePlans(settings.gymPlans);
+  const gymPlans = useMemo(() => normalizePlans(settings.gymPlans), [settings.gymPlans]);
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
 
   // Refresh store data whenever MembersList mounts
@@ -223,7 +226,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
   // Still valid today: renew from the current expiry. Lapsed: renew from the chosen start date.
   const isStillValid = (member) => !!member.expiryDate && !isExpired(member.expiryDate, localDateStr());
 
-  const openRenewModal = (member) => {
+  const openRenewModal = useCallback((member) => {
     const today = localDateStr();
     setRenewMember(member);
     setRenewForm({
@@ -234,7 +237,15 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
       startDate: today,
       notes: "",
     });
-  };
+  }, [gymPlans]);
+
+  useEffect(() => {
+    if (!requestedAction) return;
+    const member = members.find((item) => item.id === requestedAction.id);
+    if (member && requestedAction.type === "renew") openRenewModal(member);
+    if (member && requestedAction.type === "collect") setDuesMember(member);
+    onActionHandled();
+  }, [members, onActionHandled, openRenewModal, requestedAction]);
 
   const handleRenew = () => {
     // BUG FIX: block a second submit while this renewal is already in flight.
@@ -280,7 +291,10 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
         <div className="member-directory-tools">
           <header>
             <h1 id="member-directory-title">Members</h1>
-            <button type="button" className="desk-button desk-primary" onClick={onRegister}><IconPlus size={16} /> Register member</button>
+            <div className="member-actions">
+              {owner && <button type="button" className="desk-button" onClick={() => setShowImport(true)}>Import members</button>}
+              <button type="button" className="desk-button desk-primary" onClick={onRegister}><IconPlus size={16} /> Register member</button>
+            </div>
           </header>
           <label className="member-search">
             <IconSearch size={18} />
@@ -292,11 +306,10 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
               <button type="button" key={id} className="desk-button" aria-pressed={filter === id}
                 onClick={() => { setFilter(id); setPage(1); }}>{label} <span>{rows.length}</span></button>
             ))}
-            {owner && <button type="button" className="desk-button desk-quiet" onClick={() => setShowImport(true)}>Import members</button>}
           </div>
         </div>
 
-        {membersError && <div role="alert" className="m-4 rounded-lg bg-rose-50 p-4 text-sm text-rose-800">
+        {membersError && <div role="alert" className="m-4 rounded-lg bg-slate-50 p-4 text-sm text-rose-800">
           {membersError} <button type="button" className="font-semibold underline" onClick={refreshMembers}>Refresh members</button>
         </div>}
         {membersLoading && !members.length && <p role="status" className="p-4 text-sm text-slate-600">Loading members…</p>}
@@ -306,7 +319,8 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
             const status = memberStatus(member, today);
             const displayStatus = status === "Active" && days !== null && days <= 7 ? "Expiring" : status;
             const selected = String(selectedMemberId) === String(member.id);
-            const detail = Number(member.amountPending) > 0 ? `₹${Number(member.amountPending).toLocaleString("en-IN")} due`
+            const hasDues = Number(member.amountPending) > 0;
+            const detail = hasDues ? `${formatMoney(member.amountPending)} due`
               : status === "Frozen" || days === null ? null
               : days < 0 ? `Ended ${Math.abs(days)} ${days === -1 ? "day" : "days"} ago`
               : days === 0 ? "Last valid day" : `${days} ${days === 1 ? "day" : "days"} left`;
@@ -316,7 +330,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                   id={`member-row-${member.id}`}
                   onClick={() => onViewProfile(member.id)}>
                   <span className="member-row-identity"><strong>{member.name}</strong><small>{member.plan || "No plan"}</small></span>
-                  <span className="member-row-status"><strong data-status={displayStatus}>{displayStatus}</strong>{detail && <small>{detail}</small>}</span>
+                  <span className="member-row-status"><strong data-status={displayStatus}>{displayStatus}</strong>{detail && <small className={hasDues ? "status-danger" : undefined}>{detail}</small>}</span>
                 </button>
                 <button type="button" className="member-row-menu" aria-label={`Actions for ${member.name}`}
                   aria-expanded={menuOpenId === member.id}
@@ -325,7 +339,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                   <>
                   <div className="fixed inset-0 z-[9998]" onClick={() => setMenuOpenId(null)}></div>
                   <div
-                    className="fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 w-40"
+                    className="fixed z-[9999] bg-white border border-slate-200 rounded-xl py-1.5 w-40"
                     style={{
                       top: menuPos.openUp ? undefined : `${menuPos.top}px`,
                       bottom: menuPos.openUp ? `${window.innerHeight - menuPos.top + 4}px` : undefined,
@@ -335,7 +349,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                     {Number(member.amountPending) > 0 && (
                       <button
                         onClick={() => { setDuesMember(member); setMenuOpenId(null); }}
-                        className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 transition-all flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-emerald-600 transition-all flex items-center gap-2"
                       >
                          Collect Dues
                       </button>
@@ -343,7 +357,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                     {Number(member.amountPending) > 0 && (
                       <button
                         onClick={() => { sendDuesReminder(member); setMenuOpenId(null); }}
-                        className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
+                        className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2"
                       >
                          Send Reminder
                       </button>
@@ -354,13 +368,13 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                     </button>
                     <button
                       onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
-                      className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-all flex items-center gap-2"
+                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-600 transition-all flex items-center gap-2"
                     >
                        {status === "Frozen" ? "Unfreeze" : "Freeze"}
                     </button>
                     {owner && <button
                       onClick={() => { triggerDelete(member.id); setMenuOpenId(null); }}
-                      className="w-full text-left px-3.5 py-2 text-[11px] font-bold text-rose-500 hover:bg-rose-50 transition-all flex items-center gap-2"
+                      className="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-500 hover:bg-slate-50 transition-all flex items-center gap-2"
                     >
                        Delete
                     </button>}
@@ -390,7 +404,11 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
           }}
             onRenew={openRenewModal} onSendReminder={sendDuesReminder} />
         ) : (
-          <div className="member-empty"><IconUsers size={28} /><strong>Select a member</strong><p>See their membership, payments and visits here.</p></div>
+          <section className="member-attention-summary">
+            <h2>Needs attention today</h2>
+            <MemberAttention items={membersNeedingAttention(members, today).slice(0, 4)} onOpen={onViewProfile} />
+            <p className="text-xs text-slate-500">Select a member to see their membership, payments and visits.</p>
+          </section>
         )}
       </section>
 
@@ -407,11 +425,11 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
 
       {/* ─── RENEWAL MODAL ──────────────────────────────────── */}
       {renewMember && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg mx-4 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 ui-scrim flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-lg mx-4 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <div>
-                <h3 className="text-lg font-black text-slate-900">Renew membership</h3>
+                <h3 className="text-lg font-bold text-slate-900">Renew membership</h3>
                 <p className="text-xs text-slate-400 font-semibold mt-0.5">
                   {renewMember.name} • {renewMember.phone}
                 </p>
@@ -426,7 +444,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
 
             {/* Current Membership Info */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-              <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Current Membership</h4>
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Current Membership</h4>
               <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Plan:</span>
@@ -434,32 +452,32 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Status:</span>
-                  <span className={`font-black ${memberStatus(renewMember) === "Active" ? "text-emerald-600" : memberStatus(renewMember) === "Expired" ? "text-rose-500" : "text-slate-500"}`}>
+                  <span className={`font-bold ${memberStatus(renewMember) === "Active" ? "text-emerald-600" : memberStatus(renewMember) === "Expired" ? "text-rose-500" : "text-slate-500"}`}>
                     {memberStatus(renewMember)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Joined:</span>
-                  <span className="font-bold text-slate-700 font-mono">{renewMember.joinDate || "—"}</span>
+                  <span className="font-bold text-slate-700 ">{formatDate(renewMember.joinDate)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Expiry:</span>
-                  <span className="font-bold text-slate-700 font-mono">{renewMember.expiryDate || "—"}</span>
+                  <span className="font-bold text-slate-700 ">{formatDate(renewMember.expiryDate)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400 font-bold">Days Left:</span>
-                  <span className={`font-black font-mono ${(getDaysRemaining(renewMember.expiryDate) || 0) <= 0 ? "text-rose-500" : (getDaysRemaining(renewMember.expiryDate) || 0) <= 7 ? "text-amber-500" : "text-emerald-600"}`}>
+                  <span className={`font-bold ${(getDaysRemaining(renewMember.expiryDate) || 0) <= 0 ? "text-rose-500" : (getDaysRemaining(renewMember.expiryDate) || 0) <= 7 ? "text-amber-500" : "text-emerald-600"}`}>
                     {getDaysRemaining(renewMember.expiryDate) !== null ? getDaysRemaining(renewMember.expiryDate) : "—"}
                   </span>
                 </div>
                 {renewMember.joinTime && (
                   <div className="flex justify-between">
                     <span className="text-slate-400 font-bold">Join Time:</span>
-                    <span className="font-bold text-slate-700 font-mono">{renewMember.joinTime}</span>
+                    <span className="font-bold text-slate-700 ">{formatTime(renewMember.joinTime)}</span>
                   </div>
                 )}
               </div>
-              <p className="text-xs font-bold text-slate-700">Existing pending dues of ₹{renewMember.amountPending ?? 0} will carry forward.</p>
+              <p className="text-xs font-bold text-slate-700">Existing pending dues of {formatMoney(renewMember.amountPending ?? 0)} will carry forward.</p>
             </div>
 
             {/* Renewal Form */}
@@ -487,15 +505,15 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                   type="date"
                   value={renewForm.startDate}
                   onChange={(e) => setRenewForm({ ...renewForm, startDate: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                 />
               </div>
 
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-3">
-                <p className="text-[11px] font-bold text-blue-600">
-                   New Expiry: <span className="font-mono font-black">{(() => {
+              <div className="bg-blue-50 border border-slate-200 rounded-xl p-3">
+                <p className="text-xs font-bold text-blue-600">
+                   New Expiry: <span className="font-bold">{(() => {
                     const baseDate = isStillValid(renewMember) ? renewMember.expiryDate : renewForm.startDate;
-                    return calculateExpiry(renewForm.plan, baseDate) || "—";
+                    return formatDate(calculateExpiry(renewForm.plan, baseDate));
                   })()}</span>
                   <span className="text-blue-400 ml-2">
                     ({getPlanDays(renewForm.plan)} days from {isStillValid(renewMember) ? "current expiry" : "start date"})
@@ -523,7 +541,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                     type="number"
                     value={renewForm.amountPaid}
                     onChange={(e) => setRenewForm({ ...renewForm, amountPaid: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                     placeholder="0"
                   />
                 </div>
@@ -533,7 +551,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                     type="number"
                     value={renewForm.amountPending}
                     onChange={(e) => setRenewForm({ ...renewForm, amountPending: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                     placeholder="0"
                   />
                 </div>
@@ -541,7 +559,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
 
               <PaymentUpiQr mode={renewForm.paymentMode} amount={renewForm.amountPaid} note="Membership renewal" />
               <div>
-                <label className="text-xs text-slate-500 block mb-1.5 font-bold">Notes <span className="text-slate-300">(optional)</span></label>
+                <label className="text-xs text-slate-500 block mb-1.5 font-bold">Notes <span className="text-slate-600">(optional)</span></label>
                 <input
                   type="text"
                   value={renewForm.notes}
@@ -561,7 +579,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
               </button>
               <button
                 onClick={handleRenew}
-                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-bold text-sm hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20"
+                className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-600 transition-all "
               >
                 Confirm renewal
               </button>

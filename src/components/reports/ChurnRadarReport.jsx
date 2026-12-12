@@ -1,3 +1,4 @@
+import { formatDate } from "../../utils/displayFormat";
 import { useEffect, useRef, useState } from "react";
 import useGymStore from "../../store/gymStore";
 import { useUI } from "../../context/UIContext";
@@ -57,8 +58,8 @@ export default function ChurnRadarReport() {
             {rows.map((row) => (
               <tr key={row.id} className="border-t border-slate-100">
                 <td className="py-2 pr-3 font-semibold">{row.name}</td>
-                <td className="whitespace-nowrap pr-3">{row.lastVisit || "—"}</td>
-                <td className="whitespace-nowrap pr-3">{row.expiryDate}</td>
+                <td className="whitespace-nowrap pr-3">{formatDate(row.lastVisit)}</td>
+                <td className="whitespace-nowrap pr-3">{formatDate(row.expiryDate)}</td>
                 <td className="py-2 pr-3">{row.reasons.map((reason) => <p key={reason}>{reasons[reason]}</p>)}</td>
                 <td>
                   <button type="button" onClick={() => send(row.id)} disabled={sending || readOnly || row.remindersEnabled !== 1}

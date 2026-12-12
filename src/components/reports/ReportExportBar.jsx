@@ -1,5 +1,5 @@
-import { IconFileCsv, IconFilePdf, IconPrint } from "../../design/icons";
-import React, { useState } from "react";
+import { IconChevronDown } from "../../design/icons";
+import React, { useRef, useState } from "react";
 import { printReport } from "../../utils/printReport";
 import { exportPdf } from "../../utils/exportPdf";
 import { localDateStr } from "../../../shared/dates.js";
@@ -33,6 +33,7 @@ const ReportExportBar = ({
   disabled = false,
 }) => {
   const [exporting, setExporting] = useState(null); // 'csv' | 'pdf' | null
+  const disclosure = useRef(null);
   const { showToast } = useUI();
   const owner = useGymStore((state) => state.role === "owner");
   if (!owner) return null;
@@ -65,51 +66,31 @@ const ReportExportBar = ({
     }
   }
 
+  const formats = [["csv", "CSV"], ["pdf", "PDF"], ["print", "Print"]];
+  const unavailable = disabled || Boolean(exporting) || (!loadExport && rows.length === 0);
+  const close = () => {
+    disclosure.current.open = false;
+    disclosure.current.querySelector("summary").focus();
+  };
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Export</span>
-
-      {/* CSV Button */}
-      <button
-        onClick={() => exportReport("csv")}
-        disabled={disabled || Boolean(exporting)}
-        className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
-        title="Export as CSV"
-      >
-        {exporting === "csv" ? (
-          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-        ) : (
-          <span><IconFileCsv size={18} className="inline-block shrink-0" /></span>
-        )}
-        CSV
-      </button>
-
-      {/* PDF Button */}
-      <button
-        onClick={() => exportReport("pdf")}
-        disabled={disabled || Boolean(exporting)}
-        className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
-        title="Export as PDF"
-      >
-        {exporting === "pdf" ? (
-          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-        ) : (
-          <span><IconFilePdf size={18} className="inline-block shrink-0" /></span>
-        )}
-        PDF
-      </button>
-
-      {/* Print Button */}
-      <button
-        onClick={() => exportReport("print")}
-        disabled={disabled || Boolean(exporting)}
-        className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all"
-        title="Print Report"
-      >
-        <span><IconPrint size={18} className="inline-block shrink-0" /></span>
-        Print
-      </button>
-    </div>
+    <details ref={disclosure} className="report-export" onKeyDown={(event) => {
+      if (event.key === "Escape" && disclosure.current.open) {
+        event.stopPropagation();
+        close();
+      }
+    }}>
+      <summary aria-disabled={unavailable} className="desk-button" onClick={(event) => {
+        if (unavailable) event.preventDefault();
+      }}>{exporting ? "Exporting…" : "Export"} <IconChevronDown size={15} /></summary>
+      <div className="report-export-options" aria-label="Export options">
+        {formats.map(([format, label]) => (
+          <button key={format} type="button" disabled={unavailable} onClick={() => {
+            close();
+            void exportReport(format);
+          }}>{label}</button>
+        ))}
+      </div>
+    </details>
   );
 };
 

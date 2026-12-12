@@ -49,23 +49,23 @@ export default class ErrorBoundary extends Component {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-100">
-        <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-8 shadow-xl">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-600">
+        <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-8 ">
           <h1 className="text-xl font-semibold">Something went wrong — your data is safe</h1>
-          <p className="mt-3 text-sm text-slate-300">
+          <p className="mt-3 text-sm text-slate-600">
             The screen hit an unexpected error. Your members, payments and attendance are stored
             locally and were not changed.
           </p>
           <p className="mt-4 text-sm text-slate-400">
             Log file folder:{" "}
-            <span className="break-all font-mono text-slate-200">
+            <span className="break-all text-slate-600">
               {this.state.logDir || "userData/logs"}
             </span>
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+            className="mt-6 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600"
           >
             Reload
           </button>

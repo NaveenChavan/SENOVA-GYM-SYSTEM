@@ -53,7 +53,7 @@ export default function UpdateSettings({ blocked }) {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
-      <h4 className="text-xs font-black text-blue-600 uppercase tracking-widest">Software updates</h4>
+      <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest">Software updates</h4>
       <p className="text-sm text-slate-700" role="status">{details[update.status]}</p>
       <button type="button" onClick={() => run(ready)} disabled={blocked || busy}
         className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold disabled:opacity-60">

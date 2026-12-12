@@ -109,7 +109,7 @@ const TrainerDashboard = () => {
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm space-y-4 h-fit">
+        <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-4 h-fit">
           <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
             {editingId !== null ? " Edit Trainer" : " Register New Trainer"}
           </h3>
@@ -125,7 +125,7 @@ const TrainerDashboard = () => {
             placeholder="Mobile Number"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-mono font-bold"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition-all font-bold"
           />
           <select
             value={form.specialization}
@@ -163,25 +163,25 @@ const TrainerDashboard = () => {
             {trainers.map((t) => (
               <div
                 key={t.id}
-                className="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-sm space-y-4 flex flex-col justify-between"
+                className="bg-white border border-slate-200/80 p-5 rounded-2xl space-y-4 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex justify-between items-start">
                     <div>
-                      <h4 className="font-black text-slate-900 text-base">
+                      <h4 className="font-bold text-slate-900 text-base">
                         {t.name}
                       </h4>
-                      <p className="text-[11px] text-slate-400 font-bold font-mono tracking-wide">
+                      <p className="text-xs text-slate-400 font-bold tracking-wide">
                         {t.phone}
                       </p>
                     </div>
-                    <span className="bg-blue-50 text-blue-600 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-blue-100 uppercase">
+                    <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2.5 py-0.5 rounded-full border border-slate-200 uppercase">
                       {t.specialization}
                     </span>
                   </div>
 
                   <div className="border-t border-slate-100 mt-3 pt-3">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
                       Mapped Clients ({t.clients?.length || 0}):
                     </p>
                     {!t.clients || t.clients.length === 0 ? (
@@ -198,7 +198,7 @@ const TrainerDashboard = () => {
                             <span className="font-bold text-slate-800">
                                {c.name}
                             </span>
-                            <span className="font-mono text-[10px] text-slate-400 font-bold">
+                            <span className="text-xs text-slate-400 font-bold">
                               {c.phone}
                             </span>
                           </div>
@@ -209,7 +209,7 @@ const TrainerDashboard = () => {
                 </div>
 
                 <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                  <span className="bg-slate-100 text-slate-700 font-mono px-2 py-0.5 rounded-md text-[10px] font-bold">
+                  <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-xs font-bold">
                     {t.assignedClients || 0} Active Counter
                   </span>
                   <button

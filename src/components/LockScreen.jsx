@@ -52,8 +52,8 @@ function PinRecoveryForm({ onCancel, reloadStatus }) {
 
   const available = method === "google" ? info?.googleAvailable : Boolean(info?.machineHash);
   return (
-    <form onSubmit={resetPin} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 shadow-sm space-y-5">
-      <h1 className="text-2xl font-black text-slate-900">Reset the Owner PIN</h1>
+    <form onSubmit={resetPin} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 space-y-5">
+      <h1 className="text-2xl font-bold text-slate-900">Reset the Owner PIN</h1>
       {info?.machineHash && info?.googleAvailable && (
         <label className="block text-sm font-semibold text-slate-700">
           Recovery method
@@ -146,7 +146,7 @@ export default function LockScreen({ status, reloadStatus }) {
   }
   return (
     <main className="min-h-screen grid place-items-center bg-slate-100 p-6">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 shadow-sm space-y-5">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 space-y-5">
         <div className="workspace-brand !p-0"><span className="workspace-mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
         <h1 className="text-2xl font-bold text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock SENOVA Gym"}</h1>
         {needsSetup && <p className="text-sm text-slate-600">Choose a PIN with 6 to 8 digits. You can set a separate Staff PIN in Settings.</p>}

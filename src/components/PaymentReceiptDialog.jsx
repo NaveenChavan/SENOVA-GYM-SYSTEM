@@ -23,8 +23,8 @@ export default function PaymentReceiptDialog({ no, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
-      <section role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title" className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 grid place-items-center ui-scrim p-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title" className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-6 ">
         <div>
           <h3 id="payment-receipt-title" className="text-lg font-bold text-slate-900">Receipt #{no}</h3>
           <p className="text-sm text-slate-600">Payment recorded.</p>

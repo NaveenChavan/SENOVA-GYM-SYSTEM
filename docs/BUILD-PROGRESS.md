@@ -107,4 +107,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T7, Ubuntu Electron sandbox diagnosis | Added an actionable diagnostic to the dev launcher and documented an executable-specific AppArmor profile. | AppArmor parsed the example without loading it. A simulated sandbox abort printed the guidance and released Vite's port. Lint exited 0 with existing warnings, 352 tests passed, the build completed and 85 IPC handlers checked. | Loading the profile needs local administrator access. Confirm startup from a regular Ubuntu terminal after it is loaded. |
 
+| UI | T8, production desktop polish | Branch `ui-polish`. Shared Inter theme and display formats, compact registration, daily closing, Home attention, member validity and coordinated navigation. | Linux Electron captured 42 screenshots at 1280×800 and 1024×768 using 224 synthetic members. All 486 measured text pairs reached 5.17:1 or better. 357 tests passed, lint exited 0 with existing warnings, the build completed and 85 IPC handlers checked. | Android or phone browser capture, physical-camera behavior, Windows rendering and real WhatsApp delivery were outside the visual test. D-31 phone-photo transport remains unencrypted HTTP. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

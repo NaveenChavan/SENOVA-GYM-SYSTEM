@@ -354,7 +354,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[9999] flex items-center justify-center ui-scrim p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="camera-capture-title"
@@ -362,10 +362,10 @@ const CameraCapture = ({ onCapture, onClose }) => {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl camera-sheet">
+      <div className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white camera-sheet">
         <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
-            <h2 id="camera-capture-title" className="text-lg font-black text-slate-900">Capture Member Photo</h2>
+            <h2 id="camera-capture-title" className="text-lg font-bold text-slate-900">Capture Member Photo</h2>
             <p className="mt-0.5 text-xs text-slate-500">Photos are saved as 480 × 480 JPEG images.</p>
           </div>
           <button type="button" onClick={close} className="rounded-lg px-3 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100" aria-label="Close camera capture">✕</button>
@@ -373,12 +373,12 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
         <div className="p-5">
           <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={() => switchTab("mobile")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "mobile" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}> Mobile Camera</button>
-            <button type="button" onClick={() => switchTab("usb")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "usb" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}> USB Camera</button>
+            <button type="button" onClick={() => switchTab("mobile")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "mobile" ? "bg-white text-blue-700 " : "text-slate-500"}`}> Mobile Camera</button>
+            <button type="button" onClick={() => switchTab("usb")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "usb" ? "bg-white text-blue-700 " : "text-slate-500"}`}> USB Camera</button>
           </div>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700" role="alert">{error}</div>
+            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-rose-700" role="alert">{error}</div>
           )}
 
           {activeTab === "mobile" ? (
@@ -402,13 +402,13 @@ const CameraCapture = ({ onCapture, onClose }) => {
                       </select>
                     </label>
                   )}
-                  <div className="mx-auto w-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="mx-auto w-fit rounded-2xl border border-slate-200 bg-white p-4 ">
                     <QRCodeSVG value={session.url} size={230} level="M" includeMargin title="SENOVA phone capture QR code" />
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-800">Scan this QR code with the phone camera.</p>
-                  <p className="mt-2 text-sm text-slate-700">Enter pairing code <strong className="font-mono text-lg">{session.pairingCode}</strong> on the phone.</p>
+                  <p className="mt-2 text-sm text-slate-700">Enter pairing code <strong className="text-lg">{session.pairingCode}</strong> on the phone.</p>
                   <p className="mt-1 text-xs text-slate-500">The phone and this computer must be on the same network. The code expires in 3 minutes.</p>
-                  <p className="mx-auto mt-3 max-w-md break-all text-[10px] text-slate-400">Fallback URL: {session.url}</p>
+                  <p className="mx-auto mt-3 max-w-md break-all text-xs text-slate-400">Fallback URL: {session.url}</p>
                 </>
               )}
 
@@ -439,7 +439,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 </label>
               )}
               {!photo && (
-                <div className="camera-preview overflow-hidden rounded-2xl bg-slate-950">
+                <div className="camera-preview overflow-hidden rounded-2xl bg-slate-50">
                   <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover -scale-x-100" />
                 </div>
               )}
@@ -448,11 +448,11 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
           {photo && (
             <div className="mx-auto max-w-md">
-              <img src={photo} alt="Member photo preview" className="camera-preview w-full rounded-2xl border border-slate-200 object-contain shadow-sm" />
+              <img src={photo} alt="Member photo preview" className="camera-preview w-full rounded-2xl border border-slate-200 object-contain " />
             </div>
           )}
 
-          <div className={`mt-4 rounded-xl px-4 py-3 text-center text-sm font-bold ${status === "expired" || status === "error" ? "bg-rose-50 text-rose-700" : status === "received" || status === "saved" ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`} aria-live="polite">
+          <div className={`mt-4 rounded-xl px-4 py-3 text-center text-sm font-bold ${status === "expired" || status === "error" ? "bg-slate-50 text-rose-700" : status === "received" || status === "saved" ? "bg-slate-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`} aria-live="polite">
             {currentStatusText}
           </div>
 
@@ -462,12 +462,12 @@ const CameraCapture = ({ onCapture, onClose }) => {
               <button type="button" onClick={() => startUsbCamera(selectedDeviceId)} className="rounded-xl border border-blue-300 px-5 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50">Retry Camera</button>
             )}
             {!photo && activeTab === "usb" && (
-              <button type="button" onClick={captureUsbPhoto} disabled={!streamRef.current} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300">Capture</button>
+              <button type="button" onClick={captureUsbPhoto} disabled={!streamRef.current} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">Capture</button>
             )}
             {photo && (
               <>
                 <button type="button" onClick={retake} className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">Retake</button>
-                <button type="button" onClick={save} className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">Save Photo</button>
+                <button type="button" onClick={save} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-600">Save Photo</button>
               </>
             )}
           </footer>

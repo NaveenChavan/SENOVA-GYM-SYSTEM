@@ -1,3 +1,4 @@
+import { formatMoney } from "../utils/displayFormat";
 import React, { useState, useEffect, useRef } from "react";
 import { useUI } from "../context/UIContext";
 import PaymentUpiQr from "./PaymentUpiQr";
@@ -27,7 +28,7 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
       setBusy(false);
       if (arg.success) {
         showToast(
-          arg.remaining > 0 ? `Payment recorded. ₹${arg.remaining} still pending.` : "Payment recorded. Dues cleared.",
+          arg.remaining > 0 ? `Payment recorded. ${formatMoney(arg.remaining)} still pending.` : "Payment recorded. Dues cleared.",
           "success",
         );
         if (arg.receipt) setReceipt(arg.receipt);
@@ -52,11 +53,11 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
 
   if (receipt) return <PaymentReceiptDialog no={receipt} onClose={onDone} />;
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-auto mx-4 p-6 space-y-5">
+    <div className="fixed inset-0 ui-scrim flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-auto mx-4 p-6 space-y-5">
         <div className="flex justify-between items-center">
           <div>
-            <h3 className="text-lg font-black text-slate-900">Collect dues</h3>
+            <h3 className="text-lg font-bold text-slate-900">Collect dues</h3>
             <p className="text-xs text-slate-400 font-semibold mt-0.5">
               {member.name} • {member.phone}
             </p>
@@ -66,8 +67,8 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
           </button>
         </div>
 
-        <div className="bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs font-bold text-rose-600">
-          Pending balance: <span className="font-mono font-black">₹{member.amountPending || 0}</span>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-rose-600">
+          Pending balance: <span className="font-bold">{formatMoney(member.amountPending || 0)}</span>
         </div>
 
         <div className="space-y-4">
@@ -79,7 +80,7 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
               min="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold font-mono focus:outline-none focus:border-blue-600"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
             />
           </div>
           <div>
