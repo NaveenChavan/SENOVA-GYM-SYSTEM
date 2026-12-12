@@ -129,3 +129,8 @@ Working branch `integration/full-build`. All work is local.
 | UI | T12, Owner dashboard backup health | Home shows local verification and cloud availability, with a shortcut to Backup & Restore. Staff settings exclude backup metadata. Successful restore waits for restart. | Linux Electron with synthetic data verified a local backup and restore of one member and ₹1,200, Owner and Staff views, keyboard focus, and no closed-database refresh errors. Home section gaps measured 12 px at 1024 px wide and 15 px at 1280 px wide with no horizontal overflow. All 366 tests passed. | Firebase providers and R2 privacy settings inspected in the consoles. Desktop Firebase sign-in, live R2 transfer and Windows layout remain unverified. D-01 and D-18 keep member records on the desktop. |
 
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.
+
+### Stage D provisioning
+
+- D-T1. The owner approved live deployment. Cloudflare D1 database `senova-gym-prod-db` was created with automatic placement and confirmed to have zero tables. D1 ID is `f74885a3-a59f-497d-9b97-ec3f71fffc3e`. The existing `senova-gym-backups` R2 bucket has its public development URL disabled and has no custom domain.
+- The Worker bundle was checked with Wrangler dry-run. Production backup routes still return HTTP 503, the Worker has no license activation endpoint, and expired reservations still consume quota. Complete and test those paths before applying production migrations, binding resources and publishing the backup service. Verify live recovery with a synthetic archive before using customer data.
