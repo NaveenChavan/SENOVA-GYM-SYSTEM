@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { paths } from "./contract";
 import type { AppEnv } from "./env";
+import { attachBackups } from "./backups";
 import { attachAuth } from "./auth";
 import { GoogleTokenError } from "./google";
 import { ApiError } from "./http";
@@ -15,6 +16,7 @@ export function createApp({ now = Date.now, fetchImpl }: { now?: () => number; f
     context.header("Cache-Control", "no-store");
   });
   attachAuth(app, { now, fetchImpl });
+  attachBackups(app, now);
   app.get("/v1/health", (context) => context.json({ status: "ok" } satisfies Health));
   app.notFound((context) => context.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404));
   app.onError((error, context) => {

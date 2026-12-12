@@ -1,0 +1,163 @@
+import { createHash } from "node:crypto";
+import { bodyLimit } from "hono/body-limit";
+import type { Context, Hono } from "hono";
+import type { components } from "./contract";
+import type { AppEnv } from "./env";
+import { ApiError, jsonObject } from "./http";
+
+const MAX_SIZE = 500_000_000;
+const QUOTA = 2_000_000_000;
+const TICKET_MS = 15 * 60_000;
+const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const HASH = /^[a-f0-9]{64}$/;
+type Backup = components["schemas"]["Backup"];
+type BackupRow = Backup & { objectKey: string; sha256: string; appVersion: string; schemaVersion: number; tier: string | null; deletedAt: string | null };
+
+function missing(): never {
+  throw new ApiError(404, "BACKUP_NOT_FOUND", "Backup not found.");
+}
+
+function publicBackup({ id, sizeBytes, createdAt }: BackupRow): Backup {
+  return { id, sizeBytes, createdAt };
+}
+
+async function findBackup(context: Context<AppEnv>, value: string, byKey = false) {
+  const accountId = context.get("session").accountId;
+  return context.env.DB.prepare(
+    byKey ? "SELECT * FROM backups WHERE accountId = ? AND objectKey = ?" : "SELECT * FROM backups WHERE accountId = ? AND id = ?",
+  ).bind(accountId, value).first<BackupRow>();
+}
+
+function objectMatches(backup: BackupRow, object: R2Object | null) {
+  const hash = object?.checksums.sha256;
+  return object?.size === backup.sizeBytes && hash && Buffer.from(hash).toString("hex") === backup.sha256;
+}
+
+export function attachBackups(app: Hono<AppEnv>, now: () => number) {
+  app.use("/v1/backups/*", async (context, next) => {
+    if (context.env.APP_ENVIRONMENT !== "local" || context.env.UPLOAD_MODE !== "proxy") {
+      throw new ApiError(503, "BACKUP_UNAVAILABLE", "Cloud backup transfers are unavailable.");
+    }
+    await next();
+  });
+  const limitJson = bodyLimit({ maxSize: 4096, onError: (context) =>
+    context.json({ error: { code: "BODY_TOO_LARGE", message: "The backup request is too large." } }, 413) });
+
+  app.post("/v1/backups/upload-url", limitJson, async (context) => {
+    const { DB } = context.env;
+    const { accountId } = context.get("session");
+    const { size, sha256, appVersion, schemaVersion } = await jsonObject(context.req.raw);
+    const key = context.req.header("Idempotency-Key");
+    if (!key || !UUID.test(key) || typeof size !== "number" || !Number.isSafeInteger(size) || size < 1 || size > MAX_SIZE ||
+        typeof sha256 !== "string" || !HASH.test(sha256) || typeof appVersion !== "string" || appVersion.length > 64 || !appVersion ||
+        typeof schemaVersion !== "number" || !Number.isSafeInteger(schemaVersion) || schemaVersion < 1) {
+      throw new ApiError(400, "INVALID_INPUT", "Send valid backup details and an idempotency key.");
+    }
+
+    const timestamp = now();
+    const createdAt = new Date(timestamp).toISOString();
+    const allowed = await DB.prepare(`SELECT 1 FROM licenses WHERE accountId = ? AND status IN ('active', 'trial')
+      AND startsAt <= ? AND expiresAt > ? AND json_extract(features, '$.cloudBackup') = 1 LIMIT 1`)
+      .bind(accountId, createdAt, createdAt).first();
+    if (!allowed) throw new ApiError(403, "BACKUP_LICENSE_REQUIRED", "An active cloud backup plan is required.");
+
+    const hash = createHash("sha256").update(accountId + "\0" + key).digest("hex");
+    const id = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20, 32)].join("-");
+    const stamp = createdAt.slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+    const objectKey = `backups/${accountId}/${createdAt.slice(0, 4)}/${createdAt.slice(5, 7)}/${stamp}-${sha256.slice(0, 12)}-${id}.senovabackup`;
+
+    // One D1 statement reserves space, including concurrent pending uploads.
+    await DB.prepare(`INSERT INTO backups (id, accountId, objectKey, sizeBytes, sha256, appVersion, schemaVersion, createdAt)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COALESCE(SUM(sizeBytes), 0) FROM backups WHERE accountId = ? AND deletedAt IS NULL) + ? <= ?
+      ON CONFLICT(id) DO NOTHING`).bind(id, accountId, objectKey, size, sha256, appVersion, schemaVersion, createdAt, accountId, size, QUOTA).run();
+    const row = await findBackup(context, id);
+    if (!row) throw new ApiError(409, "BACKUP_QUOTA", "This account has reached the backup storage limit.");
+    if (row.sizeBytes !== size || row.sha256 !== sha256 || row.appVersion !== appVersion || row.schemaVersion !== schemaVersion) {
+      throw new ApiError(409, "BACKUP_REQUEST_CONFLICT", "This request key was already used with different backup details.");
+    }
+    const expiry = Date.parse(row.createdAt) + TICKET_MS;
+    if (row.deletedAt || timestamp >= expiry) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
+    return context.json({
+      objectKey: row.objectKey, url: "/v1/backups/dev-upload/" + encodeURIComponent(row.objectKey), method: "PUT",
+      headers: { "content-type": "application/octet-stream" }, expiresAt: new Date(expiry).toISOString(),
+    } satisfies components["schemas"]["UploadTicket"]);
+  });
+
+  app.put("/v1/backups/dev-upload/:key", async (context) => {
+    const row = await findBackup(context, context.req.param("key"), true);
+    if (!row || row.deletedAt) return missing();
+    if (row.tier) throw new ApiError(409, "BACKUP_COMPLETE", "This backup is already complete.");
+    if (now() >= Date.parse(row.createdAt) + TICKET_MS) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
+
+    const body = context.req.raw.body;
+    if (!body || context.req.header("Content-Type") !== "application/octet-stream" ||
+        context.req.header("Content-Length") !== String(row.sizeBytes)) {
+      throw new ApiError(422, "BACKUP_MISMATCH", "The upload must match its reserved size and checksum.");
+    }
+    const stream = new FixedLengthStream(row.sizeBytes);
+    const pipe = body.pipeTo(stream.writable);
+    try {
+      await Promise.all([
+        pipe,
+        context.env.BACKUPS.put(row.objectKey, stream.readable, {
+          sha256: row.sha256, onlyIf: new Headers({ "If-None-Match": "*" }),
+        }),
+      ]);
+    } catch (error) {
+      if (objectMatches(row, await context.env.BACKUPS.head(row.objectKey))) return context.body(null, 204);
+      if (error instanceof TypeError || (error instanceof Error && /checksum|sha.?256|length/i.test(error.message))) {
+        throw new ApiError(422, "BACKUP_MISMATCH", "The upload did not match the reserved size and checksum.");
+      }
+      throw error;
+    }
+    return context.body(null, 204);
+  });
+
+  app.post("/v1/backups/complete", limitJson, async (context) => {
+    const { objectKey } = await jsonObject(context.req.raw);
+    const row = typeof objectKey === "string" && objectKey.length <= 512 ? await findBackup(context, objectKey, true) : null;
+    if (!row || row.deletedAt) return missing();
+    if (row.tier) return context.json(publicBackup(row));
+    if (now() >= Date.parse(row.createdAt) + TICKET_MS) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
+    if (!objectMatches(row, await context.env.BACKUPS.head(row.objectKey))) {
+      throw new ApiError(422, "BACKUP_MISMATCH", "The uploaded backup failed verification.");
+    }
+    await context.env.DB.prepare("UPDATE backups SET tier = 'daily' WHERE id = ? AND tier IS NULL AND deletedAt IS NULL").bind(row.id).run();
+    return context.json(publicBackup(row));
+  });
+
+  app.get("/v1/backups", async (context) => {
+    const { results } = await context.env.DB.prepare(`SELECT id, sizeBytes, createdAt FROM backups
+      WHERE accountId = ? AND tier IS NOT NULL AND deletedAt IS NULL ORDER BY createdAt DESC, id DESC`)
+      .bind(context.get("session").accountId).all<Backup>();
+    return context.json({ backups: results });
+  });
+
+  app.post("/v1/backups/download-url", limitJson, async (context) => {
+    const { id } = await jsonObject(context.req.raw);
+    const row = typeof id === "string" && UUID.test(id) ? await findBackup(context, id) : null;
+    if (!row?.tier || row.deletedAt) return missing();
+    return context.json({
+      url: "/v1/backups/dev-download/" + row.id, method: "GET", headers: {}, size: row.sizeBytes, sha256: row.sha256,
+    } satisfies components["schemas"]["DownloadTicket"]);
+  });
+
+  app.get("/v1/backups/dev-download/:id", async (context) => {
+    const row = await findBackup(context, context.req.param("id"));
+    if (!row?.tier || row.deletedAt) return missing();
+    const file = await context.env.BACKUPS.get(row.objectKey);
+    if (!file) return missing();
+    return context.body(file.body, 200, { "Content-Type": "application/octet-stream", "Content-Length": String(file.size) });
+  });
+
+  app.delete("/v1/backups/:id", async (context) => {
+    const row = await findBackup(context, context.req.param("id"));
+    if (row?.tier) {
+      await context.env.BACKUPS.delete(row.objectKey);
+      await context.env.DB.prepare("UPDATE backups SET deletedAt = ? WHERE id = ? AND deletedAt IS NULL")
+        .bind(new Date(now()).toISOString(), row.id).run();
+    }
+    return context.body(null, 204);
+  });
+}
