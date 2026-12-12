@@ -1,0 +1,7 @@
+CREATE TABLE audit (
+  id TEXT PRIMARY KEY NOT NULL,
+  at TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  detail TEXT NOT NULL
+);

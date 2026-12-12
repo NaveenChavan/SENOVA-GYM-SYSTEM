@@ -238,8 +238,12 @@ paths:
       operationId: issueLicense
       security:
         - adminAuth: []
+        - accessAuth: []
       parameters:
-        - $ref: '#/components/parameters/idempotencyKey'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
@@ -255,6 +259,7 @@ paths:
       operationId: changeLicense
       security:
         - adminAuth: []
+        - accessAuth: []
       requestBody:
         required: true
         content:
@@ -268,6 +273,12 @@ paths:
       operationId: listAccounts
       security:
         - adminAuth: []
+        - accessAuth: []
+      parameters:
+        - name: email
+          in: query
+          schema: { type: string, format: email, maxLength: 320 }
+          description: Exact case-insensitive account lookup. Returns up to 50 accounts.
       responses:
         '200':
           description: Accounts available to support
@@ -297,7 +308,12 @@ components:
       type: apiKey
       in: header
       name: X-Admin-Token
-      description: Local development credential. A future hosted environment requires Cloudflare Access.
+      description: Local development credential.
+    accessAuth:
+      type: apiKey
+      in: header
+      name: Cf-Access-Jwt-Assertion
+      description: Cloudflare Access application token for the hosted admin API.
     razorpaySignature:
       type: apiKey
       in: header
@@ -402,13 +418,16 @@ components:
         maxMachines: { type: integer, minimum: 1, maximum: 2 }
     LicenseIssue:
       type: object
+      additionalProperties: false
       required: [accountId, plan, expiresAt]
       properties:
-        accountId: { type: string }
-        plan: { type: string, maxLength: 64 }
+        accountId: { type: string, format: uuid }
+        plan: { type: string, maxLength: 64, pattern: "^[a-z][a-z0-9-]{0,63}$" }
+        cloudBackup: { type: boolean, default: false }
         expiresAt: { type: string, format: date-time }
     LicenseUpdate:
       type: object
+      additionalProperties: false
       minProperties: 1
       properties:
         expiresAt: { type: string, format: date-time }

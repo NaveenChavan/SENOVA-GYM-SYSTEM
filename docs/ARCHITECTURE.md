@@ -319,7 +319,7 @@ audit(id TEXT PK, at TEXT, actor TEXT, action TEXT, detail TEXT)
 - Retention (Cron Worker, daily): keep one verified backup per UTC day for the last seven days, one per seven-day interval for the next four weeks, and one per UTC calendar month for six months beyond those windows. Keep the latest backup for each gym even if it is older. If its object is missing, skip pruning that gym. Delete obsolete objects before marking their rows as deleted so a failed storage operation can retry.
 
 ### 8.5 Security checklist for the Worker
-Auth middleware on every `/v1` route except `/auth/google` and `/telemetry/crash`; rate limit by IP + account (Workers rate limiting binding or D1 counters); input validation on every body (schema-based); constant-time compare for HMAC/webhook; CORS closed (the app is not a browser); no stack traces in responses; every admin action → `audit`.
+Auth middleware on every `/v1` route except `/auth/google` and `/telemetry/crash`; rate limit by IP + account (Workers rate limiting binding or D1 counters); input validation on every body (schema-based); constant-time compare for HMAC/webhook; CORS closed (the app is not a browser); no stack traces in responses; every admin license mutation → `audit` in the same D1 batch. The hosted admin routes require an Access application JWT with the configured team issuer and application audience, plus an allow-listed administrator email. The local admin token applies only in local mode. Cloud backup access must be explicitly granted when issuing a license.
 
 ---
 

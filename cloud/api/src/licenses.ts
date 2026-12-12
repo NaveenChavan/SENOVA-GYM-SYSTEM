@@ -12,7 +12,7 @@ const iso = (epoch: number) => new Date(epoch).toISOString();
 type License = components["schemas"]["License"] & { startsAt: string; features: string };
 
 const currentLicenseQuery = `SELECT * FROM licenses WHERE accountId = ? AND startsAt <= ?
-  ORDER BY startsAt DESC, CASE WHEN plan = 'trial' THEN 1 ELSE 0 END, id DESC LIMIT 1`;
+  ORDER BY startsAt DESC, CASE WHEN plan = 'trial' THEN 1 ELSE 0 END, rowid DESC LIMIT 1`;
 
 function licenseUnavailable(): never {
   throw new ApiError(403, "LICENSE_REQUIRED", "An active license is required for this PC.");

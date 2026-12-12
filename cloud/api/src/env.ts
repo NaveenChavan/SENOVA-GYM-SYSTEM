@@ -16,6 +16,10 @@ export type Bindings = Omit<WorkerBindings, "APP_ENVIRONMENT" | "UPLOAD_MODE"> &
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_JWKS_URL?: string;
   ED25519_PRIVATE_KEY?: string;
+  ADMIN_TOKEN?: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  ACCESS_ADMIN_EMAILS?: string;
   R2_ACCOUNT_ID?: string;
   R2_BUCKET_NAME?: string;
   R2_ACCESS_KEY_ID?: string;
@@ -24,5 +28,5 @@ export type Bindings = Omit<WorkerBindings, "APP_ENVIRONMENT" | "UPLOAD_MODE"> &
 
 export type AppEnv = {
   Bindings: Bindings;
-  Variables: { session: ActiveSession };
+  Variables: { session: ActiveSession; adminActor: string };
 };

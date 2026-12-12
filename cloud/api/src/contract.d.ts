@@ -400,8 +400,11 @@ export interface components {
             maxMachines: number;
         };
         LicenseIssue: {
+            /** Format: uuid */
             accountId: string;
             plan: string;
+            /** @default false */
+            cloudBackup: boolean;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -886,8 +889,8 @@ export interface operations {
     issueLicense: {
         parameters: {
             query?: never;
-            header?: {
-                "Idempotency-Key"?: components["parameters"]["idempotencyKey"];
+            header: {
+                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -923,7 +926,10 @@ export interface operations {
     };
     listAccounts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Exact case-insensitive account lookup. Returns up to 50 accounts. */
+                email?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
