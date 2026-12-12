@@ -19,7 +19,6 @@ const events = new EventEmitter();
 
 let httpServer = null;
 let boundPort = null;
-let serverHost = null;
 let startPromise = null;
 let closePromise = null;
 let sessionGeneration = 0;
@@ -75,9 +74,8 @@ function markConsumed(sessionId) {
 async function startSession(options = {}) {
   const generation = sessionGeneration;
   const { ip, ttlMs = SESSION_TTL_MS } = options;
-  const usb = options.usb === true;
-  const network = usb ? { ip: "localhost", candidates: [] } : resolveLanAddress(ip);
-  const port = await ensureServerStarted(usb ? "127.0.0.1" : "0.0.0.0");
+  const network = resolveLanAddress(ip);
+  const port = await ensureServerStarted();
   if (generation !== sessionGeneration) {
     await stopServerIfIdle();
     throw new Error("Phone capture was closed. Start a new session to continue.");
@@ -90,7 +88,6 @@ async function startSession(options = {}) {
   const session = {
     token,
     pairingCode,
-    usb,
     url: `http://${network.ip}:${port}/capture/${sessionId}`,
     captureAddress: null,
     wrongAttempts: 0,
@@ -120,38 +117,19 @@ async function startSession(options = {}) {
   };
 }
 
-async function openUsb(sessionId, open) {
-  const { session } = validateSession(sessionId);
-  if (!session?.usb) throw new Error("Start an Android USB session first.");
-  if (session.usbOperation) throw new Error("The phone is already opening the capture page.");
-  if (session.usbCleanup) return;
-  const stillActive = () => validateSession(sessionId).session === session;
-  session.usbOperation = (async () => {
-    const cleanup = await open(session.url, stillActive);
-    if (!stillActive()) await cleanup();
-    else session.usbCleanup = cleanup;
-  })();
-  try {
-    await session.usbOperation;
-  } finally {
-    session.usbOperation = null;
-  }
-}
-
 async function stopSession(sessionId) {
   const session = sessions.get(sessionId);
   clearSessionTimer(session);
   sessions.delete(sessionId);
-  await Promise.all([stopServerIfIdle(), session?.usbCleanup?.(), session?.usbOperation?.catch(() => {})]);
+  await stopServerIfIdle();
 }
 
 async function stopAllSessions() {
   sessionGeneration += 1;
-  const previous = [...sessions.values()];
-  previous.forEach(clearSessionTimer);
+  sessions.forEach(clearSessionTimer);
   sessions.clear();
   if (startPromise) await startPromise.catch(() => {});
-  await Promise.all([stopServerIfIdle(true), ...previous.flatMap((session) => [session.usbCleanup?.(), session.usbOperation?.catch(() => {})])]);
+  await stopServerIfIdle(true);
 }
 
 function renderCapturePage(sessionId, token) {
@@ -402,22 +380,16 @@ function requestListener(req, res) {
   return sendJson(res, 405, { error: "Method not allowed." });
 }
 
-async function ensureServerStarted(host) {
-  if (startPromise) {
-    await startPromise;
-    return ensureServerStarted(host);
-  }
-  if (httpServer?.listening && boundPort) {
-    if (serverHost !== host) throw new Error("Close the other phone capture session first.");
-    return boundPort;
-  }
+async function ensureServerStarted() {
+  if (httpServer?.listening && boundPort) return boundPort;
+  if (startPromise) return startPromise;
   if (closePromise) {
     await closePromise;
-    return ensureServerStarted(host);
+    return ensureServerStarted();
   }
 
   startPromise = new Promise((resolve, reject) => {
-    let port = host === "127.0.0.1" ? 0 : BASE_PORT;
+    let port = BASE_PORT;
     let attempts = 0;
 
     const listen = () => {
@@ -432,11 +404,10 @@ async function ensureServerStarted(host) {
         startPromise = null;
         reject(error);
       });
-      server.listen(port, host, () => {
+      server.listen(port, "0.0.0.0", () => {
         server.removeAllListeners("error");
         server.on("error", (error) => events.emit("server-error", error));
         httpServer = server;
-        serverHost = host;
         boundPort = server.address().port;
         startPromise = null;
         resolve(boundPort);
@@ -473,7 +444,6 @@ module.exports = {
   stopAllSessions,
   getLanIp,
   getSession,
-  openUsb,
   markConsumed,
   getBoundPort: () => boundPort,
   SESSION_TTL_MS,

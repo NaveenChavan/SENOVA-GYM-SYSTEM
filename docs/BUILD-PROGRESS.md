@@ -122,4 +122,6 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T10, phone capture without a Settings toggle | Owner and Staff can open phone pairing directly after member consent. Older saved values are ignored. Capture remains on demand. | Linux Electron opened a Wi-Fi pairing page without Settings, refused capture without consent, closed the link on Cancel and showed Android setup when adb was unavailable. Pairing, lockout and listener lifecycle tests cover the safeguards. | Physical phone and USB hardware remain unverified. |
 
+| UI | T11, offline webcam capture without developer options | Built-in and USB cameras, including phones in USB Webcam mode, share the webcam picker. Removed the Android debugging bridge. Added hotspot and USB tethering instructions to phone pairing. | Linux Electron enumerated a synthetic Chromium webcam, displayed the stream and saved a photo to the registration draft. Phone pairing opened and closed on the synthetic desktop session. | A physical Android USB webcam, same-phone hotspot behavior, USB tethering and Windows camera permissions need device testing. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

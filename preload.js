@@ -141,7 +141,6 @@ const INVOKE_CHANNELS = new Set([
   "start-camera-session",
   "stop-camera-session",
   "camera-session-status",
-  "open-android-capture",
   "create-trainer-membership",
   "relink-whatsapp",
   "get-member-photo",

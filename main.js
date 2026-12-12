@@ -22,7 +22,6 @@ const { Client, LocalAuth } = require("whatsapp-web.js");
 const { createTrainerMembership } = require("./backend/trainerMemberships.js");
 const { validateGymLogo } = require("./backend/gymLogo.js");
 const cameraServer = require("./src/services/cameraServer");
-const androidCapture = require("./backend/androidCapture.js").createAndroidCapture();
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
 const { readMemberActivity } = require("./backend/memberActivity.js");
@@ -718,11 +717,7 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
   if (denied) return { success: false, error: denied.error };
   try {
     if (options?.consentGranted !== true) return { success: false, error: "Record the member’s consent before starting phone capture." };
-    const usb = options.usb === true;
-    if (usb) await androidCapture.detect();
-    if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
     const session = await cameraServer.startSession({
-      usb,
       ip: typeof options.ip === "string" ? options.ip : undefined,
     });
     if (!roleSession.getRole()) {
@@ -741,17 +736,6 @@ ipcMain.handle("camera-session-status", (_event, sessionId) => {
   if (denied) return { success: false, error: denied.error };
   const session = typeof sessionId === "string" && cameraServer.getSession(sessionId);
   return { success: true, connected: Boolean(session?.captureAddress && session.expiresAt > Date.now()) };
-});
-
-ipcMain.handle("open-android-capture", async (_event, sessionId) => {
-  const denied = guardWrite("camera.openAndroid");
-  if (denied) return { success: false, error: denied.error };
-  try {
-    await cameraServer.openUsb(sessionId, androidCapture.open);
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
 });
 
 ipcMain.handle("stop-camera-session", async (_event, sessionId) => {

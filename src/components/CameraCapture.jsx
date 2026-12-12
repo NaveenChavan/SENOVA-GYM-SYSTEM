@@ -60,7 +60,6 @@ const CameraCapture = ({ onCapture, onClose }) => {
   const [ipCandidates, setIpCandidates] = useState([]);
   const [status, setStatus] = useState("");
   const [connection, setConnection] = useState("");
-  const [opening, setOpening] = useState(false);
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState("");
   const [devices, setDevices] = useState([]);
@@ -75,9 +74,9 @@ const CameraCapture = ({ onCapture, onClose }) => {
   const closeTimerRef = useRef(null);
   const mountedRef = useRef(true);
   const mobileRequestRef = useRef(0);
-  const usbRequestRef = useRef(0);
+  const cameraRequestRef = useRef(0);
 
-  const stopUsbStream = useCallback(() => {
+  const stopCameraStream = useCallback(() => {
     const stream = streamRef.current;
     if (stream) stream.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -95,7 +94,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
   }, []);
 
-  const startMobileSession = useCallback(async (ip, usb = false) => {
+  const startMobileSession = useCallback(async (ip) => {
     const requestId = ++mobileRequestRef.current;
     setError("");
     setPhoto(null);
@@ -112,7 +111,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
 
     try {
-      const result = await electron.ipcRenderer.invoke("start-camera-session", { ip, usb, consentGranted: true });
+      const result = await electron.ipcRenderer.invoke("start-camera-session", { ip, consentGranted: true });
       if (!mountedRef.current || requestId !== mobileRequestRef.current) {
         if (result?.sessionId) {
           void electron.ipcRenderer.invoke("stop-camera-session", result.sessionId);
@@ -148,13 +147,13 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
     const allDevices = await navigator.mediaDevices.enumerateDevices();
     const cameras = allDevices.filter((device) => device.kind === "videoinput");
-    setDevices(cameras);
+    if (mountedRef.current) setDevices(cameras);
     return cameras;
   }, []);
 
-  const startUsbCamera = useCallback(async (deviceId = "") => {
-    stopUsbStream();
-    const requestId = ++usbRequestRef.current;
+  const startCamera = useCallback(async (deviceId = "") => {
+    stopCameraStream();
+    const requestId = ++cameraRequestRef.current;
     setPhoto(null);
     setError("");
     setStatus("starting");
@@ -173,7 +172,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
       if (deviceId) video.deviceId = { exact: deviceId };
 
       const stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
-      if (!mountedRef.current || activeTab !== "usb" || requestId !== usbRequestRef.current) {
+      if (!mountedRef.current || activeTab !== "camera" || requestId !== cameraRequestRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -184,10 +183,10 @@ const CameraCapture = ({ onCapture, onClose }) => {
       if (actualDeviceId) setSelectedDeviceId(actualDeviceId);
 
       track?.addEventListener("ended", () => {
-        if (!mountedRef.current || requestId !== usbRequestRef.current) return;
+        if (!mountedRef.current || requestId !== cameraRequestRef.current) return;
         streamRef.current = null;
         void refreshDevices().then((cameras) => {
-          if (mountedRef.current && requestId === usbRequestRef.current) {
+          if (mountedRef.current && requestId === cameraRequestRef.current) {
             setSelectedDeviceId(cameras[0]?.deviceId || "");
           }
         }).catch(() => {});
@@ -199,10 +198,10 @@ const CameraCapture = ({ onCapture, onClose }) => {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => {});
       }
-      await refreshDevices();
-      if (mountedRef.current && requestId === usbRequestRef.current) setStatus("waiting");
+      await refreshDevices().catch(() => {});
+      if (mountedRef.current && requestId === cameraRequestRef.current) setStatus("waiting");
     } catch (cameraError) {
-      if (!mountedRef.current || requestId !== usbRequestRef.current) return;
+      if (!mountedRef.current || requestId !== cameraRequestRef.current) return;
       setStatus("error");
       if (cameraError.name === "NotAllowedError") {
         setError("Camera permission was denied. Allow camera access and try again.");
@@ -213,7 +212,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
       }
       await refreshDevices().catch(() => {});
     }
-  }, [activeTab, refreshDevices, stopUsbStream]);
+  }, [activeTab, refreshDevices, stopCameraStream]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -247,48 +246,53 @@ const CameraCapture = ({ onCapture, onClose }) => {
     return () => {
       mountedRef.current = false;
       mobileRequestRef.current += 1;
-      usbRequestRef.current += 1;
+      cameraRequestRef.current += 1;
       electron?.ipcRenderer.removeListener("photo-received", handlePhoto);
       electron?.ipcRenderer.removeListener("camera-session-expired", handleExpired);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-      stopUsbStream();
+      stopCameraStream();
       void stopMobileSession();
     };
-  }, [stopMobileSession, stopUsbStream]);
+  }, [stopMobileSession, stopCameraStream]);
 
   useEffect(() => {
-    if (activeTab === "mobile" || activeTab === "android") {
-      stopUsbStream();
-      void startMobileSession(undefined, activeTab === "android");
+    if (activeTab === "mobile") {
+      stopCameraStream();
+      void startMobileSession();
       return;
     }
 
     void stopMobileSession();
-    if (activeTab === "usb") void startUsbCamera();
-    else stopUsbStream();
-  }, [activeTab, startMobileSession, startUsbCamera, stopMobileSession, stopUsbStream]);
+    if (activeTab === "camera") void startCamera();
+    else stopCameraStream();
+  }, [activeTab, startMobileSession, startCamera, stopMobileSession, stopCameraStream]);
 
   useEffect(() => {
-    if (activeTab !== "usb" || !navigator.mediaDevices?.addEventListener) return undefined;
+    if (activeTab !== "camera" || !navigator.mediaDevices?.addEventListener) return undefined;
+    let subscribed = true;
     const handleDeviceChange = async () => {
-      const cameras = await refreshDevices().catch(() => []);
+      const cameras = await refreshDevices().catch(() => null);
+      if (!subscribed || !cameras) return;
       if (selectedDeviceId && !cameras.some((device) => device.deviceId === selectedDeviceId)) {
-        usbRequestRef.current += 1;
-        stopUsbStream();
+        cameraRequestRef.current += 1;
+        stopCameraStream();
         setSelectedDeviceId(cameras[0]?.deviceId || "");
         setStatus("error");
         setError("The selected camera was disconnected. Select another camera.");
       }
     };
     navigator.mediaDevices.addEventListener("devicechange", handleDeviceChange);
-    return () => navigator.mediaDevices.removeEventListener("devicechange", handleDeviceChange);
-  }, [activeTab, refreshDevices, selectedDeviceId, stopUsbStream]);
+    return () => {
+      subscribed = false;
+      navigator.mediaDevices.removeEventListener("devicechange", handleDeviceChange);
+    };
+  }, [activeTab, refreshDevices, selectedDeviceId, stopCameraStream]);
 
   // Rebind the live stream whenever the <video> element is (re)mounted, e.g.
   // after Retake — the element unmounts while a photo preview is shown, so the
   // remounted element needs srcObject reattached to display the live feed.
   useEffect(() => {
-    if (activeTab === "usb" && !photo && streamRef.current && videoRef.current) {
+    if (activeTab === "camera" && !photo && streamRef.current && videoRef.current) {
       videoRef.current.srcObject = streamRef.current;
       videoRef.current.play().catch(() => {});
     }
@@ -298,19 +302,17 @@ const CameraCapture = ({ onCapture, onClose }) => {
     if (tab === activeTab) return;
     void stopMobileSession();
     mobileRequestRef.current += 1;
-    usbRequestRef.current += 1;
+    cameraRequestRef.current += 1;
     setConnection("");
     setStatus("");
-    setOpening(false);
     setError("");
     setPhoto(null);
     setActiveTab(tab);
   };
 
-  const captureUsbPhoto = () => {
+  const captureCameraPhoto = () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) {
-      setStatus("error");
       setError("The camera preview is not ready yet.");
       return;
     }
@@ -326,12 +328,12 @@ const CameraCapture = ({ onCapture, onClose }) => {
   const retake = () => {
     setPhoto(null);
     setError("");
-    if (activeTab === "mobile" || activeTab === "android") {
-      void startMobileSession(selectedIp, activeTab === "android");
+    if (activeTab === "mobile") {
+      void startMobileSession(selectedIp);
     } else if (streamRef.current) {
       setStatus("waiting");
-    } else if (activeTab === "usb") {
-      void startUsbCamera(selectedDeviceId);
+    } else if (activeTab === "camera") {
+      void startCamera(selectedDeviceId);
     }
   };
 
@@ -362,27 +364,9 @@ const CameraCapture = ({ onCapture, onClose }) => {
       const result = await electron.ipcRenderer.invoke("camera-session-status", current.sessionId);
       if (sessionRef.current !== current) return;
       setConnection(result.connected ? "Phone reached the capture page."
-        : activeTab === "mobile" ? "Phone has not reached the capture page. Connect the phone to the same hotspot/Wi-Fi as this computer and scan again."
-          : "Phone has not reached the capture page yet. Open it on your phone and test again.");
+        : "Phone has not reached the capture page. Check your local connection or try a different network address.");
     } catch {
       if (sessionRef.current === current) setConnection("Could not check the connection.");
-    }
-  };
-
-  const openOnAndroid = async () => {
-    const current = sessionRef.current;
-    if (!current || opening) return;
-    setOpening(true);
-    try {
-      const reply = await electron.ipcRenderer.invoke("open-android-capture", current.sessionId);
-      if (sessionRef.current === current) {
-        if (!reply.success) setError(reply.error);
-        else setConnection("Opening the capture page on the phone.");
-      }
-    } catch {
-      if (sessionRef.current === current) setError("Could not open the capture page on the phone.");
-    } finally {
-      if (sessionRef.current === current) setOpening(false);
     }
   };
 
@@ -395,13 +379,13 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
   const close = () => {
     mobileRequestRef.current += 1;
-    usbRequestRef.current += 1;
-    stopUsbStream();
+    cameraRequestRef.current += 1;
+    stopCameraStream();
     void stopMobileSession();
     onClose();
   };
 
-  const currentStatusText = activeTab === "usb"
+  const currentStatusText = activeTab === "camera"
     ? {
         starting: "Starting this computer’s camera…",
         waiting: "Camera ready",
@@ -431,9 +415,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
         </header>
 
         <div className="p-5">
-          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {[["mobile", "Use phone camera (Wi-Fi/hotspot)"], ["android", "Use phone via USB cable"],
-              ["file", "Upload from file"], ["usb", "Use this computer's camera"]].map(([tab, label]) => (
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[["camera", "Use a webcam"], ["mobile", "Pair with phone"], ["file", "Upload from file"]].map(([tab, label]) => (
               <button type="button" key={tab} aria-pressed={activeTab === tab} onClick={() => switchTab(tab)}
                 className={`desk-button${activeTab === tab ? " desk-primary" : ""}`}>{label}</button>
             ))}
@@ -446,6 +429,14 @@ const CameraCapture = ({ onCapture, onClose }) => {
           {activeTab === "mobile" ? (
             <section className="text-center">
               <p className="mb-3 text-xs font-semibold text-amber-800">{PHONE_CAPTURE_NETWORK_WARNING}</p>
+              <details className="mb-4 rounded-lg border border-slate-200 p-3 text-left text-sm">
+                <summary className="cursor-pointer font-semibold">Connect by Wi-Fi, hotspot or USB tethering</summary>
+                <ul className="mt-2 list-disc space-y-2 pl-5">
+                  <li>Connect the computer and phone to the same private Wi-Fi, or connect the computer to the hotspot on the phone you are using to scan.</li>
+                  <li>For a wired connection on Android, connect a USB data cable and turn on USB tethering in the phone’s network settings. Refresh the pairing link after connecting.</li>
+                  <li>If the page is unreachable, try another network address, a private router or a webcam. Capture uses a local connection and needs no internet. Some phones limit hotspot or tethering when mobile data is off.</li>
+                </ul>
+              </details>
               {!photo && session && (
                 <>
                   {ipCandidates.length > 1 && (
@@ -471,7 +462,10 @@ const CameraCapture = ({ onCapture, onClose }) => {
                   <p className="mt-2 text-sm text-slate-700">Enter pairing code <strong className="text-lg">{session.pairingCode}</strong> on the phone.</p>
                   <p className="mt-1 text-xs text-slate-500">The code expires in 5 minutes.</p>
                   <p className="mx-auto mt-3 max-w-md break-all text-xs text-slate-400">LAN address {session.ip} · {session.url}</p>
-                  <button type="button" className="desk-button mt-3" onClick={testConnection}>Test connection</button>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    <button type="button" className="desk-button" onClick={testConnection}>Test connection</button>
+                    <button type="button" className="desk-button" onClick={() => startMobileSession()}>Refresh pairing link</button>
+                  </div>
                 </>
               )}
 
@@ -479,46 +473,28 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="mt-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Generate New QR Code</button>
               )}
               {!photo && status === "error" && (
-                <button type="button" onClick={() => startMobileSession(selectedIp)} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Try Again</button>
+                <button type="button" onClick={() => startMobileSession()} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Try Again</button>
               )}
-            </section>
-          ) : activeTab === "android" ? (
-            <section className="space-y-3">
-              {session && !photo && <>
-                <p className="font-semibold">Phone connected via USB</p>
-                <p>Enter pairing code <strong>{session.pairingCode}</strong> on your phone. The code expires in 5 minutes.</p>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className="desk-button desk-primary" onClick={openOnAndroid} disabled={opening}>Open capture on phone</button>
-                  <button type="button" className="desk-button" onClick={testConnection}>Test connection</button>
-                </div>
-              </>}
-              {!session && status !== "starting" && <>
-                <ol className="list-decimal space-y-1 pl-5 text-sm">
-                  <li>Install Android SDK Platform Tools and make sure adb is on this computer’s PATH.</li>
-                  <li>Enable USB debugging in Android Developer options.</li>
-                  <li>Connect with a data cable, unlock the phone, and accept its USB debugging prompt.</li>
-                </ol>
-                <button type="button" className="desk-button" onClick={() => startMobileSession(undefined, true)}>Check again</button>
-                <p className="text-sm">For iPhone or a phone without USB debugging, use Wi-Fi/hotspot.</p>
-              </>}
             </section>
           ) : activeTab === "file" ? (
             !photo && <label className="block text-sm">Choose a photo
               <input className="mt-2 block" type="file" accept="image/*" onChange={readFile} />
             </label>
-          ) : activeTab === "usb" ? (
+          ) : activeTab === "camera" ? (
             <section>
-              {devices.length > 1 && (
+              <p className="mb-3 text-sm text-slate-600">Use the built-in camera, a USB webcam, or an Android phone with USB Webcam mode. For a supported phone, connect a data cable and choose <strong>Webcam</strong> in its USB options.</p>
+              {devices.length > 0 && (
                 <label className="mb-4 block text-xs font-bold text-slate-600">
                   Camera device
                   <select
                     value={selectedDeviceId}
                     onChange={(event) => {
                       setSelectedDeviceId(event.target.value);
-                      void startUsbCamera(event.target.value);
+                      void startCamera(event.target.value);
                     }}
                     className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800"
                   >
+                    {!devices.some(({ deviceId }) => deviceId === selectedDeviceId) && <option value="">Select a camera</option>}
                     {devices.map((device, index) => (
                       <option key={device.deviceId || index} value={device.deviceId}>{device.label || `Camera ${index + 1}`}</option>
                     ))}
@@ -546,11 +522,11 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
           <footer className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" onClick={close} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
-            {!photo && activeTab === "usb" && status === "error" && (
-              <button type="button" onClick={() => startUsbCamera(selectedDeviceId)} className="rounded-xl border border-blue-300 px-5 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50">Retry Camera</button>
+            {!photo && activeTab === "camera" && status === "error" && (
+              <button type="button" onClick={() => startCamera(selectedDeviceId)} className="rounded-xl border border-blue-300 px-5 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50">Retry Camera</button>
             )}
-            {!photo && activeTab === "usb" && (
-              <button type="button" onClick={captureUsbPhoto} disabled={!streamRef.current} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">Capture</button>
+            {!photo && activeTab === "camera" && (
+              <button type="button" onClick={captureCameraPhoto} disabled={status !== "waiting"} className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">Capture</button>
             )}
             {photo && (
               <>

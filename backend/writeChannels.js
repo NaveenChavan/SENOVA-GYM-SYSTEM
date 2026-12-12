@@ -51,7 +51,6 @@ const GUARDED_CHANNELS = Object.freeze({
   "start-camera-session": "camera.start",
   "stop-camera-session": "camera.stop",
   "camera-session-status": "camera.status",
-  "open-android-capture": "camera.openAndroid",
   "setup-owner-pin": "session.setupOwner",
   "unlock-session": "session.unlock",
   "lock-session": "session.lock",

@@ -159,3 +159,8 @@ Store actual membership charges separately from plan settings. Carry forward rec
 ## 12 December 2026 · D-31 phone capture without a Settings toggle
 
 The owner removed the installation-wide enable step. After member consent, an unlocked Owner or Staff user starts a time-limited session by choosing Wi-Fi or Android USB in the capture dialog. Old saved values have no effect. Keep the pairing, private-network warning and upload safeguards.
+
+
+## 12 December 2026 · D-31 capture with standard camera permissions
+
+Staff use built-in cameras, USB webcams, or phones in USB Webcam mode through the operating system’s camera interface. Remove the Android debugging bridge. QR pairing also works over a USB tether when the phone can reach the computer over that connection. The phone serving the hotspot can scan the desktop QR if its hotspot allows access to the computer. These routes need no SENOVA internet connection. The LAN/private-network safeguards and member consent still apply.
