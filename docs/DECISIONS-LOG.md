@@ -154,3 +154,8 @@ Member phones may be shared, including with a trainer. Choose a profile by membe
 ## 12 December 2026 · Cycle charges, phone capture and branding
 
 Store actual membership charges separately from plan settings. Carry forward recorded dues during renewal and use that balance in Collect. Select a personal training add-on explicitly for registration or renewal. Keep phone capture opt-in and expire sessions after five minutes. The LAN route is unencrypted HTTP and opens the native phone picker on insecure origins. Android USB is available only through an authorized adb connection and a loopback-only listener. Branding files are resized and saved as PNG even when the original is JPEG or SVG.
+
+
+## 12 December 2026 · D-31 phone capture without a Settings toggle
+
+The owner removed the installation-wide enable step. After member consent, an unlocked Owner or Staff user starts a time-limited session by choosing Wi-Fi or Android USB in the capture dialog. Old saved values have no effect. Keep the pairing, private-network warning and upload safeguards.

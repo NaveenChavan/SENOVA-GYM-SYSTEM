@@ -34,7 +34,7 @@ You are the lead engineer for this repo. The owner (Naveen) authorises ONE long 
 
 ### Known accepted risks (NOT hard stops)
 
-- Plain HTTP for phone photo capture. D-31 documents the risk and requires opt-in, pairing, and network restrictions in A3-T6.
+- Plain HTTP for phone photo capture. D-31 documents the risk and requires an explicit capture request after member consent, pairing, and private-network use.
 - The unofficial WhatsApp library can lead to account restrictions or a ban.
 - Unsigned Windows installers can trigger warnings or be blocked by Windows security controls.
 - Face matching lacks liveness checks until A6.
@@ -69,7 +69,7 @@ Per D-07: Owner/Staff, scrypt PIN, idle lock, lockout/backoff, owner-only action
 ### A3 — Registration, search and privacy hygiene
 Normalized phone lookup everywhere (attendance, search, import), name search in attendance, consent checkbox + notice recorded, member data export and erase (D-28), age range, remove ALL fake/aspirational wording ("Trigger Scanner Sensor Pulse", "Scan Card / Mobile Sequence", "scanner terminal", "biometric", "fingerprint"), UPI VPA setting. Consent text: write a plain draft in English, Hindi, Kannada marked `DRAFT — owner/lawyer review` (also in OWNER-TODO).
 
-A3-T6 implements D-31. Phone photo capture stays available over plain HTTP with an Owner-controlled setting that defaults off. Require a random four-digit pairing code, end the session after five wrong attempts, and bind the capture and upload to the first phone IP. Preserve the single-use token, three-minute expiry, image signature validation, upload size cap, and CSP. Document private network use and deferred encryption in the consent and privacy draft, OWNER-TODO, and the decision log.
+A3-T6 implements D-31. Phone photo capture is available in the capture dialog to unlocked Owner and Staff users. The listener starts only after consent and a request to use Wi-Fi or Android USB. Require a random four-digit pairing code, end the session after five wrong attempts, and bind the capture and upload to the first phone IP. Preserve the single-use token, five-minute expiry, image signature validation, upload size cap, and CSP. Document private network use and deferred encryption in the consent and privacy draft, OWNER-TODO, and the decision log.
 
 ### A4 — Import, dues, receipts
 Import wizard (exceljs) per D-25; dues dashboard (aging buckets, collect, remind); UPI QR + gap-free receipts + PDF (D-26/27); daily closing report. Performance: 1,000-row import under 10 s.

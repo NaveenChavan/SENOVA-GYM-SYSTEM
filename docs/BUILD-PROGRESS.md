@@ -120,4 +120,6 @@ Working branch `integration/full-build`. All work is local.
 - Shared-number import and independent attendance by member ID were tested against temporary SQLite databases. The demo showed three family profiles on one mobile number, plus a cleared member on the same number in Payments. The Android bridge and cleanup were tested with a fake adb adapter and a loopback HTTP listener.
 - Screenshot files are saved in the Codex visualization folder `senova-task-2` under `before` and `after`. Captures were taken from Electron with synthetic data.
 
+| UI | T10, phone capture without a Settings toggle | Owner and Staff can open phone pairing directly after member consent. Older saved values are ignored. Capture remains on demand. | Linux Electron opened a Wi-Fi pairing page without Settings, refused capture without consent, closed the link on Cancel and showed Android setup when adb was unavailable. Pairing, lockout and listener lifecycle tests cover the safeguards. | Physical phone and USB hardware remain unverified. |
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

@@ -88,36 +88,47 @@ test("locked member photo and face-data IPC handlers return before reading the d
   }
 });
 
-test("phone capture defaults off and its handler never starts the camera server", async () => {
-  const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("../shared/photoConsent.js");
+test("phone capture starts on request for Staff without consulting Settings", async () => {
+  const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "start-camera-session");
+  const getRole = () => "staff";
+  const handler = loadHandler(block.code, {
+    guardWrite: createWriteGuard({ getRole, isReadOnly: () => false }),
+    roleSession: { getRole },
+    readSettingsObject: () => assert.fail("phone capture must not depend on Settings"),
+    cameraServer: { async startSession() { return { sessionId: "fixture-session", pairingCode: "0123" }; } },
+  });
+  const result = await handler({}, { consentGranted: true });
+  assert.equal(result.success, true, result.error);
+  assert.equal(result.sessionId, "fixture-session");
+  assert.equal(result.pairingCode, "0123");
+});
+
+test("phone capture requires explicit member consent before opening a listener", async () => {
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "start-camera-session");
   const handler = loadHandler(block.code, {
     guardWrite: () => null,
-    readSettingsObject: () => ({}),
-    phoneCaptureAllowed,
-    PHONE_CAPTURE_OFF_MESSAGE,
-    cameraServer: { startSession: () => assert.fail("disabled setting started the server") },
+    cameraServer: { startSession: () => assert.fail("started capture without consent") },
   });
-  const result = await handler({}, { consentGranted: true });
-  assert.equal(result.success, false);
-  assert.equal(result.error, PHONE_CAPTURE_OFF_MESSAGE);
+  for (const payload of [undefined, null, { consentGranted: false }, { consentGranted: "true" }]) {
+    const result = await handler({}, payload);
+    assert.equal(result.success, false);
+    assert.match(result.error, /consent/i);
+  }
 });
 
-test("the camera handler closes a session that finishes starting after capture was disabled", async () => {
-  const { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE } = require("../shared/photoConsent.js");
+test("the camera handler closes a session that finishes starting after the app was locked", async () => {
   const block = splitHandlers(readMainSource()).find(({ channel }) => channel === "start-camera-session");
   const stopped = [];
-  let allowed = true;
+  let role = "owner";
   const handler = loadHandler(block.code, {
-    guardWrite: () => null, roleSession: { getRole: () => "owner" },
-    readSettingsObject: () => ({ allowPhonePhotoCapture: allowed }), phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE,
+    guardWrite: () => null, roleSession: { getRole: () => role }, LOCKED_MESSAGE: "Unlock the app",
     cameraServer: {
-      async startSession() { allowed = false; return { sessionId: "fixture-session" }; },
+      async startSession() { role = null; return { sessionId: "fixture-session" }; },
       async stopSession(id) { stopped.push(id); },
     },
   });
   const result = await handler({}, { consentGranted: true });
-  assert.equal(result.error, PHONE_CAPTURE_OFF_MESSAGE);
+  assert.match(result.error, /unlock/i);
   assert.deepEqual(stopped, ["fixture-session"]);
   assert.equal(result.sessionId, undefined);
 });

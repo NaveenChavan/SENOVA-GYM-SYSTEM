@@ -1,16 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { bindCaptureAddress, checkPhonePairing, createPairingCode } = require("../backend/phoneCapture.js");
-const { phoneCaptureAllowed } = require("../shared/photoConsent.js");
 
 const initial = { pairingCode: "0123", token: "fixture-token", captureAddress: null, wrongAttempts: 0 };
-
-test("phone capture is off unless the saved setting is the boolean true", () => {
-  for (const state of [undefined, null, {}, { allowPhonePhotoCapture: false }, { allowPhonePhotoCapture: "true" }]) {
-    assert.equal(phoneCaptureAllowed(state), false);
-  }
-  assert.equal(phoneCaptureAllowed({ allowPhonePhotoCapture: true }), true);
-});
 
 test("only the first capture-page address is paired and forwarded headers cannot substitute for it", () => {
   const first = bindCaptureAddress(initial, "192.0.2.1");

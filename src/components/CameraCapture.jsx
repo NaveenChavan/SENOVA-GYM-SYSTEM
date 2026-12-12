@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import useGymStore from "../store/gymStore";
-import { phoneCaptureAllowed, PHONE_CAPTURE_OFF_MESSAGE, PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
+import { PHONE_CAPTURE_NETWORK_WARNING } from "../../shared/photoConsent.js";
 
 const electron = typeof window !== "undefined" ? window.electron || null : null;
 
@@ -55,7 +54,6 @@ const statusText = {
 };
 
 const CameraCapture = ({ onCapture, onClose }) => {
-  const allowPhoneCapture = useGymStore((state) => phoneCaptureAllowed(state.settings));
   const [activeTab, setActiveTab] = useState("");
   const [session, setSession] = useState(null);
   const [selectedIp, setSelectedIp] = useState("");
@@ -107,10 +105,6 @@ const CameraCapture = ({ onCapture, onClose }) => {
     await stopMobileSession();
     if (!mountedRef.current || requestId !== mobileRequestRef.current) return;
 
-    if (!allowPhoneCapture) {
-      setStatus("off");
-      return;
-    }
     if (!electron) {
       setStatus("error");
       setError("Mobile capture is available only in the Electron desktop app.");
@@ -145,7 +139,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
       setStatus("error");
       setError(startError.message || "Could not start the mobile camera server.");
     }
-  }, [allowPhoneCapture, stopMobileSession]);
+  }, [stopMobileSession]);
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) {
@@ -415,7 +409,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
         saved: "Saved",
         error: "Computer camera unavailable",
       }[status] || statusText[status] || status
-    : (activeTab === "mobile" || activeTab === "android") && !allowPhoneCapture ? PHONE_CAPTURE_OFF_MESSAGE : statusText[status] || status;
+    : statusText[status] || status;
 
   return (
     <div
@@ -451,8 +445,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
           {activeTab === "mobile" ? (
             <section className="text-center">
-              {allowPhoneCapture && <p className="mb-3 text-xs font-semibold text-amber-800">{PHONE_CAPTURE_NETWORK_WARNING}</p>}
-              {allowPhoneCapture && !photo && session && (
+              <p className="mb-3 text-xs font-semibold text-amber-800">{PHONE_CAPTURE_NETWORK_WARNING}</p>
+              {!photo && session && (
                 <>
                   {ipCandidates.length > 1 && (
                     <label className="mx-auto mb-4 block max-w-sm text-left text-xs font-bold text-slate-600">
@@ -481,16 +475,16 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 </>
               )}
 
-              {allowPhoneCapture && !photo && status === "expired" && (
+              {!photo && status === "expired" && (
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="mt-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Generate New QR Code</button>
               )}
-              {allowPhoneCapture && !photo && status === "error" && (
+              {!photo && status === "error" && (
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Try Again</button>
               )}
             </section>
           ) : activeTab === "android" ? (
             <section className="space-y-3">
-              {allowPhoneCapture && session && !photo && <>
+              {session && !photo && <>
                 <p className="font-semibold">Phone connected via USB</p>
                 <p>Enter pairing code <strong>{session.pairingCode}</strong> on your phone. The code expires in 5 minutes.</p>
                 <div className="flex flex-wrap gap-2">
@@ -498,7 +492,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
                   <button type="button" className="desk-button" onClick={testConnection}>Test connection</button>
                 </div>
               </>}
-              {allowPhoneCapture && !session && status !== "starting" && <>
+              {!session && status !== "starting" && <>
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                   <li>Install Android SDK Platform Tools and make sure adb is on this computer’s PATH.</li>
                   <li>Enable USB debugging in Android Developer options.</li>
