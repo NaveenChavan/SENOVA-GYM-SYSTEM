@@ -4,6 +4,7 @@ import type { Context, Hono } from "hono";
 import type { components } from "./contract";
 import type { AppEnv } from "./env";
 import { ApiError, jsonObject } from "./http";
+import { permitsCloudBackup } from "./licenses";
 import { r2Signer } from "./r2Transfers";
 
 const MAX_SIZE = 500_000_000;
@@ -78,10 +79,9 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     const sign = context.env.UPLOAD_MODE === "presigned" ? r2Signer(context.env) : null;
     const timestamp = now();
     const createdAt = new Date(timestamp).toISOString();
-    const allowed = await DB.prepare(`SELECT 1 FROM licenses WHERE accountId = ? AND status IN ('active', 'trial')
-      AND startsAt <= ? AND expiresAt > ? AND json_extract(features, '$.cloudBackup') = 1 LIMIT 1`)
-      .bind(accountId, createdAt, createdAt).first();
-    if (!allowed) throw new ApiError(403, "BACKUP_LICENSE_REQUIRED", "An active cloud backup plan is required.");
+    if (!await permitsCloudBackup(DB, accountId, timestamp)) {
+      throw new ApiError(403, "BACKUP_LICENSE_REQUIRED", "An active cloud backup plan is required.");
+    }
 
     const hash = createHash("sha256").update(accountId + "\0" + key).digest("hex");
     const id = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20, 32)].join("-");

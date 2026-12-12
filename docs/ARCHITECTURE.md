@@ -308,7 +308,7 @@ audit(id TEXT PK, at TEXT, actor TEXT, action TEXT, detail TEXT)
 ```
 
 ### 8.3 Lease format
-`base64url(JSON payload) + "." + base64url(Ed25519 signature)` (same envelope as today's `shared/license`). Payload: `{ v:1, kind:"lease"|"offline", accountId, email, plan, status, issuedAt, leaseUntil, licenseExpiresAt, machineHash, features:{cloudBackup:boolean} }`. The Worker signs with `node:crypto` (`sign(null, data, privateKey)`); use a `compatibility_date` that enables Node compat (≥ 2026-08-04) or add the `nodejs_compat` flag. The app verifies with the embedded public key and checks `machineHash`.
+`base64url(JSON payload) + "." + base64url(Ed25519 signature)` (same envelope as today's `shared/license`). Payload: `{ v:1, kind:"lease"|"offline", accountId, email, plan, status, issuedAt, leaseUntil, licenseExpiresAt, machineHash, features:{cloudBackup:boolean} }`. The Worker signs with `node:crypto` (`sign(null, data, privateKey)`); use a `compatibility_date` that enables Node compat (≥ 2026-08-04) or add the `nodejs_compat` flag. The app verifies with the embedded public key and checks `machineHash`. The Worker retains a deactivated machine record with `lastSeen = NULL` to release its slot while preserving trial history. Trial leases omit cloud backup access, consistent with the desktop entitlement check.
 
 ### 8.4 Backups in R2
 - Object key: `backups/{accountId}/{yyyy}/{mm}/{yyyymmdd-HHmmss}-{sha256prefix}.senovabackup`.
