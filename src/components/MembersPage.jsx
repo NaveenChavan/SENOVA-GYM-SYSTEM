@@ -4,10 +4,12 @@ import useGymStore from "../store/gymStore";
 import { useUI } from "../context/UIContext";
 import CameraCapture from "./CameraCapture";
 import PhotoConsent from "./PhotoConsent";
+import MembershipPriceFields from "./MembershipPriceFields";
+import { membershipCharge, outstandingFor, pricedTrainingOptions } from "../../shared/membershipPricing.js";
 import PaymentUpiQr from "./PaymentUpiQr";
 import PaymentReceiptDialog from "./PaymentReceiptDialog";
-import { localDateStr, addDays } from "../../shared/dates.js";
-import { normalizePlans, planDays } from "../../shared/plans.js";
+import { localDateStr, addDays, memberStatus } from "../../shared/dates.js";
+import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { indianMobileDigits } from "../../shared/phone.js";
 import { validateRegistrationChoices } from "../../shared/registrationDraft.js";
 import { IconCamera, IconFilter, IconIdCard } from "../design/icons";
@@ -21,7 +23,8 @@ const emptyForm = () => ({
   plan: "",
   paymentMode: "",
   amountPaid: "",
-  amountPending: "0",
+  charge: "",
+  trainingPlan: "",
   assignedTrainerId: "None",
   joinDate: localDateStr(),
   photo: null,
@@ -36,6 +39,7 @@ const expiryFor = (plans, planName, joinDate) =>
 const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
   // Consume from centralized store
   const settings = useGymStore((state) => state.settings);
+  const members = useGymStore((state) => state.members);
   const trainers = useGymStore((state) => state.trainers);
   const refreshAll = useGymStore((state) => state.refreshAll);
   const { showToast } = useUI();
@@ -49,6 +53,13 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
     ...emptyForm(),
     ...(enquiry ? { name: enquiry.name, phone: enquiry.phone } : {}),
   }));
+  const [showProfileChoices, setShowProfileChoices] = useState(false);
+  const training = pricedTrainingOptions(settings.personalPlans);
+  const extra = training.find(({ name }) => name === formData.trainingPlan)?.price ?? 0;
+  const charge = membershipCharge(gymConfig.gymPlans, formData.plan, extra, formData.charge);
+  const outstanding = outstandingFor(charge, formData.amountPaid);
+  const mobile = indianMobileDigits(formData.phone);
+  const sharedMembers = mobile ? members.filter((member) => indianMobileDigits(member.phone) === mobile) : [];
   const [receipt, setReceipt] = useState(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -91,7 +102,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
         // Refresh centralized store so all pages update
         refreshAll();
       } else {
-        setFeedback({ memberId: arg.existingMemberId, message: arg.error || "Could not save member." });
+        setFeedback({ message: arg.error || "Could not save member." });
       }
     };
 
@@ -120,7 +131,12 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFeedback(null);
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === "phone") setShowProfileChoices(false);
+    setFormData((prev) => {
+      if (name !== "plan") return { ...prev, [name]: value };
+      const price = planPrice(gymConfig.gymPlans, value) + extra;
+      return { ...prev, plan: value, charge: "", amountPaid: price > 0 ? String(price) : "" };
+    });
   };
 
   // DEFECT 2 fix: compute the descriptor right after a photo is captured,
@@ -168,6 +184,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
         "error",
       );
 
+    if (charge === null) { setFeedback({ message: "Enter a valid price charged." }); return; }
     const issue = validateRegistrationChoices(formData, gymConfig.gymPlans);
     if (issue) { setFeedback({ message: issue }); return; }
 
@@ -176,6 +193,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
 
     const payload = {
       ...formData,
+      cycleCharge: charge,
       name: trimmedName,
       phone: trimmedPhone,
       joinDate: formData.joinDate || localDateStr(),
@@ -206,7 +224,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-5">
+          <div className="bg-white border border-slate-200/80 p-4 rounded-2xl space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               Member details
             </h3>
@@ -237,6 +255,24 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold tracking-wide"
                 />
               </div>
+              {sharedMembers.length > 0 && <div className="md:col-start-2 rounded-lg border border-slate-200 p-3 text-sm">
+                <p className="font-semibold">This number is already used by</p>
+                <ul className="my-2 space-y-2">
+                  {sharedMembers.map((member) => <li key={member.id} className="flex flex-wrap justify-between gap-2">
+                    <span>{member.name} ({member.plan || "No plan"}, {memberStatus(member)})</span>
+                    <button type="button" className="text-blue-700 underline" onClick={() => onViewMember(member.id)}>Open profile</button>
+                  </li>)}
+                </ul>
+                <button type="button" className="block text-left font-semibold text-blue-700" onClick={() => {
+                  setShowProfileChoices(false);
+                  document.getElementById("registration-age")?.focus();
+                }}>Add another member on this number</button>
+                <button type="button" className="mt-2 text-left text-blue-700 underline" onClick={() => {
+                  if (sharedMembers.length === 1) onViewMember(sharedMembers[0].id);
+                  else setShowProfileChoices(true);
+                }}>This is the same person: open profile</button>
+                {showProfileChoices && <p role="status" className="mt-2">Choose their profile above.</p>}
+              </div>}
               <div>
                 <label htmlFor="registration-age" className="text-xs text-slate-500 block mb-1.5 font-bold">
                   Age
@@ -268,7 +304,7 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-5">
+          <div className="bg-white border border-slate-200/80 p-4 rounded-2xl space-y-4">
             <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest flex items-center gap-2">
               <span><IconFilter size={18} className="inline-block shrink-0" /></span> Membership and payment
             </h3>
@@ -329,6 +365,8 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                   value={formData.plan && formData.joinDate ? `Expires ${formatDate(expiryFor(gymConfig.gymPlans, formData.plan, formData.joinDate))}` : "Choose a plan"} />
               </div>
             </div>
+            <MembershipPriceFields prefix="registration" draft={formData} plans={gymConfig.gymPlans}
+              training={training} charge={charge} update={(patch) => setFormData((prev) => ({ ...prev, ...patch }))} />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
               <div>
                 <label htmlFor="registration-paymentMode" className="text-xs text-slate-500 block mb-1.5 font-bold">
@@ -370,8 +408,8 @@ const MembersPage = ({ enquiry, onEnquiryConverted, onViewMember, active }) => {
                   type="number"
                   id="registration-amountPending" name="amountPending" placeholder="0"
                   min="0" step="0.01"
-                  value={formData.amountPending}
-                  onChange={handleInputChange}
+                  value={outstanding}
+                  readOnly
                   className="w-full bg-slate-50/50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold "
                 />
               </div>

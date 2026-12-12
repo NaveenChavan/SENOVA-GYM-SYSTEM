@@ -48,6 +48,7 @@ export function isExpired(expiryStr, todayStr) {
 
 export function memberStatus(member, today = localDateStr()) {
   if (member.status === "Frozen") return "Frozen";
+  if (member.member_type === "trainer" && isDateStr(member.joinDate) && member.joinDate > today) return "Scheduled";
   return isExpired(member.expiryDate, today) ? "Expired" : "Active";
 }
 

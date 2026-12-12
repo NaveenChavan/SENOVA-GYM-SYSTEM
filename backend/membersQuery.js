@@ -4,7 +4,7 @@
  * photos are fetched one at a time (getMemberPhoto) when they are displayed.
  */
 const LIST_COLUMNS = `id, name, phone, age, sex, plan, paymentMode, amountPaid, amountPending,
-  joinDate, joinTime, expiryDate, status, assignedTrainerId, notes, remindersEnabled,
+  joinDate, joinTime, expiryDate, status, assignedTrainerId, notes, remindersEnabled, member_type, trainerId, cycleCharge,
   (photo IS NOT NULL AND photo != '') AS hasPhoto,
   (faceDescriptor IS NOT NULL AND faceDescriptor != '') AS hasFaceDescriptor`;
 

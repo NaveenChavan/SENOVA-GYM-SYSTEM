@@ -50,21 +50,26 @@ const statusText = {
   waiting: "Waiting for phone",
   received: "Photo received",
   saved: "Saved",
-  expired: "Expired — generate a new QR code",
+  expired: "Session expired. Start a new capture.",
   error: "Camera unavailable",
 };
 
 const CameraCapture = ({ onCapture, onClose }) => {
   const allowPhoneCapture = useGymStore((state) => phoneCaptureAllowed(state.settings));
-  const [activeTab, setActiveTab] = useState("mobile");
+  const [activeTab, setActiveTab] = useState("");
   const [session, setSession] = useState(null);
   const [selectedIp, setSelectedIp] = useState("");
   const [ipCandidates, setIpCandidates] = useState([]);
-  const [status, setStatus] = useState("starting");
+  const [status, setStatus] = useState("");
+  const [connection, setConnection] = useState("");
+  const [opening, setOpening] = useState(false);
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState("");
   const [devices, setDevices] = useState([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
+
+  const captureCallbacks = useRef({ onCapture, onClose });
+  useEffect(() => { captureCallbacks.current = { onCapture, onClose }; }, [onCapture, onClose]);
 
   const sessionRef = useRef(null);
   const streamRef = useRef(null);
@@ -92,13 +97,15 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
   }, []);
 
-  const startMobileSession = useCallback(async (ip) => {
+  const startMobileSession = useCallback(async (ip, usb = false) => {
     const requestId = ++mobileRequestRef.current;
     setError("");
     setPhoto(null);
     setSession(null);
     setStatus("starting");
+    setConnection("");
     await stopMobileSession();
+    if (!mountedRef.current || requestId !== mobileRequestRef.current) return;
 
     if (!allowPhoneCapture) {
       setStatus("off");
@@ -111,7 +118,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
     }
 
     try {
-      const result = await electron.ipcRenderer.invoke("start-camera-session", { ip, consentGranted: true });
+      const result = await electron.ipcRenderer.invoke("start-camera-session", { ip, usb, consentGranted: true });
       if (!mountedRef.current || requestId !== mobileRequestRef.current) {
         if (result?.sessionId) {
           void electron.ipcRenderer.invoke("stop-camera-session", result.sessionId);
@@ -124,6 +131,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
         sessionId: result.sessionId,
         pairingCode: result.pairingCode,
         url: result.url,
+        ip: result.ip,
         expiresAt: result.expiresAt,
       };
       sessionRef.current = nextSession;
@@ -207,7 +215,7 @@ const CameraCapture = ({ onCapture, onClose }) => {
       } else if (cameraError.name === "OverconstrainedError" || cameraError.name === "NotFoundError") {
         setError("The selected camera is unavailable. Connect a camera and try again.");
       } else {
-        setError(cameraError.message || "Could not start the USB camera.");
+        setError(cameraError.message || "Could not start this computer’s camera.");
       }
       await refreshDevices().catch(() => {});
     }
@@ -222,7 +230,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
       try {
         const normalized = await normalizePhoto(payload.photo);
         if (mountedRef.current && payload.sessionId === sessionRef.current?.sessionId) {
-          setPhoto(normalized);
+          captureCallbacks.current.onCapture(normalized);
+          captureCallbacks.current.onClose();
         }
       } catch (imageError) {
         if (!mountedRef.current || payload.sessionId !== sessionRef.current?.sessionId) return;
@@ -254,14 +263,15 @@ const CameraCapture = ({ onCapture, onClose }) => {
   }, [stopMobileSession, stopUsbStream]);
 
   useEffect(() => {
-    if (activeTab === "mobile") {
+    if (activeTab === "mobile" || activeTab === "android") {
       stopUsbStream();
-      void startMobileSession();
+      void startMobileSession(undefined, activeTab === "android");
       return;
     }
 
     void stopMobileSession();
-    void startUsbCamera();
+    if (activeTab === "usb") void startUsbCamera();
+    else stopUsbStream();
   }, [activeTab, startMobileSession, startUsbCamera, stopMobileSession, stopUsbStream]);
 
   useEffect(() => {
@@ -292,8 +302,12 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
   const switchTab = (tab) => {
     if (tab === activeTab) return;
-    if (tab === "usb") mobileRequestRef.current += 1;
-    if (tab === "mobile") usbRequestRef.current += 1;
+    void stopMobileSession();
+    mobileRequestRef.current += 1;
+    usbRequestRef.current += 1;
+    setConnection("");
+    setStatus("");
+    setOpening(false);
     setError("");
     setPhoto(null);
     setActiveTab(tab);
@@ -318,12 +332,63 @@ const CameraCapture = ({ onCapture, onClose }) => {
   const retake = () => {
     setPhoto(null);
     setError("");
-    if (activeTab === "mobile") {
-      void startMobileSession(selectedIp);
+    if (activeTab === "mobile" || activeTab === "android") {
+      void startMobileSession(selectedIp, activeTab === "android");
     } else if (streamRef.current) {
       setStatus("waiting");
-    } else {
+    } else if (activeTab === "usb") {
       void startUsbCamera(selectedDeviceId);
+    }
+  };
+
+  const readFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) { setError("Choose an image under 25 MB."); return; }
+    const request = mobileRequestRef.current;
+    setError("");
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (mountedRef.current && request === mobileRequestRef.current) {
+          setPhoto(drawSquare(bitmap, bitmap.width, bitmap.height));
+          setStatus("received");
+        }
+      } finally { bitmap.close(); }
+    } catch {
+      if (mountedRef.current && request === mobileRequestRef.current) setError("Could not read that image.");
+    }
+  };
+
+  const testConnection = async () => {
+    const current = sessionRef.current;
+    if (!current) return;
+    try {
+      const result = await electron.ipcRenderer.invoke("camera-session-status", current.sessionId);
+      if (sessionRef.current !== current) return;
+      setConnection(result.connected ? "Phone reached the capture page."
+        : activeTab === "mobile" ? "Phone has not reached the capture page. Connect the phone to the same hotspot/Wi-Fi as this computer and scan again."
+          : "Phone has not reached the capture page yet. Open it on your phone and test again.");
+    } catch {
+      if (sessionRef.current === current) setConnection("Could not check the connection.");
+    }
+  };
+
+  const openOnAndroid = async () => {
+    const current = sessionRef.current;
+    if (!current || opening) return;
+    setOpening(true);
+    try {
+      const reply = await electron.ipcRenderer.invoke("open-android-capture", current.sessionId);
+      if (sessionRef.current === current) {
+        if (!reply.success) setError(reply.error);
+        else setConnection("Opening the capture page on the phone.");
+      }
+    } catch {
+      if (sessionRef.current === current) setError("Could not open the capture page on the phone.");
+    } finally {
+      if (sessionRef.current === current) setOpening(false);
     }
   };
 
@@ -344,13 +409,13 @@ const CameraCapture = ({ onCapture, onClose }) => {
 
   const currentStatusText = activeTab === "usb"
     ? {
-        starting: "Starting USB camera…",
+        starting: "Starting this computer’s camera…",
         waiting: "Camera ready",
         received: "Photo captured",
         saved: "Saved",
-        error: "USB camera unavailable",
+        error: "Computer camera unavailable",
       }[status] || statusText[status] || status
-    : allowPhoneCapture ? statusText[status] || status : PHONE_CAPTURE_OFF_MESSAGE;
+    : (activeTab === "mobile" || activeTab === "android") && !allowPhoneCapture ? PHONE_CAPTURE_OFF_MESSAGE : statusText[status] || status;
 
   return (
     <div
@@ -372,9 +437,12 @@ const CameraCapture = ({ onCapture, onClose }) => {
         </header>
 
         <div className="p-5">
-          <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={() => switchTab("mobile")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "mobile" ? "bg-white text-blue-700 " : "text-slate-500"}`}> Mobile Camera</button>
-            <button type="button" onClick={() => switchTab("usb")} className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${activeTab === "usb" ? "bg-white text-blue-700 " : "text-slate-500"}`}> USB Camera</button>
+          <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[["mobile", "Use phone camera (Wi-Fi/hotspot)"], ["android", "Use phone via USB cable"],
+              ["file", "Upload from file"], ["usb", "Use this computer's camera"]].map(([tab, label]) => (
+              <button type="button" key={tab} aria-pressed={activeTab === tab} onClick={() => switchTab(tab)}
+                className={`desk-button${activeTab === tab ? " desk-primary" : ""}`}>{label}</button>
+            ))}
           </div>
 
           {error && (
@@ -407,8 +475,9 @@ const CameraCapture = ({ onCapture, onClose }) => {
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-800">Scan this QR code with the phone camera.</p>
                   <p className="mt-2 text-sm text-slate-700">Enter pairing code <strong className="text-lg">{session.pairingCode}</strong> on the phone.</p>
-                  <p className="mt-1 text-xs text-slate-500">The phone and this computer must be on the same network. The code expires in 3 minutes.</p>
-                  <p className="mx-auto mt-3 max-w-md break-all text-xs text-slate-400">Fallback URL: {session.url}</p>
+                  <p className="mt-1 text-xs text-slate-500">The code expires in 5 minutes.</p>
+                  <p className="mx-auto mt-3 max-w-md break-all text-xs text-slate-400">LAN address {session.ip} · {session.url}</p>
+                  <button type="button" className="desk-button mt-3" onClick={testConnection}>Test connection</button>
                 </>
               )}
 
@@ -419,7 +488,31 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 <button type="button" onClick={() => startMobileSession(selectedIp)} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">Try Again</button>
               )}
             </section>
-          ) : (
+          ) : activeTab === "android" ? (
+            <section className="space-y-3">
+              {allowPhoneCapture && session && !photo && <>
+                <p className="font-semibold">Phone connected via USB</p>
+                <p>Enter pairing code <strong>{session.pairingCode}</strong> on your phone. The code expires in 5 minutes.</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="desk-button desk-primary" onClick={openOnAndroid} disabled={opening}>Open capture on phone</button>
+                  <button type="button" className="desk-button" onClick={testConnection}>Test connection</button>
+                </div>
+              </>}
+              {allowPhoneCapture && !session && status !== "starting" && <>
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                  <li>Install Android SDK Platform Tools and make sure adb is on this computer’s PATH.</li>
+                  <li>Enable USB debugging in Android Developer options.</li>
+                  <li>Connect with a data cable, unlock the phone, and accept its USB debugging prompt.</li>
+                </ol>
+                <button type="button" className="desk-button" onClick={() => startMobileSession(undefined, true)}>Check again</button>
+                <p className="text-sm">For iPhone or a phone without USB debugging, use Wi-Fi/hotspot.</p>
+              </>}
+            </section>
+          ) : activeTab === "file" ? (
+            !photo && <label className="block text-sm">Choose a photo
+              <input className="mt-2 block" type="file" accept="image/*" onChange={readFile} />
+            </label>
+          ) : activeTab === "usb" ? (
             <section>
               {devices.length > 1 && (
                 <label className="mb-4 block text-xs font-bold text-slate-600">
@@ -444,7 +537,8 @@ const CameraCapture = ({ onCapture, onClose }) => {
                 </div>
               )}
             </section>
-          )}
+          ) : null}
+          {connection && <p className="mt-3 text-sm" role="status">{connection}</p>}
 
           {photo && (
             <div className="mx-auto max-w-md">
@@ -452,9 +546,9 @@ const CameraCapture = ({ onCapture, onClose }) => {
             </div>
           )}
 
-          <div className={`mt-4 rounded-xl px-4 py-3 text-center text-sm font-bold ${status === "expired" || status === "error" ? "bg-slate-50 text-rose-700" : status === "received" || status === "saved" ? "bg-slate-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`} aria-live="polite">
+          {currentStatusText && <div className={`mt-4 rounded-xl px-4 py-3 text-center text-sm font-bold ${status === "expired" || status === "error" ? "bg-slate-50 text-rose-700" : status === "received" || status === "saved" ? "bg-slate-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`} aria-live="polite">
             {currentStatusText}
-          </div>
+          </div>}
 
           <footer className="mt-5 flex flex-wrap justify-end gap-3">
             <button type="button" onClick={close} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50">Cancel</button>

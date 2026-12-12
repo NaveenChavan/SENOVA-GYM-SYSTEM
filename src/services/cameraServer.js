@@ -1,20 +1,25 @@
 const crypto = require("crypto");
 const http = require("http");
 const os = require("os");
+const fs = require("node:fs");
+const path = require("node:path");
 const { EventEmitter } = require("events");
 const { createPairingCode, bindCaptureAddress, checkPhonePairing } = require("../../backend/phoneCapture.js");
 const { PHONE_CAPTURE_NETWORK_WARNING } = require("../../shared/photoConsent.js");
 
-const SESSION_TTL_MS = 180 * 1000;
+const SESSION_TTL_MS = 300 * 1000;
 const BASE_PORT = 47521;
 const MAX_PORT_ATTEMPTS = 20;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+const styles = fs.readFileSync(path.join(__dirname, "../design/tokens.css"), "utf8").replace("../assets/fonts/InterVariable.woff2", "/capture-font.woff2");
+const fontPath = path.join(__dirname, "../assets/fonts/InterVariable.woff2");
 const sessions = new Map();
 const events = new EventEmitter();
 
 let httpServer = null;
 let boundPort = null;
+let serverHost = null;
 let startPromise = null;
 let closePromise = null;
 let sessionGeneration = 0;
@@ -70,8 +75,9 @@ function markConsumed(sessionId) {
 async function startSession(options = {}) {
   const generation = sessionGeneration;
   const { ip, ttlMs = SESSION_TTL_MS } = options;
-  const network = resolveLanAddress(ip);
-  const port = await ensureServerStarted();
+  const usb = options.usb === true;
+  const network = usb ? { ip: "localhost", candidates: [] } : resolveLanAddress(ip);
+  const port = await ensureServerStarted(usb ? "127.0.0.1" : "0.0.0.0");
   if (generation !== sessionGeneration) {
     await stopServerIfIdle();
     throw new Error("Phone capture was closed. Start a new session to continue.");
@@ -84,6 +90,8 @@ async function startSession(options = {}) {
   const session = {
     token,
     pairingCode,
+    usb,
+    url: `http://${network.ip}:${port}/capture/${sessionId}`,
     captureAddress: null,
     wrongAttempts: 0,
     expiresAt,
@@ -94,9 +102,8 @@ async function startSession(options = {}) {
   session.timer = setTimeout(() => {
     const current = sessions.get(sessionId);
     if (!current) return;
-    sessions.delete(sessionId);
     if (!current.consumed) events.emit("session-expired", { sessionId });
-    void stopServerIfIdle();
+    void stopSession(sessionId);
   }, ttlMs);
   session.timer.unref?.();
 
@@ -106,26 +113,45 @@ async function startSession(options = {}) {
     sessionId,
     token,
     pairingCode,
-    url: `http://${network.ip}:${port}/capture/${sessionId}`,
+    url: session.url,
     expiresAt,
     ip: network.ip,
     candidates: network.candidates,
   };
 }
 
+async function openUsb(sessionId, open) {
+  const { session } = validateSession(sessionId);
+  if (!session?.usb) throw new Error("Start an Android USB session first.");
+  if (session.usbOperation) throw new Error("The phone is already opening the capture page.");
+  if (session.usbCleanup) return;
+  const stillActive = () => validateSession(sessionId).session === session;
+  session.usbOperation = (async () => {
+    const cleanup = await open(session.url, stillActive);
+    if (!stillActive()) await cleanup();
+    else session.usbCleanup = cleanup;
+  })();
+  try {
+    await session.usbOperation;
+  } finally {
+    session.usbOperation = null;
+  }
+}
+
 async function stopSession(sessionId) {
   const session = sessions.get(sessionId);
   clearSessionTimer(session);
   sessions.delete(sessionId);
-  await stopServerIfIdle();
+  await Promise.all([stopServerIfIdle(), session?.usbCleanup?.(), session?.usbOperation?.catch(() => {})]);
 }
 
 async function stopAllSessions() {
   sessionGeneration += 1;
-  sessions.forEach(clearSessionTimer);
+  const previous = [...sessions.values()];
+  previous.forEach(clearSessionTimer);
   sessions.clear();
   if (startPromise) await startPromise.catch(() => {});
-  await stopServerIfIdle(true);
+  await Promise.all([stopServerIfIdle(true), ...previous.flatMap((session) => [session.usbCleanup?.(), session.usbOperation?.catch(() => {})])]);
 }
 
 function renderCapturePage(sessionId, token) {
@@ -136,7 +162,8 @@ function renderCapturePage(sessionId, token) {
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>SENOVA Member Photo</title>
   <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center}.card{width:min(100%,420px)}h1{font-size:22px;margin:0 0 6px}.hint{color:#94a3b8;margin:0 0 22px}.picker{display:block;width:100%;padding:14px;background:#1e293b;border:1px solid #334155;border-radius:12px;color:#fff}img{display:none;width:100%;max-height:55vh;object-fit:contain;margin:18px 0;border-radius:14px;background:#020617}button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:800;font-size:16px}button:disabled{background:#475569}.status{min-height:24px;margin-top:14px;text-align:center;color:#94a3b8}.error{color:#f87171}.success{color:#4ade80}
+    ${styles}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px;background:var(--ui-surface);color:var(--ui-ink);font:16px var(--ui-font);display:flex;justify-content:center}.card{width:min(100%,420px)}h1{font-size:22px;margin:0 0 8px}.hint{color:var(--ui-muted);margin:0 0 16px}.picker,select,button{font:inherit;width:100%;padding:12px;margin-top:8px;border:1px solid var(--ui-control);border-radius:8px;background:var(--ui-surface);color:inherit}img,video{width:100%;max-height:54vh;object-fit:contain;margin-top:12px;border-radius:12px;background:var(--ui-canvas)}#upload{background:var(--ui-accent);color:var(--ui-surface);font-weight:650}#upload:disabled{background:var(--ui-muted)}.status{min-height:24px;color:var(--ui-muted)}.error{color:var(--ui-danger)}.success{color:var(--ui-accent)}[hidden]{display:none}
   </style>
 </head>
 <body><main class="card">
@@ -144,8 +171,15 @@ function renderCapturePage(sessionId, token) {
   <p class="hint">${PHONE_CAPTURE_NETWORK_WARNING}</p>
   <label for="pairing-code">Four-digit code shown at the desk</label>
   <input class="picker" id="pairing-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+  <label for="direction">Camera</label>
+  <select id="direction"><option value="environment">Back camera</option><option value="user">Front camera</option></select>
+  <button id="open-camera" type="button" hidden>Open camera preview</button>
+  <video id="live-camera" muted autoplay playsinline hidden></video>
+  <button id="snap" type="button" hidden>Take photo</button>
+  <label for="photo">Take a photo with your phone or choose a file</label>
   <input class="picker" id="photo" type="file" accept="image/*" capture="environment">
-  <img id="preview" alt="Selected member photo">
+  <img id="preview" alt="Selected member photo" hidden>
+  <button id="retake" type="button" hidden>Retake</button>
   <button id="upload" type="button" disabled>Upload Photo</button>
   <p id="status" class="status"></p>
 </main>
@@ -157,19 +191,49 @@ function renderCapturePage(sessionId, token) {
   const preview=document.getElementById("preview");
   const upload=document.getElementById("upload");
   const status=document.getElementById("status");
-  let dataUrl="", uploading=false, finished=false;
+  const direction=document.getElementById("direction");
+  const video=document.getElementById("live-camera");
+  const openCamera=document.getElementById("open-camera");
+  const snap=document.getElementById("snap");
+  const retake=document.getElementById("retake");
+  let dataUrl="", uploading=false, finished=false, stream=null, cameraRequest=0;
+  const stopCamera=()=>{cameraRequest++;stream?.getTracks().forEach(track=>track.stop());stream=null;video.srcObject=null;video.hidden=true;snap.hidden=true};
+  const showPhoto=(url)=>{stopCamera();dataUrl=url;preview.src=url;preview.hidden=false;retake.hidden=false;updateButton();status.textContent="";status.className="status"};
+  async function startCamera(){
+    stopCamera();
+    const request=cameraRequest;
+    try{
+      const next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:direction.value}}});
+      if(request!==cameraRequest||finished){next.getTracks().forEach(track=>track.stop());return}
+      stream=next;video.srcObject=next;video.hidden=false;snap.hidden=false;status.textContent="";
+    }catch{if(request===cameraRequest){status.textContent="Camera preview unavailable. Use the photo picker below.";status.className="status error"}}
+  }
+  openCamera.hidden=!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia);
+  openCamera.addEventListener("click",startCamera);
+  direction.addEventListener("change",()=>{input.setAttribute("capture",direction.value);if(stream)void startCamera()});
+  const encode=(source,width,height)=>{
+    const scale=Math.min(1,1280/Math.max(width,height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+    canvas.getContext("2d").drawImage(source,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",0.88);
+  };
+  snap.addEventListener("click",()=>{if(video.videoWidth)showPhoto(encode(video,video.videoWidth,video.videoHeight))});
+  retake.addEventListener("click",()=>{dataUrl="";input.value="";preview.removeAttribute("src");preview.hidden=true;retake.hidden=true;updateButton();if(!openCamera.hidden)void startCamera();else input.click()});
+  window.addEventListener("pagehide",stopCamera);
   const ready=()=>dataUrl&&/^[0-9]{4}$/.test(code.value);
   const updateButton=()=>{upload.disabled=uploading||finished||!ready()};
   code.addEventListener("input",updateButton);
 
-  input.addEventListener("change",()=>{
+  input.addEventListener("change",async()=>{
     const file=input.files&&input.files[0];
     if(!file)return;
     if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";status.className="status error";return}
-    const reader=new FileReader();
-    reader.onload=()=>{dataUrl=String(reader.result||"");preview.src=dataUrl;preview.style.display="block";updateButton();status.textContent="";status.className="status"};
-    reader.onerror=()=>{status.textContent="Could not read this photo.";status.className="status error"};
-    reader.readAsDataURL(file);
+    if(file.size>25*1024*1024){status.textContent="Choose an image under 25 MB.";status.className="status error";return}
+    try{
+      const image=await createImageBitmap(file);
+      try{showPhoto(encode(image,image.width,image.height))}finally{image.close()}
+    }catch{status.textContent="Could not read this photo.";status.className="status error"}
   });
 
   upload.addEventListener("click",async()=>{
@@ -179,7 +243,7 @@ function renderCapturePage(sessionId, token) {
       const response=await fetch("/upload/"+sessionId,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,code:code.value,photo:dataUrl})});
       const result=await response.json().catch(()=>({}));
       if(!response.ok){if(response.status===410)finished=true;throw new Error(result.error||("Upload failed ("+response.status+")"))}
-      finished=true;status.textContent="Photo received. You may close this page.";status.className="status success";input.disabled=true;code.disabled=true;
+      finished=true;status.textContent="Photo received. You may close this page.";status.className="status success";input.disabled=true;code.disabled=true;openCamera.disabled=true;retake.hidden=true;stopCamera();
     }catch(error){status.textContent=error.message||"Upload failed.";status.className="status error"}
     finally{uploading=false;updateButton()}
   });
@@ -203,7 +267,7 @@ function sendHtml(res, status, html) {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'",
   });
   res.end(html);
 }
@@ -293,9 +357,9 @@ function handleUpload(req, res, sessionId) {
       if (paired.wrongAttempts) current.session.wrongAttempts = paired.wrongAttempts;
       if (paired.expired) {
         clearSessionTimer(current.session);
-        sessions.delete(sessionId);
+        current.session.consumed = true;
         events.emit("session-expired", { sessionId });
-        res.once("finish", () => { void stopServerIfIdle(); });
+        res.once("finish", () => { void stopSession(sessionId); });
       }
       return sendJson(res, paired.status, { error: paired.error });
     }
@@ -322,6 +386,12 @@ function requestListener(req, res) {
     return sendJson(res, 400, { error: "Invalid URL." });
   }
 
+  if (pathname === "/capture-font.woff2" && req.method === "GET") {
+    const font = fs.readFileSync(fontPath);
+    res.writeHead(200, { "Content-Type": "font/woff2", "Content-Length": font.length, "Cache-Control": "private, max-age=300" });
+    return res.end(font);
+  }
+
   const match = pathname.match(/^\/(capture|upload)\/([a-f0-9-]+)$/i);
   if (!match) return sendJson(res, 404, { error: "Not found." });
 
@@ -332,16 +402,22 @@ function requestListener(req, res) {
   return sendJson(res, 405, { error: "Method not allowed." });
 }
 
-async function ensureServerStarted() {
-  if (httpServer?.listening && boundPort) return boundPort;
-  if (startPromise) return startPromise;
+async function ensureServerStarted(host) {
+  if (startPromise) {
+    await startPromise;
+    return ensureServerStarted(host);
+  }
+  if (httpServer?.listening && boundPort) {
+    if (serverHost !== host) throw new Error("Close the other phone capture session first.");
+    return boundPort;
+  }
   if (closePromise) {
     await closePromise;
-    return ensureServerStarted();
+    return ensureServerStarted(host);
   }
 
   startPromise = new Promise((resolve, reject) => {
-    let port = BASE_PORT;
+    let port = host === "127.0.0.1" ? 0 : BASE_PORT;
     let attempts = 0;
 
     const listen = () => {
@@ -356,13 +432,14 @@ async function ensureServerStarted() {
         startPromise = null;
         reject(error);
       });
-      server.listen(port, "0.0.0.0", () => {
+      server.listen(port, host, () => {
         server.removeAllListeners("error");
         server.on("error", (error) => events.emit("server-error", error));
         httpServer = server;
-        boundPort = port;
+        serverHost = host;
+        boundPort = server.address().port;
         startPromise = null;
-        resolve(port);
+        resolve(boundPort);
       });
     };
 
@@ -396,6 +473,7 @@ module.exports = {
   stopAllSessions,
   getLanIp,
   getSession,
+  openUsb,
   markConsumed,
   getBoundPort: () => boundPort,
   SESSION_TTL_MS,

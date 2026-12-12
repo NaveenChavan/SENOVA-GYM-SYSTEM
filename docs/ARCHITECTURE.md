@@ -106,9 +106,9 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 | **D-26** | UPI: generate `upi://pay?pa=<vpa>&pn=<gym>&am=<amount>&cu=INR&tn=<note>` and render with the existing `qrcode.react`. Payment is marked received by a human; the app never claims it verified a UPI payment. | No payment-gateway dependency. | Pretending to confirm payments. |
 | **D-27** | Receipts: gap-free sequential numbers per gym (`receipts` table), PDF via Electron `printToPDF`. | Accounting sanity. | Random/duplicate receipt numbers. |
 | **D-28** | Privacy: registration records consent (`consentAt`, `consentVersion`) for photo/face data; owner can export a member's data and erase it (photo + descriptor + row; ledger rows are kept with the name anonymised on erase). | India's DPDP Act obligations (owner to confirm wording with a lawyer). | Collecting face data without notice/consent. |
-| **D-29** | Performance budget: smooth with 2,000 members, 200k attendance rows, 100k payments. Indexes: `attendance(date)`, `attendance(memberId,date)`, `payments(paidOn)`, `payments(memberId)`, `members(expiryDate)`, unique `members(phone)`. Lists never ship photos. | Gyms grow. | Full-table scans in hot paths. |
+| **D-29** | Performance budget: smooth with 2,000 members, 200k attendance rows, 100k payments. Indexes: `attendance(date)`, `attendance(memberId,date)`, `payments(paidOn)`, `payments(memberId)`, `members(expiryDate)`, non-unique `members(phone)`. Shared member numbers are contact details. Member IDs identify check-ins and message recipients. Lists never ship photos. | Gyms grow. | Full-table scans in hot paths. |
 | **D-30** | Quiet hours: no automatic WhatsApp between 21:00 and 08:00 (configurable). Max 3 overdue reminders per cycle, none after 30 days overdue. Pacing 20–45 s. | Ban risk and member annoyance. | Bursty sending. |
-| **D-31** | Phone photo capture uses local, unencrypted HTTP. `Allow phone photo capture` defaults off and only the Owner can change it. Each session binds to the first phone IP that opens the capture page, uses a random four-digit pairing code and single-use token, and ends on the fifth wrong code or after three minutes. Keep the image signature check, upload cap, and CSP. Use a private staff network or phone hotspot. | Keep phone capture available with the owner's accepted transport risk and explicit consent. | Starting the server while disabled, accepting uploads from a different IP, or claiming the transfer is encrypted. |
+| **D-31** | Phone photo capture uses local, unencrypted HTTP. `Allow phone photo capture` defaults off and only the Owner can change it. Each session binds to the first phone IP that opens the capture page, uses a random four-digit pairing code and single-use token, and ends on the fifth wrong code or after five minutes. Keep the image signature check, upload cap, and CSP. Use a private staff network or phone hotspot. Android USB uses a loopback-only listener and a temporary adb reverse mapping. | Keep phone capture available with the owner's accepted transport risk and explicit consent. | Starting the server while disabled, accepting uploads from a different IP, or claiming the transfer is encrypted. |
 | **D-32** | Database key custody is decided after Electron is ready. New packaged databases require OS-backed `safeStorage`. Development builds and compatible existing databases may use the legacy fallback with a persistent warning and `app_state.keyMode = 'fallback'`. When protected storage becomes available, upgrade a fallback database to a random key using a snapshot, verify that it reopens, and restore the snapshot on failure. | Protect stored data while preserving access to existing installations. A reproducible fallback key does not provide reliable at-rest protection. | Creating a new packaged database without OS-backed key storage, leaving the key unverified after an upgrade, or claiming that fallback mode protects stored data. |
 | **D-33** | Main resolves message recipients and billing details from saved rows. Message IPC accepts IDs and a permitted message purpose. Save the recipient snapshot in `message_log` and verify it against the current record at send and retry. Block and audit missing, opted-out, changed, and unverified legacy recipients. Financial handlers validate new inputs and derive existing balances and ledger details from the database. | Prevent bills from reaching the wrong person and preserve the authority of the ledger. | Sending to renderer-supplied destinations, retrying an unverified snapshot, or accepting renderer claims about existing balances. |
 
@@ -201,11 +201,26 @@ CREATE TABLE cloud_account (id INTEGER PRIMARY KEY CHECK (id=1), accountId TEXT,
 CREATE INDEX idx_att_date ON attendance(date);
 CREATE INDEX idx_att_member_date ON attendance(memberId, date);
 CREATE INDEX idx_members_expiry ON members(expiryDate);
+
+-- 012 shared member contact numbers (D-29)
+CREATE INDEX idx_members_phone ON members(phone);
+
+-- 013 complimentary trainer memberships
+ALTER TABLE members ADD COLUMN member_type TEXT NOT NULL DEFAULT 'member' CHECK (member_type IN ('member', 'trainer'));
+ALTER TABLE members ADD COLUMN trainerId INTEGER REFERENCES trainers(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX idx_members_trainer ON members(trainerId) WHERE trainerId IS NOT NULL;
+
+-- 014 current membership charge
+ALTER TABLE members ADD COLUMN cycleCharge REAL CHECK (cycleCharge >= 0);
 ```
+
+Only the Owner can create a trainer membership. It uses the existing member ID and attendance records, with a start date and optional end date. Database triggers reject nonzero balances and payments for trainer memberships. Removing a trainer clears the link and preserves membership and attendance history.
+
+A new membership or renewal stores the newly entered cycle charge separately from the plan price and cash received. Existing rows have an unknown cycle charge. Main calculates the new outstanding balance from the charge and payment. Collect applies to the recorded balance.
 
 Renewal rule: `amountPending(new) = amountPending(old) + newUnpaid`. The renewal modal MUST show the old pending and require the owner to see it.
 Freeze rule: on freeze set `frozenOn = today`; on unfreeze `expiryDate += daysBetween(frozenOn, today)` and clear `frozenOn`; both write `audit_log`.
-Status shown everywhere = `Frozen` if frozen, else `Expired` if `isExpired(expiryDate, today)`, else `Active` (one shared helper, used by list, profile, attendance, reports).
+Status shown everywhere = `Frozen` if frozen, else `Expired` if `isExpired(expiryDate, today)`, else `Scheduled` for a trainer membership whose start date has not arrived, else `Active` (one shared helper, used by list, profile, attendance, reports).
 
 ---
 
@@ -375,7 +390,7 @@ Legend: **Why** = reason for the task · **How (MUST)** = mandatory method · **
 
 #### A4 · Adoption features I — import, dues, receipts
 - **Why:** removes the switching barrier and shows money immediately.
-- **How (MUST):** (1) **Import wizard** (D-25) with column mapping, validation report (bad phones, duplicates, bad dates, unknown plans), dry-run counts, snapshot, single transaction, undo = restore snapshot; (2) **Dues dashboard**: today's collection (cash/UPI split), pending list with aging buckets (0–7, 8–30, 30+), one-click Collect and Remind; (3) **UPI QR + receipt** (D-26, D-27) on every payment and from the dues list; PDF via `printToPDF`; (4) **Daily closing report**.
+- **How (MUST):** (1) **Import wizard** (D-25) with column mapping, validation report (bad phones, shared numbers, bad dates, unknown plans), dry-run counts, snapshot, single transaction, undo = restore snapshot; (2) **Dues dashboard**: today's collection (cash/UPI split), pending list with aging buckets (0–7, 8–30, 30+), one-click Collect and Remind; (3) **UPI QR + receipt** (D-26, D-27) on every payment and from the dues list; PDF via `printToPDF`; (4) **Daily closing report**.
 - **Done when:** a 1,000-row Excel imports in < 10 s with a readable report; receipts numbers are gap-free under concurrent clicks; totals match the ledger.
 
 #### A5 · Adoption features II — retention & growth

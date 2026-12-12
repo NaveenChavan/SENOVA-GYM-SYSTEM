@@ -109,4 +109,15 @@ Working branch `integration/full-build`. All work is local.
 
 | UI | T8, production desktop polish | Branch `ui-polish`. Shared Inter theme and display formats, compact registration, daily closing, Home attention, member validity and coordinated navigation. | Linux Electron captured 42 screenshots at 1280×800 and 1024×768 using 224 synthetic members. All 486 measured text pairs reached 5.17:1 or better. 357 tests passed, lint exited 0 with existing warnings, the build completed and 85 IPC handlers checked. | Android or phone browser capture, physical-camera behavior, Windows rendering and real WhatsApp delivery were outside the visual test. D-31 phone-photo transport remains unencrypted HTTP. |
 
+| UI | Task 2, membership workflows and gym branding | Shared mobile numbers and import reporting, registration and renewal pricing, compact member profile, consent-gated capture chooser, trainer memberships and sidebar branding. | Linux Electron ran on a synthetic database. The app wrote a safety copy before migration. Shared-number searches, all four plan prices, custom charge, partial payments, renewal reset, recorded dues, trainer check-in and SVG branding were exercised. Mobile-size Chromium completed LAN pairing and file upload into the open registration draft. Captured Profile, Register, Trainers and sidebar at 1280×800 and 1024×768. | Windows, real-phone native camera behavior, Android USB hardware and real WhatsApp delivery remain unverified. |
+
+### UI Task 2 migration and verification notes
+
+- **012 `shared_member_phones`** replaces the member-only unique phone index with an ordinary index. Existing member IDs and rows are preserved.
+- **013 `trainer_memberships`** adds a type and the optional trainer link. Existing members retain the regular type. Staff memberships can check in after their start date and carry no revenue or dues.
+- **014 `membership_cycle_charge`** records the actual charge separately from cash received and prior dues. Existing charges remain unspecified.
+- To roll back to an older app version, first close SENOVA and archive the current database and sidecars. Restore the encrypted automatic `gym-pre-migration-*.db` from before migration 012 on the same installation, with the same database key. Run the older app with that copy. Reconcile changes made after the snapshot before using an older build for live work.
+- Shared-number import and independent attendance by member ID were tested against temporary SQLite databases. The demo showed three family profiles on one mobile number, plus a cleared member on the same number in Payments. The Android bridge and cleanup were tested with a fake adb adapter and a loopback HTTP listener.
+- Screenshot files are saved in the Codex visualization folder `senova-task-2` under `before` and `after`. Captures were taken from Electron with synthetic data.
+
 The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was implemented in A1-T0 and D-31 in A3-T6.

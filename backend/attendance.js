@@ -4,7 +4,7 @@ function recordAttendance(db, { memberId, source, now = new Date() }) {
   if (!Number.isSafeInteger(memberId) || memberId < 1) return { success: false, error: "Choose a valid member." };
   const today = localDateStr(now);
   return db.transaction(() => {
-    const member = db.prepare(`SELECT name, phone, status, expiryDate,
+    const member = db.prepare(`SELECT name, phone, status, expiryDate, joinDate, member_type,
       (photo IS NOT NULL AND photo != '' AND faceDescriptor IS NOT NULL AND faceDescriptor != '') AS hasFace
       FROM members WHERE id = ?`).get(memberId);
     if (!member || memberStatus(member, today) !== "Active") {

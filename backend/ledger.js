@@ -66,16 +66,16 @@ function recordRegistrationPayment(db, member, memberId, today) {
 /** Register a validated member and post the opening payment atomically. */
 function registerMember(db, member, today, now, { details = false, imported = false } = {}) {
   const { name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime,
-    expiryDate, assignedTrainerId, photo, descriptorJson, remindersEnabled } = member;
+    expiryDate, assignedTrainerId, photo, descriptorJson, remindersEnabled, cycleCharge } = member;
   const { consentAt, consentVersion } = photoConsentRecord(member.consentGranted, Boolean(photo || descriptorJson), now);
   return db.transaction(() => {
     const { lastInsertRowid: id } = db.prepare(`INSERT INTO members
       (name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime, expiryDate,
-        assignedTrainerId, photo, faceDescriptor, remindersEnabled, memberSince, cycleStart, consentAt, consentVersion)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        assignedTrainerId, photo, faceDescriptor, remindersEnabled, memberSince, cycleStart, consentAt, consentVersion, cycleCharge)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
         name, phone, age, sex, plan, paymentMode, amountPaid, amountPending, joinDate, joinTime || null,
         expiryDate, assignedTrainerId || "None", photo || null, descriptorJson, remindersEnabled === 0 ? 0 : 1,
-        joinDate, joinDate, consentAt, consentVersion,
+        joinDate, joinDate, consentAt, consentVersion, cycleCharge ?? null,
       );
     const paymentId = recordRegistrationPayment(db, member, id, today);
     const receipt = paymentId && !imported ? issueReceipt(db, paymentId, today) : null;
@@ -88,7 +88,7 @@ function registerMember(db, member, today, now, { details = false, imported = fa
  * payment row. Returns false when the member does not exist.
  */
 function renewMember(db, payload, today, { details = false } = {}) {
-  const { id, plan, paymentMode, expiryDate, startDate, notes } = payload;
+  const { id, plan, paymentMode, expiryDate, startDate, notes, cycleCharge } = payload;
   const amountPaid = parseAmount(payload.amountPaid);
   const amountPending = parseAmount(payload.amountPending);
   if (amountPaid === null || amountPending === null) throw new Error("Amounts must be zero or positive numbers.");
@@ -99,8 +99,8 @@ function renewMember(db, payload, today, { details = false } = {}) {
     const cycleStart = startDate || expiryDate;
     const carriedPending = roundMoney(Number(member.amountPending || 0) + amountPending);
     db.prepare(
-      `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, cycleStart=?, notes=? WHERE id=?`,
-    ).run(plan, paymentMode, amountPaid, carriedPending, expiryDate, cycleStart, cycleStart, notes || null, id);
+      `UPDATE members SET plan=?, paymentMode=?, amountPaid=?, amountPending=?, expiryDate=?, joinDate=?, cycleStart=?, notes=?, cycleCharge=? WHERE id=?`,
+    ).run(plan, paymentMode, amountPaid, carriedPending, expiryDate, cycleStart, cycleStart, notes || null, cycleCharge ?? null, id);
     let receipt = null;
     if (amountPaid > 0) {
       const paymentId = insertPayment(db, {

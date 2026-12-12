@@ -34,9 +34,13 @@ async function readSpreadsheet(filePath) {
   return { headers, rows };
 }
 
-function existingPhones(db) {
-  return new Set(db.prepare("SELECT phone FROM members UNION ALL SELECT phone FROM trainers").pluck().all()
-    .map(indianMobileDigits).filter(Boolean));
+function sharedNumbers(db, rows) {
+  const counts = new Map();
+  const existing = db.prepare("SELECT phone FROM members WHERE phone IS NOT NULL").pluck().all().map(indianMobileDigits);
+  for (const phone of [...existing, ...rows.map((row) => row.phone)]) {
+    if (phone) counts.set(phone, (counts.get(phone) ?? 0) + 1);
+  }
+  return rows.filter((row) => counts.get(row.phone) > 1).map(({ name, phone }) => ({ name, phone }));
 }
 
 function importedDate(value) {
@@ -54,8 +58,6 @@ function previewImport(db, rows, columns, plans) {
   const fields = [...REQUIRED_COLUMNS, ...OPTIONAL_COLUMNS];
   const used = fields.filter((field) => Number.isInteger(columns[field]) && columns[field] >= 0).map((field) => columns[field]);
   if (new Set(used).size !== used.length) throw new Error("Map each field to a different column.");
-  const phones = existingPhones(db);
-  const seen = new Set();
   const byPlanName = new Map(plans.map((plan) => [plan.name.toLowerCase(), plan]));
   const valid = [];
   const errors = [];
@@ -69,8 +71,6 @@ function previewImport(db, rows, columns, plans) {
     }
     const phone = indianMobileDigits(data.phone);
     if (!phone) problems.push("Invalid phone number");
-    else if (phones.has(phone)) problems.push("Phone number already exists");
-    else if (seen.has(phone)) problems.push("Duplicate phone number in this file");
 
     const plan = byPlanName.get(String(data.plan).trim().toLowerCase());
     if (!plan) problems.push("Unknown plan");
@@ -82,26 +82,22 @@ function previewImport(db, rows, columns, plans) {
     if (!problems.length) {
       const checked = validateMemberInput({ ...data, phone, plan: plan.name, joinDate, expiryDate }, { isNew: true });
       if (checked.error) problems.push(checked.error);
-      else {
-        seen.add(phone);
-        valid.push(checked.value);
-      }
+      else valid.push(checked.value);
     }
     if (problems.length) errors.push({ row: number, message: problems.join(". ") });
   }
-  return { valid, errors };
+  return { valid, errors, shared: sharedNumbers(db, valid) };
 }
 
-function commitImport(db, rows, { snapshot, today }) {
+function commitImport(db, rows, { snapshot, today, shared = [] }) {
   if (!rows.length) throw new Error("There are no eligible rows to import.");
   snapshot();
   return db.transaction(() => {
-    const phones = existingPhones(db);
+    const sharedRows = sharedNumbers(db, rows);
     for (const member of rows) {
-      if (phones.has(member.phone)) throw new Error("A phone number now already exists. Run the preview again.");
       registerMember(db, { ...member, photo: null, descriptorJson: null, remindersEnabled: 0 }, today, undefined, { imported: true });
-      phones.add(member.phone);
     }
+    for (const row of sharedRows) shared.push(row);
     return rows.length;
   }).immediate();
 }

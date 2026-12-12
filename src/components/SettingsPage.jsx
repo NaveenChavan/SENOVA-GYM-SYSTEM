@@ -38,6 +38,7 @@ const SettingsPage = ({ openPlans = false }) => {
 
   const [gymConfig, setGymConfig] = useState({
     gymName: "",
+    gymLogo: "",
     gymPhone: "",
     trainerName: "",
     upiVpa: "",
@@ -245,6 +246,7 @@ const SettingsPage = ({ openPlans = false }) => {
       setGymConfig({
         ...settings,
         upiVpa: settings.upiVpa || "",
+        gymLogo: settings.gymLogo || "",
         allowPhonePhotoCapture: phoneCaptureAllowed(settings),
         gymPlans: normalizePlans(settings.gymPlans),
         personalPlans: settings.personalPlans || ["PT Monthly - ₹5000", "PT 3 Months - ₹12000"],
@@ -262,7 +264,43 @@ const SettingsPage = ({ openPlans = false }) => {
     }
   }, [settings]);
 
+  const [logoBusy, setLogoBusy] = useState(false);
+
+  async function chooseLogo(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || logoBusy) return;
+    if (!/\.(png|jpe?g|svg)$/i.test(file.name) || file.size > 1024 * 1024) {
+      showToast("Choose a PNG, JPG or SVG logo under 1 MB.", "error");
+      return;
+    }
+    setLogoBusy(true);
+    let url;
+    try {
+      const mime = /\.svg$/i.test(file.name) ? "image/svg+xml" : /\.png$/i.test(file.name) ? "image/png" : "image/jpeg";
+      // Load as an image, where Chromium disables SVG scripts and external resources.
+      // Only the rasterized PNG is saved or sent through IPC.
+      const image = new Image();
+      url = URL.createObjectURL(file.slice(0, file.size, mime));
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 256 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const gymLogo = canvas.toDataURL("image/png");
+      setGymConfig((config) => ({ ...config, gymLogo }));
+    } catch {
+      showToast("Could not open that logo. Choose a valid PNG, JPG or SVG image.", "error");
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      setLogoBusy(false);
+    }
+  }
+
   const handleSave = () => {
+    if (logoBusy) return;
     if (!gymConfig.gymName || !gymConfig.gymPhone) {
       showToast(
         "Gym Name and WhatsApp Number are mandatory for initial onboarding!",
@@ -289,7 +327,7 @@ const SettingsPage = ({ openPlans = false }) => {
         "save-settings-response",
         (_event, arg) => {
           if (arg.success) {
-            showToast("Gym Profile Configuration Saved Successfully!", "success");
+            showToast("Settings saved.", "success");
             // Refresh centralized store so all pages get updated settings
             refreshAll();
           } else showToast(arg.error || "Could not save settings.", "error");
@@ -356,7 +394,7 @@ const SettingsPage = ({ openPlans = false }) => {
 
   if (openPlans) {
     return (
-      <div className="workspace-section workspace-section-with-footer space-y-5">
+      <div className="workspace-section workspace-section-with-footer space-y-4">
         <header className="workspace-page-title">
           <h2>Plans</h2>
           <p>Manage membership durations, prices and personal training plans.</p>
@@ -549,6 +587,16 @@ const SettingsPage = ({ openPlans = false }) => {
               text — it does not control which WhatsApp account actually
               sends messages. Use "Reconnect WhatsApp" below to change that.
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+            <span className="workspace-mark" aria-hidden="true">{gymConfig.gymLogo ? <img src={gymConfig.gymLogo} alt="" /> : (gymConfig.gymName.trim()[0] || "G").toLocaleUpperCase()}</span>
+            <label className="text-sm font-semibold">Gym logo
+              <input className="mt-1 block" type="file" accept=".png,.jpg,.jpeg,.svg" disabled={logoBusy} onChange={chooseLogo} />
+              <span className="block text-xs font-normal text-slate-600">PNG, JPG or SVG · 1 MB maximum</span>
+            </label>
+            {gymConfig.gymLogo && <button type="button" className="desk-button" disabled={logoBusy}
+              onClick={() => setGymConfig((config) => ({ ...config, gymLogo: "" }))}>Remove logo</button>}
           </div>
 
           <label className="text-xs text-slate-600 md:col-span-2">

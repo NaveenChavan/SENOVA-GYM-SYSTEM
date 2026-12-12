@@ -19,7 +19,10 @@ fs.mkdirSync(pinnedUserDataDir, { recursive: true });
 app.setPath("userData", pinnedUserDataDir);
 
 const { Client, LocalAuth } = require("whatsapp-web.js");
+const { createTrainerMembership } = require("./backend/trainerMemberships.js");
+const { validateGymLogo } = require("./backend/gymLogo.js");
 const cameraServer = require("./src/services/cameraServer");
+const androidCapture = require("./backend/androidCapture.js").createAndroidCapture();
 const { openEncryptedDatabase } = require("./db.js");
 const ledger = require("./backend/ledger.js");
 const { readMemberActivity } = require("./backend/memberActivity.js");
@@ -235,7 +238,7 @@ function broadcastTrainersAndMembers(targetEvent = null) {
     trainers = db.prepare(`SELECT * FROM trainers ORDER BY id DESC`).all();
     const today = localDateStr();
     members = db
-      .prepare(`SELECT id, name, phone, assignedTrainerId, status, expiryDate FROM members`)
+      .prepare(`SELECT id, name, phone, assignedTrainerId, status, expiryDate, joinDate, member_type FROM members`)
       .all().filter((member) => memberStatus(member, today) === "Active");
   } catch (err) {
     logger.error("[broadcastTrainersAndMembers]", err.message);
@@ -717,7 +720,12 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
   try {
     if (!phoneCaptureAllowed(readSettingsObject())) return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
     if (options.consentGranted !== true) return { success: false, error: "Record the member’s consent before starting phone capture." };
+    const usb = options.usb === true;
+    if (usb) await androidCapture.detect();
+    if (!roleSession.getRole()) return { success: false, error: LOCKED_MESSAGE };
+    if (!phoneCaptureAllowed(readSettingsObject())) return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
     const session = await cameraServer.startSession({
+      usb,
       ip: typeof options.ip === "string" ? options.ip : undefined,
     });
     if (!roleSession.getRole()) {
@@ -732,6 +740,26 @@ ipcMain.handle("start-camera-session", async (_event, options = {}) => {
       url: session.url, expiresAt: session.expiresAt, ip: session.ip, candidates: session.candidates };
   } catch (error) {
     return { success: false, error: error.message || "Could not start the camera capture server." };
+  }
+});
+
+ipcMain.handle("camera-session-status", (_event, sessionId) => {
+  const denied = guardWrite("camera.status");
+  if (denied) return { success: false, error: denied.error };
+  if (!phoneCaptureAllowed(readSettingsObject())) return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
+  const session = typeof sessionId === "string" && cameraServer.getSession(sessionId);
+  return { success: true, connected: Boolean(session?.captureAddress && session.expiresAt > Date.now()) };
+});
+
+ipcMain.handle("open-android-capture", async (_event, sessionId) => {
+  const denied = guardWrite("camera.openAndroid");
+  if (denied) return { success: false, error: denied.error };
+  if (!phoneCaptureAllowed(readSettingsObject())) return { success: false, error: PHONE_CAPTURE_OFF_MESSAGE };
+  try {
+    await cameraServer.openUsb(sessionId, androidCapture.open);
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 
@@ -839,22 +867,15 @@ ipcMain.on("add-member", (event, rawData) => {
         : null;
 
     const sendBill = remindersEnabled === 1 && isMessageTypeEnabled("bill", readSettingsObject().whatsappTemplateEnabled);
-    const register = (details) => {
-      const owner = phoneRules.findPhoneOwner(db, details.phone, { includeMemberId: true });
-      if (owner) {
-        const error = new Error(owner.kind === "member" ? "A member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.`);
-        if (owner.kind === "member") error.existingMemberId = owner.id;
-        throw error;
-      }
-      return ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson, remindersEnabled },
+    const register = (details) =>
+      ledger.registerMember(db, { ...memberData, ...details, joinTime, consentGranted, descriptorJson, remindersEnabled },
         localDateStr(), undefined, { details: true });
-    };
     const registered = enquiryId == null ? register(memberData) : convertEnquiry(db, enquiryId, register);
     event.reply("add-member-response", { success: true, ...registered, sendBill });
     broadcastMembersList();
     broadcastTrainersAndMembers();
   } catch (err) {
-    event.reply("add-member-response", { success: false, error: err.message, existingMemberId: err.existingMemberId });
+    event.reply("add-member-response", { success: false, error: err.message });
   }
 });
 
@@ -890,15 +911,8 @@ ipcMain.on("update-member", (event, rawPayload) => {
   if (remindersEnabled != null && ![0, 1].includes(remindersEnabled)) {
     return event.reply("update-member-response", { success: false, error: "Choose whether the member allows WhatsApp messages." });
   }
-  const { phone } = checked.value;
 
   try {
-    // Prevent duplicate phone on edit (exclude current member).
-    const owner = phoneRules.findPhoneOwner(db, phone, { excludeMemberId: id });
-    if (owner) {
-      return event.reply("update-member-response", { success: false, error: owner.kind === "member" ? "Another member with this mobile number already exists." : `This number already belongs to trainer ${owner.name}.` });
-    }
-
     memberRecords.updateMember(db, { ...checked.value, id, joinTime, photoChanged, faceDescriptor, remindersEnabled, consentGranted }, roleSession.getRole());
     event.reply("update-member-response", { success: true });
     broadcastMembersList();
@@ -1064,7 +1078,7 @@ ipcMain.handle("preview-member-import", (_event, columns) => {
     const plans = normalizePlans(readSettingsObject().gymPlans);
     const preview = previewImport(db, session.spreadsheet.rows, columns, plans);
     session.preview = { rows: preview.valid, plans: JSON.stringify(plans) };
-    return { success: true, ready: preview.valid.length, errors: preview.errors };
+    return { success: true, ready: preview.valid.length, errors: preview.errors, shared: preview.shared };
   } catch (err) {
     return { success: false, error: err.message || "Could not preview the spreadsheet." };
   }
@@ -1083,16 +1097,30 @@ ipcMain.handle("commit-member-import", () => {
     }
     let snapshotPath;
     const dataVersion = db.pragma("data_version", { simple: true });
+    const shared = [];
     const imported = commitImport(db, preview.rows, {
-      today: localDateStr(), snapshot: () => { snapshotPath = snapshotBeforeMigration(db, getDbBackupDir(), "pre-import"); },
+      shared, today: localDateStr(), snapshot: () => { snapshotPath = snapshotBeforeMigration(db, getDbBackupDir(), "pre-import"); },
     });
     memberImportSession = null;
     latestImportUndo = createImportUndo(db, snapshotPath, dataVersion);
     broadcastMembersList();
     broadcastTrainersAndMembers();
-    return { success: true, imported, snapshotName: path.basename(snapshotPath) };
+    return { success: true, imported, shared, snapshotName: path.basename(snapshotPath) };
   } catch (err) {
     return { success: false, error: err.message || "Could not import members." };
+  }
+});
+
+ipcMain.handle("create-trainer-membership", (_event, payload) => {
+  const denied = guardWrite("trainer.membership");
+  if (denied) return { success: false, error: denied.error };
+  if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+  try {
+    const memberId = createTrainerMembership(db, payload, normalizePlans(readSettingsObject().gymPlans), roleSession.getRole());
+    broadcastMembersList();
+    return { success: true, memberId };
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 });
 
@@ -1105,10 +1133,9 @@ ipcMain.on("add-trainer", (event, trainerData) => {
   const { name, specialization, phone } = checked.value;
 
   try {
-    // Prevent duplicate trainer phone numbers (and numbers already used by a member)
-    const owner = phoneRules.findPhoneOwner(db, phone);
+    const owner = phoneRules.findTrainerByPhone(db, phone);
     if (owner) {
-      return event.reply("add-trainer-response", { success: false, error: owner.kind === "trainer" ? "A trainer with this mobile number already exists." : `This number already belongs to member ${owner.name}.` });
+      return event.reply("add-trainer-response", { success: false, error: "A trainer with this mobile number already exists." });
     }
 
     db.prepare(
@@ -1133,9 +1160,9 @@ ipcMain.on("update-trainer", (event, payload) => {
   const { name, specialization, phone } = checked.value;
 
   try {
-    const owner = phoneRules.findPhoneOwner(db, phone, { excludeTrainerId: id });
+    const owner = phoneRules.findTrainerByPhone(db, phone, id);
     if (owner) {
-      return event.reply("update-trainer-response", { success: false, error: owner.kind === "trainer" ? "Another trainer with this mobile number already exists." : `This number already belongs to member ${owner.name}.` });
+      return event.reply("update-trainer-response", { success: false, error: "Another trainer with this mobile number already exists." });
     }
     const info = db.prepare(`UPDATE trainers SET name = ?, specialization = ?, phone = ? WHERE id = ?`).run(name, specialization, phone, id);
     if (info.changes === 0) return event.reply("update-trainer-response", { success: false, error: "Trainer not found." });
@@ -1251,7 +1278,7 @@ ipcMain.on("get-today-attendance", (event) => {
   if (denyLockedRead(event, "get-today-attendance-response")) return;
   const today = localDateStr();
   try {
-    const rows = db.prepare(`SELECT * FROM attendance WHERE date = ? ORDER BY id DESC`).all(today);
+    const rows = db.prepare(`SELECT a.*, m.member_type FROM attendance a LEFT JOIN members m ON m.id = a.memberId WHERE a.date = ? ORDER BY a.id DESC`).all(today);
     event.reply("get-today-attendance-response", { success: true, data: rows });
   } catch (err) {
     event.reply("get-today-attendance-response", { success: false, error: err.message });
@@ -1261,7 +1288,7 @@ ipcMain.on("get-today-attendance", (event) => {
 ipcMain.on("get-attendance-history", (event, date) => {
   if (denyLockedRead(event, "get-attendance-history-response")) return;
   try {
-    const rows = db.prepare(`SELECT * FROM attendance WHERE date = ? ORDER BY id DESC`).all(date);
+    const rows = db.prepare(`SELECT a.*, m.member_type FROM attendance a LEFT JOIN members m ON m.id = a.memberId WHERE a.date = ? ORDER BY a.id DESC`).all(date);
     event.reply("get-attendance-history-response", { success: true, data: rows });
   } catch (err) {
     event.reply("get-attendance-history-response", { success: false, error: err.message });
@@ -1285,6 +1312,7 @@ ipcMain.on("save-settings", (event, settingsData) => {
   const denied = guardWrite("settings.save");
   if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
+    if (Object.hasOwn(settingsData, "gymLogo")) validateGymLogo(settingsData.gymLogo);
     const hasProviderChange = Object.hasOwn(settingsData, "whatsappProvider");
     if (hasProviderChange && !PROVIDER_IDS.includes(settingsData.whatsappProvider)) throw new Error("Choose a valid messaging provider.");
     const previousProvider = hasProviderChange ? activeMessagingProvider() : null;
@@ -2631,8 +2659,18 @@ ipcMain.on("export-report-csv", async (event, payload) => {
   }
 });
 
+let captureShutdownFinished = false;
+app.on("before-quit", (event) => {
+  if (captureShutdownFinished) return;
+  event.preventDefault();
+  void cameraServer.stopAllSessions().finally(() => {
+    captureShutdownFinished = true;
+    app.quit();
+  });
+});
+
 app.on("window-all-closed", () => {
-  void cameraServer.stopAllSessions();
+  if (process.platform === "darwin") void cameraServer.stopAllSessions();
   if (whatsappClient) {
     whatsappClient.destroy().catch(() => {});
     whatsappClient = null;

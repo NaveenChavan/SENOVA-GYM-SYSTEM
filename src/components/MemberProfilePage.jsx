@@ -57,6 +57,8 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
   const [section, setSection] = useState("Overview");
   const [activity, setActivity] = useState(null);
   const [activityError, setActivityError] = useState("");
+  const photoDialog = useRef(null);
+  const profileActions = useRef(null);
   const headingRef = useRef(null);
 
   useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, []);
@@ -118,6 +120,8 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
     );
   }
 
+  const isTrainer = member.member_type === "trainer";
+  const editPlans = isTrainer && !gymPlans.some(({ name }) => name === "Staff") ? [{ name: "Staff" }, ...gymPlans] : gymPlans;
   const avatar = getAvatarStyles(member.name);
   const trainer = trainers.find((t) => String(t.id) === String(member.assignedTrainerId));
   const status = memberStatus(member);
@@ -194,7 +198,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
         assignedTrainerId: editForm.assignedTrainerId || "None",
         joinDate: editForm.joinDate || null,
         joinTime: editForm.joinTime || null,
-        expiryDate: editForm.expiryDate || calculateExpiry(gymPlans, editForm.plan, editForm.joinDate) || null,
+        expiryDate: isTrainer ? (editForm.expiryDate || null) : editForm.expiryDate || calculateExpiry(gymPlans, editForm.plan, editForm.joinDate),
         remindersEnabled: editForm.remindersEnabled === 0 ? 0 : 1,
         photo: editForm._photoChanged ? editForm.photo : undefined,
         photoChanged: editForm._photoChanged === true,
@@ -241,11 +245,13 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
 
   const expiryTone = status === "Expired" ? "Expired" : status === "Active" && daysRemaining !== null && daysRemaining <= 7 ? "Expiring" : status;
   let expiryLabel = "No end date";
-  if (status === "Frozen") expiryLabel = "Membership frozen";
-  else if (daysRemaining === 0) expiryLabel = "Today";
-  else if (daysRemaining === 1) expiryLabel = "Tomorrow";
-  else if (daysRemaining > 1) expiryLabel = `In ${daysRemaining} days`;
-  else if (daysRemaining < 0) expiryLabel = `${Math.abs(daysRemaining)} ${daysRemaining === -1 ? "day" : "days"} ago`;
+  if (status === "Scheduled") expiryLabel = "Membership scheduled";
+  else if (status === "Frozen") expiryLabel = "Membership frozen";
+  else if (daysRemaining === 0) expiryLabel = "Ends today";
+  else if (daysRemaining > 0) expiryLabel = `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left`;
+  else if (daysRemaining < 0) expiryLabel = `Ended ${Math.abs(daysRemaining)} ${daysRemaining === -1 ? "day" : "days"} ago`;
+  const memberSince = activity?.dates?.memberSince || member.joinDate;
+  const initials = member.name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
 
   const pending = Number(member.amountPending) || 0;
   const remaining = membershipRemaining({ ...member, cycleStart: activity?.dates?.cycleStart }, localDateStr());
@@ -258,15 +264,48 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
     <article className="member-profile">
       <button type="button" className="member-back" onClick={onBack}><IconChevronLeft size={16} /> Members</button>
       <header className="member-profile-heading">
-        <div className="member-profile-identity">
-          <div>
-            <h2 ref={headingRef} tabIndex={-1}>{member.name}</h2>
-            <p>{[member.phone, member.plan].filter(Boolean).join(" · ")}</p>
+        <div className="member-profile-header-row">
+          <div className="member-profile-identity">
+            <button type="button" className="profile-avatar" aria-label={storedPhoto ? "Enlarge member photo" : "Add member photo"}
+              onClick={() => storedPhoto ? photoDialog.current.showModal() : startEdit()}>
+              {storedPhoto ? <img src={storedPhoto} alt="" /> : initials}
+            </button>
+            <div>
+              <h2 ref={headingRef} tabIndex={-1}>{member.name} {isTrainer && <span className="member-type-label">Trainer</span>}</h2>
+              <p>{[member.phone, member.plan, memberSince && `Member since ${formatDate(memberSince)}`].filter(Boolean).join(" · ")}</p>
+              <span className="profile-identity-status" data-status={expiryTone}>{expiryTone}</span>
+            </div>
           </div>
-          {storedPhoto && <img src={storedPhoto} alt={`${member.name} profile`} />}
+          {!isEditing && <div className="member-actions profile-header-actions">
+            {!isTrainer && <button type="button" className="desk-button desk-primary" onClick={() => onRenew(member)}>Renew membership</button>}
+            <details ref={profileActions} className="profile-action-menu" onKeyDown={(event) => {
+              if (event.key === "Escape" && profileActions.current.open) {
+                profileActions.current.open = false;
+                profileActions.current.querySelector("summary").focus();
+              }
+            }}>
+              <summary className="desk-button" aria-label="More member actions">•••</summary>
+              <div>
+                <button type="button" onClick={() => { profileActions.current.open = false; startEdit(); }}>Edit profile</button>
+                {pending > 0 && <button type="button" onClick={() => { profileActions.current.open = false; setIsDuesOpen(true); }}>Collect payment</button>}
+                {pending > 0 && member.remindersEnabled === 1 && <button type="button" onClick={async () => {
+                  profileActions.current.open = false;
+                  if (await showConfirm(`Queue a WhatsApp reminder for ${member.name}?`)) onSendReminder(member);
+                }}>Send WhatsApp reminder</button>}
+              </div>
+            </details>
+          </div>}
         </div>
-        {member.hasPhoto && !member.hasFaceDescriptor && <p className="profile-photo-warning">No face detected in the saved photo. Retake it in Details to use face-scan attendance.</p>}
+        {member.hasPhoto && !member.hasFaceDescriptor && <p className="profile-photo-warning">No face detected in the saved photo. Retake it in Edit profile to use face-scan attendance.</p>}
       </header>
+
+      <dialog ref={photoDialog} className="profile-photo-dialog" aria-label="Member photo">
+        {storedPhoto && <img src={storedPhoto} alt={`${member.name} profile`} />}
+        <div className="member-actions">
+          <button type="button" className="desk-button" onClick={() => photoDialog.current.close()}>Close</button>
+          <button type="button" className="desk-button desk-primary" onClick={() => { photoDialog.current.close(); startEdit(); }}>Change photo</button>
+        </div>
+      </dialog>
 
       {isEditing ? (
         <>
@@ -275,7 +314,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
             <button type="button" className="desk-button" onClick={cancelEdit}>Cancel</button>
           </div>
           <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="p-5 flex flex-col gap-5">
+            <div className="p-4 flex flex-col gap-4">
               {/* LEFT: photo / identity column */}
               <div className="flex flex-col items-start gap-3">
                 {(editForm._photoChanged ? editForm.photo : storedPhoto) ? (
@@ -326,7 +365,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
               {/* RIGHT: details column */}
               <div className="flex-1">
                 {isEditing ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs text-slate-500 block mb-1.5 font-bold">Full Name</label>
                       <input
@@ -380,12 +419,12 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                           setEditForm((prev) => ({
                             ...prev,
                             plan: newPlan,
-                            expiryDate: calculateExpiry(gymPlans, newPlan, prev.joinDate),
+                            expiryDate: isTrainer ? prev.expiryDate : calculateExpiry(gymPlans, newPlan, prev.joinDate),
                           }));
                         }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600"
                       >
-                        {gymPlans.map((p) => (
+                        {editPlans.map((p) => (
                           <option key={p.name} value={p.name}>{p.name}</option>
                         ))}
                       </select>
@@ -414,7 +453,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                           setEditForm((prev) => ({
                             ...prev,
                             joinDate: newJoinDate,
-                            expiryDate: calculateExpiry(gymPlans, prev.plan, newJoinDate),
+                            expiryDate: isTrainer ? prev.expiryDate : calculateExpiry(gymPlans, prev.plan, newJoinDate),
                           }));
                         }}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold focus:outline-none focus:border-blue-600"
@@ -432,18 +471,19 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
 
                     <div>
                       <label className="text-xs text-slate-500 block mb-1.5 font-bold">
-                        Expiry Date <span className="text-slate-400 font-medium">(auto-calculated)</span>
+                        {isTrainer ? "End date (optional)" : "Expiry date"}
                       </label>
                       <input
-                        type="text"
-                        readOnly
-                        value={editForm.expiryDate || ""}
-                        title="Automatically recalculated from Joining Date + Plan."
-                        className="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-500 cursor-not-allowed"
+                        type={isTrainer ? "date" : "text"}
+                        readOnly={!isTrainer}
+                        min={isTrainer ? editForm.joinDate : undefined}
+                        onChange={isTrainer ? (event) => setEditForm({ ...editForm, expiryDate: event.target.value }) : undefined}
+                        value={isTrainer ? editForm.expiryDate || "" : formatDate(editForm.expiryDate)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm"
                       />
                     </div>
 
-                    <div>
+                    {!isTrainer && <div>
                       <label className="text-xs text-slate-500 block mb-1.5 font-bold">Payment Mode</label>
                       <select
                         value={editForm.paymentMode || ""}
@@ -454,7 +494,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                           <option key={mode} value={mode}>{mode}</option>
                         ))}
                       </select>
-                    </div>
+                    </div>}
                     <div>
                       <span className="text-xs text-slate-500 block mb-1.5 font-bold">Status</span>
                       <span className="text-sm font-bold">{status}</span>
@@ -494,30 +534,26 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
           </div>
           {section === "Overview" && (
             <>
-              <section className="profile-card profile-expiry" aria-label="Membership status">
-                <p>{status === "Frozen" ? "Membership status" : status === "Expired" ? "Membership ended" : "Membership ends"}</p>
-                <strong data-status={expiryTone}>{expiryLabel}</strong>
+              <section className="profile-card profile-expiry" aria-label="Membership dates">
+                <p>Membership</p>
+                <div>
+                  <span>{[member.plan, activity?.dates?.cycleStart || member.joinDate ? formatDate(activity?.dates?.cycleStart || member.joinDate) : null].filter(Boolean).join(" · ")}{member.expiryDate && ` to ${formatDate(member.expiryDate)}`}</span>
+                  <strong data-status={expiryTone}>{expiryLabel}</strong>
+                </div>
                 {remaining !== null && <progress className="membership-progress" data-status={expiryTone} aria-label="Membership time remaining" value={remaining} max={100} />}
-                <div><span>Started {formatDate(activity?.dates?.cycleStart || member.joinDate)}</span><span>Ends {formatDate(member.expiryDate)}</span></div>
               </section>
-              <dl className="profile-card profile-summary">
+              <dl className="profile-card profile-summary profile-summary-grid">
                 <div><dt>Dues</dt><dd className={pending > 0 ? "status-danger" : undefined}>{formatMoney(pending)}</dd></div>
                 <div><dt>Last visit</dt><dd>{lastVisitLabel}</dd></div>
+                <div><dt>Trainer</dt><dd>{trainer?.name || "General training"}</dd></div>
+                <div><dt>Payment method</dt><dd>{member.paymentMode || "—"}</dd></div>
               </dl>
-              <div className="member-actions">
-                <button type="button" className="desk-button desk-primary" onClick={() => onRenew(member)}>Renew membership</button>
-                {pending > 0 && <button type="button" className="desk-button" onClick={() => setIsDuesOpen(true)}>Collect {formatMoney(pending)}</button>}
-                {pending > 0 && member.remindersEnabled === 1 && (
-                  <button type="button" className="desk-button" onClick={async () => {
-                    if (await showConfirm(`Queue a WhatsApp reminder for ${member.name}?`)) onSendReminder(member);
-                  }}>Send WhatsApp reminder</button>
-                )}
-              </div>
             </>
           )}
           {section === "Payments" && (
             <>
               <dl className="profile-card profile-summary">
+                {member.cycleCharge != null && <div><dt>Current membership charge</dt><dd>{formatMoney(member.cycleCharge)}</dd></div>}
                 <div><dt>Amount paid</dt><dd>{formatMoney(Number(member.amountPaid) || 0)}</dd></div>
                 <div><dt>Outstanding dues</dt><dd className={pending > 0 ? "status-danger" : undefined}>{formatMoney(pending)}</dd></div>
               </dl>
@@ -531,7 +567,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
               </section>
               <div className="member-actions">
                 {pending > 0 && <button type="button" className="desk-button desk-primary" onClick={() => setIsDuesOpen(true)}>Collect {formatMoney(pending)}</button>}
-                {owner && <>
+                {owner && !isTrainer && <>
                   <button type="button" className="desk-button" onClick={() => setCorrection("collected")}>Correct collected amount</button>
                   <button type="button" className="desk-button" onClick={() => setCorrection("pending")}>Waive or correct pending</button>
                 </>}
@@ -557,7 +593,6 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                 {member.joinTime && <div><dt>Joining time</dt><dd>{formatTime(member.joinTime)}</dd></div>}
                 {member.paymentMode && <div><dt>Payment method</dt><dd>{member.paymentMode}</dd></div>}
               </dl>
-              <button type="button" className="desk-button" onClick={startEdit}>Edit profile</button>
               <MemberProgress key={member.id} memberId={member.id} owner={owner} />
               {owner && (
                 <div className="flex flex-wrap items-center gap-3">
@@ -568,8 +603,11 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                       {format.toUpperCase()}
                     </button>
                   ))}
-                  <button type="button" onClick={confirmMemberErasure} disabled={eraseBusy}
-                    className="ml-auto rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Erase member data</button>
+                </div>
+              )}
+              {owner && (
+                <div className="profile-privacy-action">
+                  <button type="button" onClick={confirmMemberErasure} disabled={eraseBusy}>Erase member data</button>
                 </div>
               )}
 

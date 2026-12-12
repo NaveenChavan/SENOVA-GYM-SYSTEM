@@ -18,7 +18,7 @@ function fixture(t) {
   return { db, dir };
 }
 
-test("CSV preview reports existing/sheet duplicates, bad dates and unknown plans while keeping the source untouched", async (t) => {
+test("CSV preview accepts shared numbers and reports bad dates and unknown plans while keeping the source untouched", async (t) => {
   const { db, dir } = fixture(t);
   insertMember(db, { phone: "9000000001" });
   const file = path.join(dir, "fixture.csv");
@@ -26,15 +26,14 @@ test("CSV preview reports existing/sheet duplicates, bad dates and unknown plans
   const data = await readSpreadsheet(file);
   assert.deepEqual(data.headers, ["Name", "Phone", "Plan", "Joined", "Paid"]);
   const preview = previewImport(db, data.rows, columns, plans);
-  assert.deepEqual(preview.valid.map(({ phone }) => phone), ["9000000002"]);
-  assert.equal(preview.errors.length, 3);
-  assert.match(preview.errors[0].message, /already exists/i);
-  assert.match(preview.errors[1].message, /duplicate/i);
-  assert.match(preview.errors[2].message, /phone.*plan.*date/i);
+  assert.deepEqual(preview.valid.map(({ phone }) => phone), ["9000000001", "9000000002", "9000000002"]);
+  assert.deepEqual(preview.shared.map(({ name }) => name), ["Existing", "Good", "Repeated"]);
+  assert.equal(preview.errors.length, 1);
+  assert.match(preview.errors[0].message, /phone.*plan.*date/i);
   assert.equal(db.prepare("SELECT COUNT(*) FROM members").pluck().get(), 1);
 });
 
-test("import takes a snapshot, posts eligible rows once, and rolls back on a stale duplicate", (t) => {
+test("import takes a snapshot, and includes a number shared after preview", (t) => {
   const { db, dir } = fixture(t);
   const preview = previewImport(db, [
     { number: 2, cells: ["Alpha", "9000000011", "Monthly", "2025-01-01", "100"] },
@@ -42,11 +41,11 @@ test("import takes a snapshot, posts eligible rows once, and rolls back on a sta
   ], columns, plans);
   insertMember(db, { phone: "9000000012" });
   const snap = path.join(dir, "before-import.db");
-  assert.throws(() => commitImport(db, preview.valid, { snapshot: () => snapshotDatabase(db, snap), today: "2025-01-11" }), /changed|already/i);
+  const shared = [];
+  assert.equal(commitImport(db, preview.valid, { snapshot: () => snapshotDatabase(db, snap), today: "2025-01-11", shared }), 2);
+  assert.deepEqual(shared, [{ name: "Beta", phone: "9000000012" }]);
   assert.equal(fs.existsSync(snap), true);
-  assert.equal(db.prepare("SELECT COUNT(*) FROM members").pluck().get(), 1);
-  assert.equal(db.prepare("SELECT COUNT(*) FROM payments").pluck().get(), 0);
-  assert.equal(commitImport(db, [preview.valid[0]], { snapshot: () => true, today: "2025-01-11" }), 1);
+  assert.equal(db.prepare("SELECT COUNT(*) FROM members").pluck().get(), 3);
   assert.equal(db.prepare("SELECT remindersEnabled FROM members WHERE phone = '9000000011'").pluck().get(), 0);
   assert.equal(db.prepare("SELECT SUM(amount) FROM payments").pluck().get(), 100);
 });

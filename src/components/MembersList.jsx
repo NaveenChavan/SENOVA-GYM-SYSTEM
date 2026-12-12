@@ -11,6 +11,8 @@ import { IconPlus, IconSearch, IconUsers } from "../design/icons";
 import PageControls from "./ui/PageControls";
 import { pageRange } from "../../shared/pagination.js";
 import MemberImportWizard from "./MemberImportWizard";
+import MembershipPriceFields from "./MembershipPriceFields";
+import { membershipCharge, outstandingFor, pricedTrainingOptions } from "../../shared/membershipPricing.js";
 import PaymentUpiQr from "./PaymentUpiQr";
 import PaymentReceiptDialog from "./PaymentReceiptDialog";
 import { localDateStr, addDays, isExpired, daysRemaining, memberStatus } from "../../shared/dates.js";
@@ -91,10 +93,16 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
     plan: "",
     paymentMode: "Cash",
     amountPaid: "",
-    amountPending: "0",
+    charge: "",
+    trainingPlan: "",
   });
-
   const gymPlans = useMemo(() => normalizePlans(settings.gymPlans), [settings.gymPlans]);
+  const training = pricedTrainingOptions(settings.personalPlans);
+  const extra = training.find(({ name }) => name === renewForm.trainingPlan)?.price ?? 0;
+  const renewalCharge = membershipCharge(gymPlans, renewForm.plan, extra, renewForm.charge);
+  const renewalOutstanding = outstandingFor(renewalCharge, renewForm.amountPaid);
+
+
   const paymentModes = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
 
   // Refresh store data whenever MembersList mounts
@@ -233,7 +241,8 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
       plan: gymPlans[0].name,
       paymentMode: "Cash",
       amountPaid: gymPlans[0].price > 0 ? String(gymPlans[0].price) : "",
-      amountPending: "0",
+      charge: "",
+      trainingPlan: "",
       startDate: today,
       notes: "",
     });
@@ -242,7 +251,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
   useEffect(() => {
     if (!requestedAction) return;
     const member = members.find((item) => item.id === requestedAction.id);
-    if (member && requestedAction.type === "renew") openRenewModal(member);
+    if (member && member.member_type !== "trainer" && requestedAction.type === "renew") openRenewModal(member);
     if (member && requestedAction.type === "collect") setDuesMember(member);
     onActionHandled();
   }, [members, onActionHandled, openRenewModal, requestedAction]);
@@ -251,6 +260,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
     // BUG FIX: block a second submit while this renewal is already in flight.
     if (pendingRenewRef.current) return;
 
+    if (renewalCharge === null) return showToast("Enter a valid price charged.", "error");
     if (!renewForm.amountPaid && renewForm.amountPaid !== 0) {
       return showToast("Amount Paid is required for renewal.", "error");
     }
@@ -277,7 +287,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
         plan: renewForm.plan,
         paymentMode: renewForm.paymentMode,
         amountPaid: renewForm.amountPaid,
-        amountPending: renewForm.amountPending || "0",
+        cycleCharge: renewalCharge,
         expiryDate: newExpiry,
         startDate: isActive ? renewMember.expiryDate : renewForm.startDate,
         notes: renewForm.notes || "",
@@ -329,7 +339,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                 <button type="button" className="member-row-main" aria-current={selected ? "true" : undefined}
                   id={`member-row-${member.id}`}
                   onClick={() => onViewProfile(member.id)}>
-                  <span className="member-row-identity"><strong>{member.name}</strong><small>{member.plan || "No plan"}</small></span>
+                  <span className="member-row-identity"><strong>{member.name} {member.member_type === "trainer" && <span className="member-type-label">Trainer</span>}</strong><small>{member.plan || "No plan"}</small></span>
                   <span className="member-row-status"><strong data-status={displayStatus}>{displayStatus}</strong>{detail && <small className={hasDues ? "status-danger" : undefined}>{detail}</small>}</span>
                 </button>
                 <button type="button" className="member-row-menu" aria-label={`Actions for ${member.name}`}
@@ -362,10 +372,10 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                          Send Reminder
                       </button>
                     )}
-                    <button type="button" onClick={() => { openRenewModal(member); setMenuOpenId(null); }}
+                    {member.member_type !== "trainer" && <button type="button" onClick={() => { openRenewModal(member); setMenuOpenId(null); }}
                       className="w-full text-left px-3.5 py-2 text-xs font-semibold hover:bg-slate-50">
                       Renew membership
-                    </button>
+                    </button>}
                     <button
                       onClick={() => { triggerFreeze(member); setMenuOpenId(null); }}
                       className="w-full text-left px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-slate-600 transition-all flex items-center gap-2"
@@ -488,8 +498,8 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                   value={renewForm.plan}
                   onChange={(e) => {
                     // Choosing a plan fills the amount from its price (still editable).
-                    const price = planPrice(gymPlans, e.target.value);
-                    setRenewForm({ ...renewForm, plan: e.target.value, ...(price > 0 ? { amountPaid: String(price) } : {}) });
+                    const price = planPrice(gymPlans, e.target.value) + extra;
+                    setRenewForm({ ...renewForm, plan: e.target.value, charge: "", amountPaid: price > 0 ? String(price) : "" });
                   }}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                 >
@@ -534,11 +544,14 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                 </select>
               </div>
 
+              <MembershipPriceFields prefix="renew" draft={renewForm} plans={gymPlans} training={training}
+                charge={renewalCharge} update={(patch) => setRenewForm((prev) => ({ ...prev, ...patch }))} />
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-slate-500 block mb-1.5 font-bold">Amount received (₹)</label>
+                  <label htmlFor="renew-received" className="text-xs text-slate-500 block mb-1.5 font-bold">Amount received (₹)</label>
                   <input
                     type="number"
+                    id="renew-received" min="0" step="0.01"
                     value={renewForm.amountPaid}
                     onChange={(e) => setRenewForm({ ...renewForm, amountPaid: e.target.value })}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
@@ -549,8 +562,8 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
                   <label className="text-xs text-slate-500 block mb-1.5 font-bold">New Unpaid Amount (₹)</label>
                   <input
                     type="number"
-                    value={renewForm.amountPending}
-                    onChange={(e) => setRenewForm({ ...renewForm, amountPending: e.target.value })}
+                    value={renewalOutstanding}
+                    readOnly
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
                     placeholder="0"
                   />

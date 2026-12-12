@@ -178,7 +178,7 @@ const AttendancePage = () => {
         ? "Access Denied: Account is Frozen! "
         : status === "Expired"
           ? "Access Denied: Membership Expired! "
-          : "Access Granted: Welcome Active Member! ";
+          : status === "Scheduled" ? "This membership has not started yet." : "Access granted.";
 
     if (accessGranted && windowElectron) {
       windowElectron.ipcRenderer.send("mark-attendance", {
@@ -197,6 +197,7 @@ const AttendancePage = () => {
       message: gateMessage,
       memberId: member.id,
       hasPhoto: !!member.hasPhoto,
+      memberType: member.member_type,
       ...extra,
     };
   };
@@ -543,7 +544,7 @@ const AttendancePage = () => {
   }, [membersList]);
 
   return (
-    <div className="workspace-section space-y-6">
+    <div className="workspace-section space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-4 pb-2">
         <div className="workspace-page-title">
           <h2>Attendance</h2>
@@ -682,9 +683,10 @@ const AttendancePage = () => {
               <div className="space-y-2">
                 <p className="text-sm font-bold text-slate-700">Select a member to check in.</p>
                 {searchMatches.map((member) => (
-                  <button key={member.id} type="button" className="block w-full text-left rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                  <button key={member.id} type="button" className="flex w-full items-center gap-3 text-left rounded-xl border border-slate-200 px-4 py-3 text-sm"
                     onClick={() => { setSearchMatches([]); setScanResults([evaluateAndMark(member)]); }}>
-                    {member.name} · {member.phone}
+                    <MemberAvatar memberId={member.id} hasPhoto={member.hasPhoto} name={member.name} className="w-9 h-9 shrink-0 text-xs" />
+                    <span><strong className="block">{member.name} {member.member_type === "trainer" && <span className="member-type-label">Trainer</span>}</strong>{member.plan || "No plan"}</span>
                   </button>
                 ))}
               </div>
@@ -711,6 +713,7 @@ const AttendancePage = () => {
                     <div>
                       <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
                         {result.name}
+                        {result.memberType === "trainer" && <span className="member-type-label">Trainer</span>}
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${result.success ? "bg-slate-50 text-emerald-700" : "bg-slate-50 text-slate-600"}`}
                         >
@@ -762,7 +765,7 @@ const AttendancePage = () => {
                 <div className="flex items-center gap-3">
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
-                    <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
+                    <p className="text-sm font-bold text-slate-800">{entry.memberName} {entry.member_type === "trainer" && <span className="member-type-label">Trainer</span>}</p>
                     <p className="text-xs text-slate-400">{entry.phone}</p>
                   </div>
                 </div>
@@ -778,7 +781,7 @@ const AttendancePage = () => {
       </div>
 
       {/* Attendance History */}
-      <div className="bg-white border border-slate-200/80 p-6 rounded-2xl space-y-4">
+      <div className="bg-white border border-slate-200/80 p-4 rounded-2xl space-y-4">
         <h3 className="text-xs font-bold text-blue-600 uppercase tracking-widest">
           Attendance history
         </h3>
@@ -811,7 +814,7 @@ const AttendancePage = () => {
                 <div className="flex items-center gap-3">
                   <MemberAvatar memberId={entry.memberId} hasPhoto={hasPhotoById.get(String(entry.memberId)) || false} name={entry.memberName} className="w-9 h-9 shrink-0 text-xs" />
                   <div>
-                    <p className="text-sm font-bold text-slate-800">{entry.memberName}</p>
+                    <p className="text-sm font-bold text-slate-800">{entry.memberName} {entry.member_type === "trainer" && <span className="member-type-label">Trainer</span>}</p>
                     <p className="text-xs text-slate-400">{entry.phone}</p>
                   </div>
                 </div>

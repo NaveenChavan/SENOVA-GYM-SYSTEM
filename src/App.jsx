@@ -119,6 +119,7 @@ function App() {
       <Sidebar
         role={role}
         gymName={settings.gymName}
+        gymLogo={settings.gymLogo}
         ownerIdentity={role === "owner" ? settings.ownerName || accountEmail : undefined}
         onLock={() => window.electron?.ipcRenderer.invoke("lock-session")}
         activeTab={activeTab}
@@ -155,7 +156,7 @@ function App() {
             onRegister={() => { setActiveTab("members"); window.scrollTo(0, 0); }} />
         )}
 
-        {activeTab === "trainer" && <TrainerDashboard />}
+        {activeTab === "trainer" && <TrainerDashboard onViewMembership={(id) => { setProfileMemberId(id); setActiveTab("membersList"); }} />}
 
         {activeTab === "attendance" && <AttendancePage />}
 

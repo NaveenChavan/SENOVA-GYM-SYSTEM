@@ -84,7 +84,7 @@ const WhatsAppHistory = () => {
   }, []);
 
   return (
-    <div className="workspace-section space-y-6">
+    <div className="workspace-section space-y-4">
       <div className="flex justify-between items-center border-b border-slate-200 pb-4">
         <div className="workspace-page-title">
           <h2>WhatsApp</h2>
@@ -108,7 +108,7 @@ const WhatsAppHistory = () => {
 
       <div className="max-w-4xl bg-white border border-slate-200 p-8 rounded-3xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
         {/* Left Side: Dynamic QR Slot */}
-        <div className="w-full aspect-square bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+        <div className="w-full aspect-square bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
           {status === "CONNECTED" ? (
             <div className="space-y-2">
               <span className="text-4xl"><IconCheck size={18} className="inline-block shrink-0" /></span>

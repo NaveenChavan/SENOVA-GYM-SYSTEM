@@ -276,3 +276,19 @@ test("dues collection uses the saved balance and rejects non-monetary input", (t
   assert.equal(result, 330);
   assert.equal(db.prepare("SELECT memberName FROM payments").pluck().get(), "Saved member");
 });
+
+test("a custom charge persists after collection and renewals retain previous unpaid dues", (t) => {
+  const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
+  runMigrations(db);
+  const id = ledger.registerMember(db, {
+    name: "Fixture", phone: "9000000011", age: null, sex: "", plan: "Monthly", paymentMode: "Cash",
+    amountPaid: 1000, amountPending: 1800, cycleCharge: 2800, joinDate: "2026-12-12", expiryDate: "2027-01-11",
+    photo: null, descriptorJson: null, remindersEnabled: 0,
+  }, "2026-12-12");
+  ledger.collectDues(db, { memberId: id, amount: 500, mode: "Cash" }, "2026-12-12");
+  assert.deepEqual(db.prepare("SELECT cycleCharge, amountPending FROM members WHERE id=?").get(id), { cycleCharge: 2800, amountPending: 1300 });
+  ledger.renewMember(db, { id, plan: "Monthly", paymentMode: "Cash", amountPaid: 1000,
+    amountPending: 1600, cycleCharge: 2600, startDate: "2027-01-11", expiryDate: "2027-02-10" }, "2026-12-12");
+  assert.deepEqual(db.prepare("SELECT cycleCharge, amountPending FROM members WHERE id=?").get(id), { cycleCharge: 2600, amountPending: 2900 });
+});

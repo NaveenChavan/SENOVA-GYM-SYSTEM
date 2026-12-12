@@ -1,3 +1,4 @@
+import { outstandingFor } from "../../shared/membershipPricing.js";
 import { formatMoney } from "../utils/displayFormat";
 import React, { useState, useEffect, useRef } from "react";
 import { useUI } from "../context/UIContext";
@@ -15,7 +16,8 @@ const PAYMENT_MODES = ["Cash", "UPI", "Google Pay", "PhonePe", "Card", "Other"];
  */
 const CollectDuesModal = ({ member, onClose, onDone }) => {
   const { showToast } = useUI();
-  const [amount, setAmount] = useState(String(member.amountPending || ""));
+  const balance = Number(member.amountPending) || 0;
+  const [amount, setAmount] = useState(balance ? String(balance) : "");
   const [mode, setMode] = useState("Cash");
   const [receipt, setReceipt] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -77,11 +79,16 @@ const CollectDuesModal = ({ member, onClose, onDone }) => {
             <input
               id="dues-received"
               type="number"
-              min="0"
+              min="0" step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:border-blue-600"
             />
+            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+              <span>Outstanding after payment {formatMoney(outstandingFor(balance, amount))}</span>
+              {Number(amount) !== balance && <button type="button" className="text-blue-700 underline"
+                onClick={() => setAmount(String(balance))}>Reset to pending balance</button>}
+            </div>
           </div>
           <div>
             <label htmlFor="dues-mode" className="text-sm text-slate-600 block mb-1.5 font-semibold">Payment method</label>

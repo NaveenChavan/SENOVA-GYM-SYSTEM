@@ -94,47 +94,42 @@ function addTrainer(db, name, phone) {
   return db.prepare(`INSERT INTO trainers (name, specialization, phone) VALUES (?, 'Bodybuilding', ?)`).run(name, phone).lastInsertRowid;
 }
 
-test("findPhoneOwner crosses members and trainers and honours the exclusions", () => {
+test("trainer lookup permits shared member numbers and finds legacy trainer formatting", (t) => {
   const { db, cleanup } = makeTempDb();
-  const m = insertMember(db, { name: "Mem", phone: "9000000001" });
-  const t = addTrainer(db, "Trn", "9000000002");
-  assert.deepEqual(phoneRules.findPhoneOwner(db, "9000000001"), { kind: "member", name: "Mem" });
-  assert.deepEqual(phoneRules.findPhoneOwner(db, "9000000002"), { kind: "trainer", name: "Trn" });
-  assert.equal(phoneRules.findPhoneOwner(db, "9000000001", { excludeMemberId: m.id }), null);
-  assert.equal(phoneRules.findPhoneOwner(db, "9000000002", { excludeTrainerId: t }), null);
-  assert.equal(phoneRules.findPhoneOwner(db, "9999999999"), null);
-  cleanup();
+  t.after(cleanup);
+  insertMember(db, { phone: "9000000001" });
+  assert.equal(phoneRules.findTrainerByPhone(db, "9000000001"), null);
+  const id = addTrainer(db, "Trainer", "+91 90000 00001");
+  assert.equal(phoneRules.findTrainerByPhone(db, "9000000001").id, id);
+  assert.equal(phoneRules.findTrainerByPhone(db, "9000000001", id), null);
 });
 
-test("unique indexes are created when there are no duplicates, and then enforce uniqueness", () => {
+test("trainer index enforces trainer uniqueness while members can share a number", (t) => {
   const { db, cleanup } = makeTempDb();
+  t.after(cleanup);
   insertMember(db, { phone: "9000000001" });
   assert.equal(phoneRules.phoneIndexesPending(db), true);
   assert.deepEqual(phoneRules.ensurePhoneIndexes(db), []);
   assert.equal(phoneRules.phoneIndexesPending(db), false);
-  assert.throws(() => insertMember(db, { phone: "9000000001" }), /UNIQUE/);
-  cleanup();
+  insertMember(db, { phone: "9000000001" });
+  addTrainer(db, "One", "9000000001");
+  assert.throws(() => addTrainer(db, "Two", "9000000001"), /UNIQUE/);
 });
 
-test("with existing duplicates no index is created, duplicates are reported, startup is not blocked", () => {
+test("legacy trainer duplicates are reported without blocking startup", (t) => {
   const { db, cleanup } = makeTempDb();
-  insertMember(db, { name: "One", phone: "9000000001" });
-  insertMember(db, { name: "Two", phone: "9000000001" });
-  addTrainer(db, "T1", "9000000009");
-  addTrainer(db, "T2", "9000000009");
-
-  assert.equal(phoneRules.phoneIndexesPending(db), false, "no snapshot loop when duplicates block the index");
-  const dups = phoneRules.ensurePhoneIndexes(db);
-  assert.deepEqual(dups.map((d) => [d.kind, d.phone, d.count]), [["member", "9000000001", 2], ["trainer", "9000000009", 2]]);
-  assert.equal(phoneRules.findDuplicates(db).length, 2);
-  assert.doesNotThrow(() => insertMember(db, { phone: "9000000001" }), "data is untouched and still insertable");
-  cleanup();
+  t.after(cleanup);
+  addTrainer(db, "One", "9000000009");
+  addTrainer(db, "Two", "9000000009");
+  assert.equal(phoneRules.phoneIndexesPending(db), false);
+  assert.deepEqual(phoneRules.ensurePhoneIndexes(db).map(({ kind, count }) => [kind, count]), [["trainer", 2]]);
 });
 
 // ─── member queries ──────────────────────────────────────────
 
 test("list query never returns photo or faceDescriptor, but reports hasPhoto / hasFaceDescriptor", () => {
   const { db, cleanup } = makeTempDb();
+  require("../backend/migrations").runMigrations(db);
   const a = insertMember(db, { name: "WithPhoto", phone: "9000000001" });
   insertMember(db, { name: "NoPhoto", phone: "9000000002" });
   db.prepare(`UPDATE members SET photo = ?, faceDescriptor = ? WHERE id = ?`).run("data:image/jpeg;base64,AAAA", JSON.stringify(new Array(128).fill(0.1)), a.id);

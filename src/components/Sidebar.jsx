@@ -1,8 +1,8 @@
-import { IconActivity, IconBarChart, IconFileText, IconLock, IconMessageSquare, IconSettings, IconUsers, IconWallet } from "../design/icons";
+import { IconActivity, IconBarChart, IconFileText, IconHome, IconLock, IconMessageSquare, IconSettings, IconUsers, IconWallet } from "../design/icons";
 
 const groups = [
   { label: "Daily", items: [
-    ["analysis", "Home", IconBarChart],
+    ["analysis", "Home", IconHome],
     ["membersList", "Members", IconUsers],
     ["attendance", "Attendance", IconActivity],
     ["payments", "Payments", IconWallet],
@@ -17,12 +17,14 @@ const groups = [
   ] },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab, gymName, role, ownerIdentity, onLock }) {
+export default function Sidebar({ activeTab, setActiveTab, gymName, gymLogo, role, ownerIdentity, onLock }) {
+  const displayName = gymName?.trim() || "Your gym";
+  const logo = gymLogo?.startsWith("data:image/png;base64,") ? gymLogo : "";
   return (
     <aside className="workspace-sidebar">
-      <div className="workspace-brand">
-        <span className="workspace-mark" aria-hidden="true">S</span>
-        <div><strong>SENOVA Gym</strong>{gymName && <small title={gymName}>{gymName}</small>}</div>
+      <div className="workspace-brand" title={displayName}>
+        <span className="workspace-mark" aria-hidden="true">{logo ? <img src={logo} alt="" /> : displayName[0].toLocaleUpperCase()}</span>
+        <div><strong>{displayName}</strong></div>
       </div>
       <nav aria-label="Main navigation">
         {groups.map(({ label, items }) => (
@@ -38,6 +40,7 @@ export default function Sidebar({ activeTab, setActiveTab, gymName, role, ownerI
           </div>
         ))}
       </nav>
+      <footer className="workspace-sidebar-footer">
       <div className="workspace-session">
         <span className="workspace-session-identity" title={ownerIdentity}>
           {role === "owner" && ownerIdentity && <strong>{ownerIdentity}</strong>}
@@ -45,6 +48,8 @@ export default function Sidebar({ activeTab, setActiveTab, gymName, role, ownerI
         </span>
         <button type="button" onClick={onLock} title="Lock workspace" aria-label="Lock workspace"><IconLock size={17} /></button>
       </div>
+      <p className="workspace-credit">Powered by SENOVA Digital Labs</p>
+      </footer>
     </aside>
   );
 }

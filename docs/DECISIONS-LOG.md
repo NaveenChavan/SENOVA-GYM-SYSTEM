@@ -30,7 +30,7 @@ The owner retained plain HTTP capture as an opt-in feature for private staff net
 
 ## 7 December 2026 · A4 spreadsheet import
 
-Use ExcelJS 4.4.0 for CSV and XLSX. Read the first sheet and use its first row as headers. Require mapped names, mobile numbers, plans and joining dates. Allow only plain mapped values, validate calendar dates and phone duplicates, and import only explicitly previewed eligible rows. Keep the preview in the main process. Recheck plans and phone conflicts before writing and leave automatic reminders off for the imported members.
+Use ExcelJS 4.4.0 for CSV and XLSX. Read the first sheet and use its first row as headers. Require mapped names, mobile numbers, plans and joining dates. Allow only plain mapped values, validate calendar dates and mobile numbers, and import only explicitly previewed eligible rows. Keep the preview in the main process. Recheck plans before writing and report shared numbers at preview and commit and leave automatic reminders off for the imported members.
 
 ## 7 December 2026 · A4 import undo window
 
@@ -145,3 +145,12 @@ Use one job-scoped nonce hash to consume each signed Google login, create the ac
 ## 12 December 2026 · Desktop UI refresh and member registration
 
 Use distinct SENOVA branding with a consistent type scale, restrained color, grouped navigation, and vector icons. Put explicit registration feedback beside Save and make the photo step optional. Require deliberate plan and payment entry. Keep the in-progress form throughout the unlocked session and keep members and trainers subscriptions in the central store. A duplicate member response points to the existing row. The owner's order is UI first, Firebase Auth next, and the database decision last. Live authentication and data storage are unchanged in this task. [Apple design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles)
+
+
+## 12 December 2026 · Shared contact numbers and trainer memberships
+
+Member phones may be shared, including with a trainer. Choose a profile by member ID and keep WhatsApp permission per member. A message to a shared phone can be read by anyone with access to that phone. Imports create a separate record for each eligible row and list shared mobile numbers. Trainer records still enforce trainer-to-trainer mobile uniqueness. Trainer memberships are complimentary, Owner-created and linked to the trainer by ID. A trainer's member profile keeps its own contact and consent details. Removing a trainer keeps the linked membership and attendance history.
+
+## 12 December 2026 · Cycle charges, phone capture and branding
+
+Store actual membership charges separately from plan settings. Carry forward recorded dues during renewal and use that balance in Collect. Select a personal training add-on explicitly for registration or renewal. Keep phone capture opt-in and expire sessions after five minutes. The LAN route is unencrypted HTTP and opens the native phone picker on insecure origins. Android USB is available only through an authorized adb connection and a loopback-only listener. Branding files are resized and saved as PNG even when the original is JPEG or SVG.

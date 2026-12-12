@@ -8,6 +8,16 @@ const fields = [
 ];
 const buttonClass = "rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold disabled:opacity-50";
 
+function SharedNumbers({ rows }) {
+  if (!rows?.length) return null;
+  return <div className="space-y-1">
+    <p className="font-semibold">Separate members on shared mobile numbers</p>
+    <ul className="max-h-40 overflow-y-auto">
+      {rows.map(({ name, phone }, index) => <li key={index}>{name} · {phone}</li>)}
+    </ul>
+  </div>;
+}
+
 export default function MemberImportWizard({ onClose, onImported }) {
   const { showConfirm } = useUI();
   const [file, setFile] = useState(null);
@@ -73,6 +83,7 @@ export default function MemberImportWizard({ onClose, onImported }) {
         {result?.undone ? <p role="status">Import undone. SENOVA is restarting.</p> : result ? (
           <div className="rounded-xl bg-slate-50 p-3 text-sm text-emerald-900">
             <p>{result.imported} members imported. Automatic reminders are off for these members.</p>
+            <SharedNumbers rows={result.shared} />
             <p className="mt-1 text-xs">Pre-import safety copy {result.snapshotName}</p>
             <button type="button" className={`${buttonClass} mt-3`} onClick={undoImport} disabled={busy}>Undo last import</button>
           </div>
@@ -102,6 +113,7 @@ export default function MemberImportWizard({ onClose, onImported }) {
             {preview && (
               <div className="space-y-3 rounded-xl bg-slate-50 p-3 text-sm">
                 <p>{preview.ready} eligible · {preview.errors.length} excluded</p>
+                <SharedNumbers rows={preview.shared} />
                 {preview.errors.length > 0 && <ul className="max-h-40 overflow-y-auto text-xs text-rose-700 space-y-1">
                   {preview.errors.map(({ row, message }) => <li key={row}>Row {row} · {message}</li>)}
                 </ul>}

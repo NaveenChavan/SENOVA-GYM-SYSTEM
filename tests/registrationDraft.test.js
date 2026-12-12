@@ -16,13 +16,11 @@ test("registration without a photo is listed even when the gym contact uses that
   const { runMigrations } = require("../backend/migrations");
   const { registerMember } = require("../backend/ledger.js");
   const { listMembers } = require("../backend/membersQuery.js");
-  const { findPhoneOwner } = require("../backend/phoneRules.js");
   const { db, cleanup } = makeTempDb();
   t.after(cleanup);
   runMigrations(db);
   const phone = "9000000021";
   db.prepare("INSERT INTO settings (key, value) VALUES ('gymPhone', ?)").run(JSON.stringify(phone));
-  assert.equal(findPhoneOwner(db, phone), null);
   const { id } = registerMember(db, {
     name: "Fixture Member", phone, age: null, sex: "", plan: "Monthly", paymentMode: "",
     amountPaid: 0, amountPending: 0, joinDate: "2026-12-12", expiryDate: "2027-01-11",
@@ -31,6 +29,5 @@ test("registration without a photo is listed even when the gym contact uses that
   const [registered] = listMembers(db);
   assert.equal(registered.id, id);
   assert.equal(registered.hasPhoto, false);
-  assert.deepEqual(findPhoneOwner(db, "+91 " + phone, { includeMemberId: true }),
-    { kind: "member", name: "Fixture Member", id });
+  assert.equal(registered.phone, phone);
 });

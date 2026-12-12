@@ -4,6 +4,7 @@
  * cannot enforce on its own (finite non-negative amounts, age 0-100, dates).
  * Each validator returns { error } or { value } with cleaned values.
  */
+const { outstandingFor } = require("../shared/membershipPricing.js");
 const { parseAmount } = require("../shared/money.js");
 const { addDays, isDateStr } = require("../shared/dates.js");
 const { indianMobileDigits } = require("../shared/phone.js");
@@ -63,6 +64,19 @@ function cleanAmount(raw, label) {
   return amount === null ? { error: `${label} must be zero or a positive number.` } : { value: amount };
 }
 
+function membershipAmounts(data) {
+  const paid = cleanAmount(data.amountPaid, "Amount paid");
+  if (data.cycleCharge === undefined) {
+    return [["amountPaid", paid], ["amountPending", cleanAmount(data.amountPending, "Amount pending")]];
+  }
+  const charge = cleanAmount(data.cycleCharge, "Price charged");
+  return [
+    ["amountPaid", paid],
+    ["cycleCharge", charge],
+    ["amountPending", { value: outstandingFor(charge.value, paid.value) }],
+  ];
+}
+
 function cleanPhoto(raw) {
   if (raw === undefined || raw === null || raw === "") return { value: null };
   if (typeof raw !== "string" || !raw.startsWith("data:image/") || raw.length > MAX_PHOTO_CHARS) {
@@ -92,7 +106,7 @@ function validateMemberInput(data, { isNew }) {
     ["photo", cleanPhoto(d.photo)],
   ];
   if (isNew) {
-    checks.push(["amountPaid", cleanAmount(d.amountPaid, "Amount paid")], ["amountPending", cleanAmount(d.amountPending, "Amount pending")]);
+    checks.push(...membershipAmounts(d));
   } else {
     if (d.status != null) {
       checks.push(["status", MEMBER_STATUSES.includes(d.status) ? { value: d.status } : { error: "Invalid status." }]);
@@ -107,8 +121,7 @@ function validateRenewalInput(data) {
   return collect([
     ["plan", cleanText(d.plan, "Plan", 100, true)],
     ["paymentMode", cleanText(d.paymentMode, "Payment mode", 30)],
-    ["amountPaid", cleanAmount(d.amountPaid, "Amount paid")],
-    ["amountPending", cleanAmount(d.amountPending, "Amount pending")],
+    ...membershipAmounts(d),
     ["expiryDate", cleanDate(d.expiryDate, "Expiry date", true)],
     ["startDate", cleanDate(d.startDate, "Start date", false)],
     ["notes", cleanText(d.notes, "Notes", 300)],
