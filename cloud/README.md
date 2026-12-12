@@ -9,3 +9,7 @@ Use `api/.dev.vars.example` as a local environment reference. Keep actual variab
 ### License administration
 
 Local requests use a synthetic `X-Admin-Token` configured in the local environment. For production, protect `/admin/*` with a Cloudflare Access application and set `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, and comma-separated `ACCESS_ADMIN_EMAILS`. The Worker verifies the signed Access assertion. Use `GET /admin/accounts?email=…` to find the signed-in gym's account ID, then issue the license with a fresh UUID in `Idempotency-Key`. Set `cloudBackup` to `true` for an entitled pilot. Use `PATCH /admin/licenses/{id}` to extend or revoke a current license.
+
+### Production Worker
+
+`api/wrangler.production.jsonc` targets the production D1 database and the private backup bucket. This configuration leaves both public Worker URLs and the retention trigger disabled during provisioning. Keep the highest-sensitivity values in Worker secrets. The remaining backup setup needs the R2 account ID and bucket-scoped S3 credentials, the Google Desktop OAuth client ID, and the license signing key. Configure Cloudflare Access before enabling an admin route. Enable retention after a synthetic backup and restore pass on the deployed Worker.
