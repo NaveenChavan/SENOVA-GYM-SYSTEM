@@ -81,8 +81,11 @@ function createHttpCloudClient({
     }
     if (mode === "live" && url.protocol !== "https:") throw new CloudError("Cloud backup transfers require HTTPS.");
     const headers = new Headers(target.headers);
+    if (headers.has("If-None-Match") && (mode !== "live" || method !== "PUT" || headers.get("If-None-Match") !== "*")) {
+      throw new CloudError("The cloud returned unexpected backup transfer headers.");
+    }
     for (const name of headers.keys()) {
-      if (!["content-type", "content-length", "x-amz-checksum-sha256", "x-amz-meta-sha256"].includes(name)) {
+      if (!["content-type", "content-length", "x-amz-checksum-sha256", "x-amz-meta-sha256", "if-none-match"].includes(name)) {
         throw new CloudError("The cloud returned unexpected backup transfer headers.");
       }
     }

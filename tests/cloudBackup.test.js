@@ -15,7 +15,7 @@ test("live transfers strip bearer tokens and local transfers reject off-origin U
   fs.writeFileSync(file, "fixture bytes");
   const auth = "fixture-session";
   const signed = { url: "https://objects.example.invalid/key?signature=fixture", method: "PUT",
-    headers: { "content-type": "application/octet-stream" } };
+    headers: { "content-type": "application/octet-stream", "content-length": "13", "if-none-match": "*" } };
   let seen;
   const fetchImpl = async (url, options) => {
     seen = { url, options };
@@ -26,11 +26,14 @@ test("live transfers strip bearer tokens and local transfers reject off-origin U
   await live.putBackup(auth, signed, file, 13);
   assert.equal(seen.url.origin, "https://objects.example.invalid");
   assert.equal(seen.options.headers.has("Authorization"), false);
+  assert.equal(seen.options.headers.get("If-None-Match"), "*");
   assert.equal(seen.options.redirect, "error");
   await assert.rejects(live.putBackup(auth, { ...signed, headers: { Authorization: "unexpected" } }, file, 13));
   const local = createHttpCloudClient({ mode: "local", baseUrl: "http://127.0.0.1:8787", fetchImpl });
   await assert.rejects(local.putBackup(auth, signed, file, 13), /local origin/);
-  await local.putBackup(auth, { ...signed, url: "http://127.0.0.1:8787/v1/backups/dev-upload/key" }, file, 13);
+  const localUrl = "http://127.0.0.1:8787/v1/backups/dev-upload/key";
+  await assert.rejects(local.putBackup(auth, { ...signed, url: localUrl }, file, 13), /unexpected backup transfer headers/);
+  await local.putBackup(auth, { ...signed, url: localUrl, headers: { "content-type": "application/octet-stream" } }, file, 13);
   assert.equal(seen.options.headers.get("Authorization"), "Bearer fixture-session");
 });
 

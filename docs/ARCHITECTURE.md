@@ -312,10 +312,10 @@ audit(id TEXT PK, at TEXT, actor TEXT, action TEXT, detail TEXT)
 
 ### 8.4 Backups in R2
 - Object key: `backups/{accountId}/{yyyy}/{mm}/{yyyymmdd-HHmmss}-{sha256prefix}.senovabackup`.
-- **Production:** Worker signs an S3-compatible presigned **PUT** (expires in 15 min) with `aws4fetch` and R2 API credentials stored as Worker secrets. Max object 500 MB; per-account quota 2 GB (config).
+- **Production:** Worker uses `aws4fetch` and Worker secrets to sign an S3-compatible PUT for up to 15 minutes and a GET for five minutes. The PUT signs the reserved size, content type, expected digest metadata and create-only condition. Max object size is 500 MB and the per-account quota is 2 GB.
 - **Local dev:** presigned URLs do not work against Miniflare, so `UPLOAD_MODE=proxy` streams through `PUT /v1/backups/dev-upload/{key}` into the R2 binding. The app accepts and sends its Worker session only to the configured loopback origin for proxy transfers. The production R2 transfer carries only the presigned URL and allowed object headers. Cloud recovery verifies size, SHA-256, v2 metadata, and SQLCipher integrity before a local swap.
 - Local upload reservations use the backup row with an unset tier. They expire after 15 minutes and count toward quota until cleaned up. A completed row gets the daily tier only after successful object verification. Upload request keys are scoped to the account and determine the backup ID so retries reuse the same reservation. Object names include that ID to distinguish backups created in the same second.
-- Integrity: client sends `sha256`; `/complete` compares size and hash (R2 `head`/checksum) before indexing.
+- Integrity: the client sends `sha256`. Completion verifies the size and R2 full-object SHA-256 when available. For a production S3 upload without a full-object SHA-256, the Worker streams the object through SHA-256 before indexing. Signed metadata records the expected digest.
 - Retention (Cron Worker, daily): keep **7 daily, 4 weekly, 6 monthly** per account; delete the rest and mark `deletedAt`.
 
 ### 8.5 Security checklist for the Worker

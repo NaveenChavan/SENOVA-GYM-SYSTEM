@@ -16,6 +16,7 @@
     "check": "openapi-typescript openapi.yaml -o api/src/contract.d.ts --check && npm run typecheck && npm test"
   },
   "dependencies": {
+    "aws4fetch": "1.0.20",
     "hono": "4.13.23"
   },
   "devDependencies": {

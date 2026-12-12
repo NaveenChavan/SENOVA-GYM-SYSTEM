@@ -4,6 +4,7 @@ import type { Context, Hono } from "hono";
 import type { components } from "./contract";
 import type { AppEnv } from "./env";
 import { ApiError, jsonObject } from "./http";
+import { r2Signer } from "./r2Transfers";
 
 const MAX_SIZE = 500_000_000;
 const QUOTA = 2_000_000_000;
@@ -33,9 +34,29 @@ function objectMatches(backup: BackupRow, object: R2Object | null) {
   return object?.size === backup.sizeBytes && hash && Buffer.from(hash).toString("hex") === backup.sha256;
 }
 
+async function verifyUpload(bucket: R2Bucket, row: BackupRow, production: boolean) {
+  const object = await bucket.head(row.objectKey);
+  if (!object || object.size !== row.sizeBytes) return false;
+  if (object.checksums.sha256 || !production) return Boolean(objectMatches(row, object));
+  // S3 PutObject on R2 may not supply a full-object SHA-256. Verify actual bytes.
+  const file = await bucket.get(row.objectKey, { onlyIf: { etagMatches: object.etag } });
+  if (!file || !("body" in file)) return false;
+  const hash = createHash("sha256");
+  let bytes = 0;
+  for await (const chunk of file.body) {
+    bytes += chunk.byteLength;
+    if (bytes > row.sizeBytes) return false;
+    hash.update(chunk);
+  }
+  return bytes === row.sizeBytes && hash.digest("hex") === row.sha256;
+}
+
 export function attachBackups(app: Hono<AppEnv>, now: () => number) {
   app.use("/v1/backups/*", async (context, next) => {
-    if (context.env.APP_ENVIRONMENT !== "local" || context.env.UPLOAD_MODE !== "proxy") {
+    const { APP_ENVIRONMENT, UPLOAD_MODE } = context.env;
+    const local = APP_ENVIRONMENT === "local" && UPLOAD_MODE === "proxy";
+    const production = APP_ENVIRONMENT === "production" && UPLOAD_MODE === "presigned";
+    if (!local && !production) {
       throw new ApiError(503, "BACKUP_UNAVAILABLE", "Cloud backup transfers are unavailable.");
     }
     await next();
@@ -54,6 +75,7 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
       throw new ApiError(400, "INVALID_INPUT", "Send valid backup details and an idempotency key.");
     }
 
+    const sign = context.env.UPLOAD_MODE === "presigned" ? r2Signer(context.env) : null;
     const timestamp = now();
     const createdAt = new Date(timestamp).toISOString();
     const allowed = await DB.prepare(`SELECT 1 FROM licenses WHERE accountId = ? AND status IN ('active', 'trial')
@@ -78,13 +100,19 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     }
     const expiry = Date.parse(row.createdAt) + TICKET_MS;
     if (row.deletedAt || timestamp >= expiry) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
+    const headers: Record<string, string> = { "content-type": "application/octet-stream" };
+    if (sign) Object.assign(headers, {
+      "content-length": String(row.sizeBytes), "if-none-match": "*", "x-amz-meta-sha256": row.sha256,
+    });
+    const url = sign ? await sign("PUT", row.objectKey, headers, now(), expiry)
+      : "/v1/backups/dev-upload/" + encodeURIComponent(row.objectKey);
     return context.json({
-      objectKey: row.objectKey, url: "/v1/backups/dev-upload/" + encodeURIComponent(row.objectKey), method: "PUT",
-      headers: { "content-type": "application/octet-stream" }, expiresAt: new Date(expiry).toISOString(),
+      objectKey: row.objectKey, url, method: "PUT", headers, expiresAt: new Date(expiry).toISOString(),
     } satisfies components["schemas"]["UploadTicket"]);
   });
 
   app.put("/v1/backups/dev-upload/:key", async (context) => {
+    if (context.env.APP_ENVIRONMENT !== "local") return missing();
     const row = await findBackup(context, context.req.param("key"), true);
     if (!row || row.deletedAt) return missing();
     if (row.tier) throw new ApiError(409, "BACKUP_COMPLETE", "This backup is already complete.");
@@ -120,7 +148,7 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     if (!row || row.deletedAt) return missing();
     if (row.tier) return context.json(publicBackup(row));
     if (now() >= Date.parse(row.createdAt) + TICKET_MS) throw new ApiError(410, "BACKUP_TICKET_EXPIRED", "Start a new backup upload.");
-    if (!objectMatches(row, await context.env.BACKUPS.head(row.objectKey))) {
+    if (!await verifyUpload(context.env.BACKUPS, row, context.env.UPLOAD_MODE === "presigned")) {
       throw new ApiError(422, "BACKUP_MISMATCH", "The uploaded backup failed verification.");
     }
     await context.env.DB.prepare("UPDATE backups SET tier = 'daily' WHERE id = ? AND tier IS NULL AND deletedAt IS NULL").bind(row.id).run();
@@ -138,12 +166,17 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     const { id } = await jsonObject(context.req.raw);
     const row = typeof id === "string" && UUID.test(id) ? await findBackup(context, id) : null;
     if (!row?.tier || row.deletedAt) return missing();
+    const timestamp = now();
+    const url = context.env.UPLOAD_MODE === "presigned"
+      ? await r2Signer(context.env)("GET", row.objectKey, {}, timestamp, timestamp + 300_000)
+      : "/v1/backups/dev-download/" + row.id;
     return context.json({
-      url: "/v1/backups/dev-download/" + row.id, method: "GET", headers: {}, size: row.sizeBytes, sha256: row.sha256,
+      url, method: "GET", headers: {}, size: row.sizeBytes, sha256: row.sha256,
     } satisfies components["schemas"]["DownloadTicket"]);
   });
 
   app.get("/v1/backups/dev-download/:id", async (context) => {
+    if (context.env.APP_ENVIRONMENT !== "local") return missing();
     const row = await findBackup(context, context.req.param("id"));
     if (!row?.tier || row.deletedAt) return missing();
     const file = await context.env.BACKUPS.get(row.objectKey);
@@ -153,7 +186,10 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
 
   app.delete("/v1/backups/:id", async (context) => {
     const row = await findBackup(context, context.req.param("id"));
-    if (row?.tier) {
+    if (row?.tier && !row.deletedAt) {
+      if (context.env.UPLOAD_MODE === "presigned" && now() < Date.parse(row.createdAt) + TICKET_MS) {
+        throw new ApiError(409, "BACKUP_UPLOAD_WINDOW", "Wait for the upload window to close before deleting the backup.");
+      }
       await context.env.BACKUPS.delete(row.objectKey);
       await context.env.DB.prepare("UPDATE backups SET deletedAt = ? WHERE id = ? AND deletedAt IS NULL")
         .bind(new Date(now()).toISOString(), row.id).run();

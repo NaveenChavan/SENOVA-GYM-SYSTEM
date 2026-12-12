@@ -16,7 +16,7 @@ test("verified backups are private to the owning gym and reserve quota", async (
     constructor() { super(); }
   });
   const { DB, sqlite } = databaseFixture();
-  const objects = new Map<string, { size: number; checksums: { sha256: ArrayBuffer }; body: Blob }>();
+  const objects = new Map<string, { size: number; checksums: { sha256?: ArrayBuffer }; body: Blob }>();
   const BACKUPS = {
     async put(key: string, body: ReadableStream, options: { sha256: string }) {
       const blob = await new Response(body).blob();
@@ -27,7 +27,7 @@ test("verified backups are private to the owning gym and reserve quota", async (
     async head(key: string) { return objects.get(key) ?? null; },
     async get(key: string) {
       const entry = objects.get(key);
-      return entry ? { body: entry.body.stream(), size: entry.size } : null;
+      return entry ? { ...entry, body: entry.body.stream() } : null;
     },
     async delete(key: string) { objects.delete(key); },
   };
@@ -38,13 +38,13 @@ test("verified backups are private to the owning gym and reserve quota", async (
   }
   const app = createApp({ now: () => now });
   const bindings = { DB, BACKUPS, APP_ENVIRONMENT: "local", UPLOAD_MODE: "proxy" } as unknown as Bindings;
-  const call = (gym: string, url: string, method = "GET", body?: object | string, key = randomUUID()) => app.request(url, {
+  const call = (gym: string, url: string, method = "GET", body?: object | string, key = randomUUID(), env = bindings) => app.request(url, {
     method,
     headers: { Authorization: "Bearer " + gym.repeat(43), "Idempotency-Key": key,
       ...(body === undefined ? {} : { "Content-Type": typeof body === "string" ? "application/octet-stream" : "application/json" }),
       ...(typeof body === "string" ? { "Content-Length": String(Buffer.byteLength(body)) } : {}) },
     body: typeof body === "object" ? JSON.stringify(body) : body,
-  }, bindings);
+  }, env);
   const request = { size: 6, sha256: digest("sample"), appVersion: "1.0.0", schemaVersion: 14 };
   const key = randomUUID();
   const first = await call("a", "/v1/backups/upload-url", "POST", request, key);
@@ -72,4 +72,39 @@ test("verified backups are private to the owning gym and reserve quota", async (
   expect(await (await call("a", download.url)).text()).toBe("sample");
   expect((await call("a", "/v1/backups/" + backup.id, "DELETE")).status).toBe(204);
   expect((await call("a", download.url)).status).toBe(404);
+  const production = { ...bindings, APP_ENVIRONMENT: "production", UPLOAD_MODE: "presigned",
+    R2_ACCOUNT_ID: "c".repeat(32), R2_BUCKET_NAME: "fixture-backups",
+    R2_ACCESS_KEY_ID: "synthetic-key-id", R2_SECRET_ACCESS_KEY: "synthetic-signing-key" } as const;
+  const prod = (gym: string, url: string, method = "GET", body?: object | string) =>
+    call(gym, url, method, body, randomUUID(), production);
+  const requestProd = { ...request, size: 3, sha256: digest("abc") };
+  const productionResponse = await prod("b", "/v1/backups/upload-url", "POST", requestProd);
+  expect(productionResponse.status).toBe(200);
+  const signed = await productionResponse.json() as components["schemas"]["UploadTicket"];
+  const signedUrl = new URL(signed.url);
+  expect(signedUrl.origin).toBe("https://" + production.R2_ACCOUNT_ID + ".r2.cloudflarestorage.com");
+  expect(signedUrl.pathname).toBe("/fixture-backups/" + signed.objectKey);
+  expect(signedUrl.searchParams.get("X-Amz-Expires")).toBe("900");
+  expect(signedUrl.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;content-type;host;if-none-match;x-amz-meta-sha256");
+  expect(signed.headers).toMatchObject({ "content-length": "3", "if-none-match": "*", "x-amz-meta-sha256": requestProd.sha256 });
+  expect(signedUrl.searchParams.get("X-Amz-Signature")).toMatch(/^[a-f0-9]{64}$/);
+  expect((await prod("b", "/v1/backups/dev-upload/" + encodeURIComponent(signed.objectKey), "PUT", "abc")).status).toBe(404);
+
+  objects.set(signed.objectKey, { size: 3, checksums: {}, body: new Blob(["bad"]) });
+  expect((await prod("b", "/v1/backups/complete", "POST", { objectKey: signed.objectKey })).status).toBe(422);
+  expect(await (await prod("b", "/v1/backups")).json()).toEqual({ backups: [] });
+  objects.set(signed.objectKey, { size: 3, checksums: {}, body: new Blob(["abc"]) });
+  const verified = await prod("b", "/v1/backups/complete", "POST", { objectKey: signed.objectKey });
+  expect(verified.status).toBe(200);
+  const uploaded = await verified.json() as components["schemas"]["Backup"];
+  expect((await prod("a", "/v1/backups/download-url", "POST", { id: uploaded.id })).status).toBe(404);
+  expect((await prod("b", "/v1/backups/" + uploaded.id, "DELETE")).status).toBe(409);
+  expect((await prod("b", "/v1/backups/dev-download/" + uploaded.id)).status).toBe(404);
+  const signedGet = await (await prod("b", "/v1/backups/download-url", "POST", { id: uploaded.id })).json() as components["schemas"]["DownloadTicket"];
+  const signedGetUrl = new URL(signedGet.url);
+  expect(signedGetUrl.pathname).toBe(signedUrl.pathname);
+  expect(signedGetUrl.searchParams.get("X-Amz-Expires")).toBe("300");
+  expect(signedGetUrl.searchParams.get("X-Amz-Signature")).not.toBe(signedUrl.searchParams.get("X-Amz-Signature"));
+  expect(signedGet).toMatchObject({ method: "GET", size: 3, sha256: requestProd.sha256 });
+
 });
