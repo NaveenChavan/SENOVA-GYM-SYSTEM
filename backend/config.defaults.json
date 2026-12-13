@@ -1,7 +1,7 @@
 {
   "CLOUD_MODE": "mock",
   "SENOVA_API_BASE_URL": "",
-  "SENOVA_GOOGLE_CLIENT_ID": "",
+  "SENOVA_GOOGLE_CLIENT_ID": "991185455885-2a7lijr0a4a5rvu5l0qnpev8oeg5h3fg.apps.googleusercontent.com",
   "SENOVA_FEATURES_CLOUD": false,
   "SENOVA_UPDATE_CHANNEL": "stable",
   "SENOVA_UPDATE_SIGNER_SHA256": ""

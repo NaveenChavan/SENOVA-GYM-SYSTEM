@@ -5,8 +5,6 @@ const os = require("os");
 const path = require("path");
 const { resolveConfig, loadConfig, describeConfig } = require("../backend/config.js");
 
-const DEFAULTS_FILE = path.join(__dirname, "..", "backend", "config.defaults.json");
-
 test("built-in default is mock with no URL or client id", () => {
   const config = resolveConfig({ env: {}, file: {} });
   assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" } });
@@ -91,10 +89,13 @@ test("mock does not require a URL and still strips trailing slashes", () => {
   );
 });
 
-test("the committed defaults file loads as mock", () => {
+test("the desktop OAuth client matches production while cloud features default off", () => {
   const config = loadConfig({ env: {} });
-  assert.deepEqual(config, { cloudMode: "mock", apiBaseUrl: "", googleClientId: "", features: { cloud: false }, updates: { channel: "stable", publisherFingerprint: "" } });
-  assert.ok(fs.existsSync(DEFAULTS_FILE));
+  const workerConfig = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "cloud", "api", "wrangler.production.jsonc"), "utf8"));
+  assert.equal(config.cloudMode, "mock");
+  assert.equal(config.features.cloud, false);
+  assert.match(config.googleClientId, /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/);
+  assert.equal(config.googleClientId, workerConfig.vars.GOOGLE_CLIENT_ID);
 });
 
 test("loadConfig reads a file, tolerates a missing file and rejects malformed JSON", () => {

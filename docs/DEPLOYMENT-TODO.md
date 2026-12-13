@@ -7,7 +7,8 @@
 - [x] Install the license signing secret on the Worker and verify the matching desktop public key.
 - [x] Create an R2 account API token with Object Read & Write access scoped to `senova-gym-backups`. Save the two S3 keys as encrypted Worker secrets and configure the R2 account ID. The token expires after six months.
 - [ ] Before the six-month R2 token expires, rotate it and verify a synthetic upload and restore using the replacement.
-- [ ] Configure a Google **Desktop app** OAuth client for the existing system-browser PKCE flow. Set the client ID on the Worker and desktop, and test Google sign-in and license activation end to end.
+- [x] Create the Google **Desktop app** OAuth client and use its public client ID on both the Worker and desktop.
+- [ ] Complete Google consent and verify desktop sign-in and Worker license activation end to end.
 - [ ] Configure the production Worker hostname and protect `/admin/*` with Cloudflare Access for approved admins. Check that a normal gym session cannot reach admin functions.
 - [ ] Grant backup access to a synthetic pilot account. Upload a verified encrypted archive to production R2 and restore it into a separate profile. Compare member count, payment count and payment sum. Test two-gym isolation, interrupted transfers and large backups.
 - [ ] Enable scheduled retention after recovery passes. Check the backup health indicator, expired-upload cleanup, monitoring and D1 recovery.

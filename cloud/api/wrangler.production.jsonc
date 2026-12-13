@@ -10,6 +10,7 @@
   "vars": {
     "APP_ENVIRONMENT": "production",
     "UPLOAD_MODE": "presigned",
+    "GOOGLE_CLIENT_ID": "991185455885-2a7lijr0a4a5rvu5l0qnpev8oeg5h3fg.apps.googleusercontent.com",
     "R2_ACCOUNT_ID": "f2d146564af687f50eeaf6f7e7414c65",
     "R2_BUCKET_NAME": "senova-gym-backups"
   },

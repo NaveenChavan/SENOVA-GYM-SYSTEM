@@ -149,3 +149,5 @@ The owner resolved both [build stops](BLOCKED.md) on 6 December 2026. D-32 was i
 See the [production launch checklist](DEPLOYMENT-TODO.md) for remaining deployment work.
 
 - D-T4. The owner created the bucket-scoped, six-month R2 account token. Both S3 key values were transferred directly to encrypted Worker secrets. Cloudflare shows the secret names and the non-secret R2 account ID. The management token value was unused. Live transfer remains pending the Google and Access configuration.
+
+- D-T5. Created the SENOVA Gym Desktop OAuth client in Google project `gym-system-7faa8` and configured its public client ID in the desktop defaults and production Worker. Worker version `0862d6af-dd88-4758-9bbe-dce5fb81aeba` was deployed without public targets. Real Google consent and live Worker activation remain pending.
