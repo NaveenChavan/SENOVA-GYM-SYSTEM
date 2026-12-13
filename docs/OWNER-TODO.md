@@ -17,6 +17,19 @@
 - Review the in-app privacy draft and supply the final software license agreement before pilot use. Approve the installer icon and complete the clean Windows install/uninstall and recovery-sheet checks in [Packaging](PACKAGING.md).
 - Authorize final stable signing materials separately. The assembly here has no production credential or signing certificate.
 
+## Offline recovery and pilot licences
+
+Use the owner's existing Ed25519 private key on the owner workstation. Set `SENOVA_LICENSE_PRIVATE_KEY_PATH` to its local path. Use the PC ID displayed by the app and deliver the output privately to the verified gym owner. The PC ID is a hash. You do not need the Windows MachineGuid. Keep the private key, issued grants, PINs, and passphrases out of Git and test reports.
+
+```text
+node tools/make-license.js --owner-pin-reset "<PC ID>"
+node tools/make-license.js --offline-license "<PC ID>" --account "<account ID>" --email "<owner email>" --plan pilot --days 7
+```
+
+Reset codes are valid for 24 hours and can be used once on that installation. The offline licence excludes cloud backup. Do not issue either grant to someone whose ownership you have not verified.
+
+Use the [release checklist](RELEASE-TODO.md) and [Hari's Windows test guide](HARI-WINDOWS-TEST.md) for the release handoff.
+
 ## GitHub push
 
 On 7 December 2026, both authorized pushes to the verified `NaveenChavan/SENOVA-GYM-SYSTEM` origin exited 128. Run these in an authenticated Git session when ready:

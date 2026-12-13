@@ -4,15 +4,15 @@
 
 Build on a **Windows x64** machine (the native SQLite module must be built for Windows).
 
-```
-npm install
-node tools/make-license.js --init-keypair <folder OUTSIDE this repo>   # once; paste the PUBLIC key into backend/licensePublicKey.js
+```powershell
+npm ci
 npm run dist
 ```
 
 Output: `release/SENOVA Gym Setup 1.0.0-beta.1.exe` (NSIS, x64, per-user, lets the user pick the folder).
 
 - `npm run dist` stops early if `backend/licensePublicKey.js` has no public key (a build without it can never activate a license).
+- The committed public key is used to verify owner-issued offline licences and Owner PIN reset codes. The Windows tester does not need private signing material.
 - `npm run pack` makes an unpacked app folder in `release/` for quick checks.
 - The app version comes from `package.json` (`1.0.0-beta.1`).
 - What is packaged: `main.js`, `preload.js`, `db.js`, `crypto.js`, `backend/`, `shared/`, `src/services/cameraServer.js` and `dist/` (which already contains `models/` and `vendor/` copied from `public/`). The native `better_sqlite3.node` is unpacked from the asar (`asarUnpack`).
@@ -36,6 +36,8 @@ Microsoft Defender SmartScreen can warn about an unsigned or unfamiliar installe
 ## Windows verification
 
 Linux checks validate the installed electron-builder schema and the ICO file. Windows x64 installer generation, signing, first run, native SQLite loading, and uninstall/reinstall remain **UNVERIFIED**. Use a disposable Windows profile. Create a verified sample backup, uninstall and reinstall, and confirm the sample database remains in the pinned data folder. Test Owner PIN recovery and restore into a separate disposable profile.
+
+Start with the [Windows test handoff for Hari and Codex](HARI-WINDOWS-TEST.md). The manual **Windows test installer** GitHub Actions workflow can produce a short-lived unsigned test artifact with a SHA-256 checksum. Run it only within the account's available Actions allowance.
 
 ## Chrome / Edge
 

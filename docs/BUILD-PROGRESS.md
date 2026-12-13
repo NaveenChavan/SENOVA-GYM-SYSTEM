@@ -165,3 +165,7 @@ See the [production launch checklist](DEPLOYMENT-TODO.md) for remaining deployme
 ### Browser account page
 
 - B5-T1. Added a standalone Cloudflare account page backed by the existing Firebase Auth project. Google and email/password, signup, verification, reset and sign-out are wired. Browser tests verified signup validation, password visibility, navigation to password reset and a neutral response to a synthetic failed sign-in. Checked widths of 390 and 1440 px with no horizontal overflow. Lint exited 0 with existing UI warnings, 369 tests passed, the app build took 13.42 s, and Wrangler dry run succeeded. Firebase rejected Google on the local preview origin. Production domain approval, Firebase-side password enforcement and quota checks, and successful provider sign-ins and email delivery remain pending. No production resources were changed.
+
+### Release handoff
+
+- RELEASE-T1. Added the [release checklist](RELEASE-TODO.md), [Hari's Windows test guide](HARI-WINDOWS-TEST.md), a manually dispatched Windows installer artifact workflow, and owner-side issuance of signed offline licences and 24-hour Owner PIN reset codes. Linux desktop tests 371 passed, Cloudflare contract/types and 27 Worker tests passed, build 11.40 s, lint exited 0 with existing UI warnings, and IPC guard check passed for 87 handlers. GitHub Actions execution and Windows installation, hardware, and restore still require verification.
