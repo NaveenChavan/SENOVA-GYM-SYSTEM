@@ -26,7 +26,8 @@ Status as of 13 December 2026. Use this list to decide whether the next build is
 - [x] The Firebase browser login page builds and previews locally. Google and email/password are enabled in Firebase.
 - [ ] Review Cloudflare usage and approve the production rollout within the current spending constraint. R2's included allowance has no R2-specific hard spending cap. Customer upload is currently off. A separate hosted Worker rollout must keep the bucket private and admin routes closed unless authorized separately.
 - [ ] Verify the hosted desktop Google OAuth code exchange, license activation and fresh re-authentication for PIN recovery. Browser Firebase sign-in has its own flow.
-- [ ] Deploy the separate account page to its chosen HTTPS hostname. Authorize that hostname in Firebase. Verify Google signup/login, password signup and email verification, reset links, account linking and sign-out. Enforce the Firebase password policy, verify abuse controls and avoid exposing account existence in errors.
+- [x] Deploy the separate account page to its HTTPS hostname. Authorize that hostname in Firebase, require a 15-character minimum password, verify email enumeration protection and reduce the Identity Toolkit per-user request quota.
+- [ ] Verify successful Google signup/login, password signup and email verification, reset links, account linking and sign-out with the owner's test account. Live synthetic invalid sign-in returned a generic error.
 - [ ] Use two synthetic accounts to verify signed production upload/download, cross-account refusal, interrupted transfers, checksum enforcement, quota limits and restore on a second profile. Compare member count, payment count and payment sum. Enable retention only after recovery passes.
 - [ ] Configure monitoring, usage alerts, expiry cleanup, R2 credential rotation, D1 recovery/export and an incident rollback procedure. See the [deployment checklist](DEPLOYMENT-TODO.md).
 

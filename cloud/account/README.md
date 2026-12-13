@@ -10,6 +10,10 @@ cloud/node_modules/.bin/wrangler dev --config cloud/account/wrangler.jsonc --loc
 
 Open `http://127.0.0.1:4179/`. Set `FIREBASE_WEB_API_KEY` in the ignored `cloud/account/.dev.vars` using the existing Firebase Web app's public API key. The Worker exposes just that public value to the page at `/firebase-config.json`. The production Worker needs the same setting. Keep any service-account credentials and values for other Google APIs out of it.
 
-Before publishing, allow only the intended HTTPS hostname in Firebase Authentication’s Authorized domains and confirm that both providers work there. In Firebase, enforce the 15-character minimum, enable email enumeration protection, and configure Identity Toolkit sign-in quotas. Test weak passwords, rapid attempts, neutral password-reset responses, valid email verification, Google account linking, and logout. The page disables requests in progress and honors Firebase's abuse-limit response. The client delay is a usability safeguard. Firebase settings and quotas enforce provider-side controls.
+## Live pilot
+
+The page is live at [SENOVA account](https://senova-gym-account.naveenchavan29.workers.dev/). This exact hostname is authorized in Firebase. Firebase requires 15 characters for new passwords, with the existing-password upgrade option left off. Email enumeration protection is enabled. The Identity Toolkit quota for queries per minute per user is 120. Firebase's separate signup quota was observed at 100 per hour per IP. The per-user query quota covers API requests. The page disables duplicate submissions and respects provider throttle errors.
+
+Live HTTPS and the generic invalid sign-in response have been verified. The owner test still needs successful email signup, verification, sign-in, a password-reset email, and sign-in with the same Google account. Use a fresh passphrase and record results without email addresses, passwords, or links containing verification codes.
 
 The static assets use Cloudflare security headers. The Google button uses the official Google G artwork, and the gym image is generated editorial artwork.

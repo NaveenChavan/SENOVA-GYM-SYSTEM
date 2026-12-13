@@ -169,3 +169,7 @@ See the [production launch checklist](DEPLOYMENT-TODO.md) for remaining deployme
 ### Release handoff
 
 - RELEASE-T1. Added the [release checklist](RELEASE-TODO.md), [Hari's Windows test guide](HARI-WINDOWS-TEST.md), a manually dispatched Windows installer artifact workflow, and owner-side issuance of signed offline licences and 24-hour Owner PIN reset codes. Linux desktop tests 371 passed, Cloudflare contract/types and 27 Worker tests passed, build 11.40 s, lint exited 0 with existing UI warnings, and IPC guard check passed for 87 handlers. GitHub Actions execution and Windows installation, hardware, and restore still require verification.
+
+### Live browser login
+
+- D-T10. Deployed the standalone SENOVA account Worker at [the live pilot URL](https://senova-gym-account.naveenchavan29.workers.dev/) and authorized only that new hostname in Firebase. Confirmed the 15-character minimum in Require mode, email enumeration protection enabled, and an Identity Toolkit limit of 120 queries per minute per user. Left existing account password-upgrade behavior and other authorized domains unchanged. HTTPS, security headers, runtime configuration and the generic failed-login response were checked. Successful owner email verification, reset delivery and Google login remain pending manual authentication. App tests 371 passed and the build took 8.61 s. No customer data or membership permissions are exposed by the account page.
