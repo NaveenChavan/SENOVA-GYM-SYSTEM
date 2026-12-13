@@ -101,8 +101,8 @@ npm install
 npm run dev
 ```
 
-This starts Vite on `http://127.0.0.1:5173`, then opens the SENOVA Gym desktop
-window in Electron. Keep the terminal open while using the app. Close the
+This starts Vite on port 5173 or the next available loopback port, then opens
+the SENOVA Gym desktop window in Electron. Keep the terminal open while using the app. Close the
 window or press Ctrl+C to stop the development session. `npm start` also
 starts both processes.
 
@@ -112,9 +112,8 @@ For browser-only renderer work, use:
 npm run dev:renderer
 ```
 
-Electron-only features are unavailable in the browser. Stop an existing
-renderer-only session before using `npm run dev` because both commands use
-port 5173.
+Electron-only features are unavailable in the browser. You can leave a
+renderer-only session running when starting `npm run dev`.
 
 ### Linux sandbox setup
 

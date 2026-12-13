@@ -18,6 +18,12 @@ const pinnedUserDataDir = resolveUserDataDir(app.getPath("appData"));
 fs.mkdirSync(pinnedUserDataDir, { recursive: true });
 app.setPath("userData", pinnedUserDataDir);
 
+const devRendererPort = Number(process.env.SENOVA_DEV_PORT ?? 5173);
+if (!app.isPackaged && (!Number.isInteger(devRendererPort) || devRendererPort < 1 || devRendererPort > 65535)) {
+  throw new Error("Invalid SENOVA development renderer port.");
+}
+const devRendererUrl = `http://127.0.0.1:${devRendererPort}`;
+
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const { createTrainerMembership } = require("./backend/trainerMemberships.js");
 const { validateGymLogo } = require("./backend/gymLogo.js");
@@ -675,7 +681,7 @@ app.whenReady().then(async () => {
   if (app.isPackaged) {
     mainWindow.loadFile(path.join(__dirname, "dist", "index.html"));
   } else {
-    mainWindow.loadURL("http://127.0.0.1:5173");
+    mainWindow.loadURL(devRendererUrl);
   }
 
   mainWindow.webContents.on("render-process-gone", (_event, details) => {
@@ -1211,7 +1217,7 @@ ipcMain.handle("start-attendance-kiosk", (event) => {
     mainWindow.hide();
     const load = app.isPackaged
       ? window.loadFile(path.join(__dirname, "dist", "index.html"))
-      : window.loadURL("http://127.0.0.1:5173");
+      : window.loadURL(devRendererUrl);
     load.catch(() => { if (!window.isDestroyed()) window.close(); });
     return { success: true };
   } catch (err) {

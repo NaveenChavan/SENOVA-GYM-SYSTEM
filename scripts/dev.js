@@ -3,15 +3,20 @@ const { once } = require("node:events");
 
 async function main() {
   const { createServer } = await import("vite");
-  const server = await createServer();
+  const server = await createServer({ server: { strictPort: false } });
   let sandboxError = false;
   try {
     // Wait for this process to own the Vite port before opening Electron.
     await server.listen();
+    const address = server.httpServer?.address();
+    if (!address || typeof address === "string") throw new Error("Vite did not bind a TCP port.");
     server.printUrls();
 
     console.log("[dev] Opening SENOVA Gym in Electron…");
-    const desktop = spawn(require("electron"), [".", ...process.argv.slice(2)], { stdio: ["inherit", "inherit", "pipe"] });
+    const desktop = spawn(require("electron"), [".", ...process.argv.slice(2)], {
+      env: { ...process.env, SENOVA_DEV_PORT: String(address.port) },
+      stdio: ["inherit", "inherit", "pipe"],
+    });
     let errorTail = "";
     desktop.stderr.on("data", (chunk) => {
       process.stderr.write(chunk);
