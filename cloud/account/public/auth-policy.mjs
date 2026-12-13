@@ -1,4 +1,34 @@
 export const PASSWORD_MIN = 15;
+const RETRY_WINDOW_MS = 60_000;
+const REJECTED_CREDENTIALS = new Set([
+  "auth/invalid-credential", "auth/invalid-login-credentials", "auth/wrong-password",
+  "auth/user-not-found", "auth/user-disabled",
+]);
+
+export function createEmailSignInLimit(now = Date.now) {
+  let failures = [];
+  let retryAt = 0;
+
+  return {
+    remaining() {
+      return Math.max(0, retryAt - now());
+    },
+    reject(error) {
+      if (!REJECTED_CREDENTIALS.has(error?.code)) return 0;
+      const time = now();
+      failures = failures.filter(failure => time - failure < RETRY_WINDOW_MS);
+      failures.push(time);
+      if (failures.length < 5) return 0;
+      failures = [];
+      retryAt = time + RETRY_WINDOW_MS;
+      return RETRY_WINDOW_MS;
+    },
+    clear() {
+      failures = [];
+      retryAt = 0;
+    },
+  };
+}
 
 export function signupPasswordValid(password) {
   return password.length >= PASSWORD_MIN && password.length <= 128 && Boolean(password.trim());

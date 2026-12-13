@@ -12,8 +12,10 @@ Open `http://127.0.0.1:4179/`. Set `FIREBASE_WEB_API_KEY` in the ignored `cloud/
 
 ## Live pilot
 
-The page is live at [SENOVA account](https://senova-gym-account.naveenchavan29.workers.dev/). This exact hostname is authorized in Firebase. Firebase requires 15 characters for new passwords, with the existing-password upgrade option left off. Email enumeration protection is enabled. The Identity Toolkit quota for queries per minute per user is 120. Firebase's separate signup quota was observed at 100 per hour per IP. The per-user query quota covers API requests. The page disables duplicate submissions and respects provider throttle errors.
+The page is live at [SENOVA account](https://senova-gym-account.naveenchavan29.workers.dev/). This exact hostname is authorized in Firebase. Firebase requires 15 characters for new passwords, with the existing-password upgrade option left off. Email enumeration protection is enabled. The Identity Toolkit quota for queries per minute per user is 120. Firebase's separate signup quota was observed at 100 per hour per IP. The page disables duplicate submissions and respects provider throttle errors.
+
+Five rejected email sign-ins within a minute pause email sign-in in that browser tab for one minute. Google sign-in and password reset remain available during the local pause. A fresh tab starts with a fresh counter. Direct requests to Firebase depend on Firebase's quotas and abuse controls. The Identity Toolkit quota applies to API requests generally.
 
 Live HTTPS, the generic failed sign-in message, email verification, email sign-in and Google sign-in were verified with the owner's test account. Firebase showed one account with both providers. A separate browser tab verified sign-out. The verification and password-reset emails both arrived. The password-reset link was left unused, so password replacement and sign-in with a replacement password remain unverified.
 
-The static assets use Cloudflare security headers. The Google button uses the official Google G artwork, and the gym image is generated editorial artwork.
+The Worker redirects public HTTP requests to HTTPS before serving assets or configuration and sends HSTS on HTTPS responses. Local loopback development can use HTTP. The account page's responses now count toward the Workers request quota because the Worker checks transport before serving assets. The Google button uses the official Google G artwork, and the gym image is generated editorial artwork.

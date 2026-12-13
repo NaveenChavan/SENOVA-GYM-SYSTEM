@@ -1,4 +1,4 @@
-import { authFeedback, PASSWORD_MIN, resetFeedback, signupPasswordValid } from "./auth-policy.mjs";
+import { authFeedback, createEmailSignInLimit, PASSWORD_MIN, resetFeedback, signupPasswordValid } from "./auth-policy.mjs";
 
 const config = {
   authDomain: "gym-system-7faa8.firebaseapp.com",
@@ -19,6 +19,7 @@ const google = byId("google");
 const reveal = byId("reveal");
 const feedback = byId("feedback");
 const switchAction = byId("switch-action");
+const signInCooldownMessage = "Too many sign-in attempts. Wait a minute or continue with Google.";
 
 const screens = {
   signin: ["Sign in", "Access your SENOVA account.", "Sign in"],
@@ -35,6 +36,7 @@ let busy = false;
 let retryUntil = 0;
 let verificationSentAt = 0;
 let retryTimer;
+const emailSignInLimit = createEmailSignInLimit();
 
 function say(message = "", tone = "info") {
   feedback.hidden = !message;
@@ -52,7 +54,7 @@ function refreshActions() {
   const waiting = retryUntil > Date.now();
   fields.disabled = !auth || busy;
   google.disabled = waiting;
-  submit.disabled = waiting;
+  submit.disabled = waiting || (mode === "signin" && emailSignInLimit.remaining() > 0);
   resend.disabled = waiting || Date.now() < verificationSentAt + 60_000;
   signout.disabled = busy;
   switchAction.disabled = busy;
@@ -92,7 +94,9 @@ function setScreen(next, focus = true) {
   byId("mode-switch").hidden = !contact;
   byId("switch-copy").textContent = mode === "signin" ? "New to SENOVA?" : mode === "signup" ? "Already have an account?" : "";
   switchAction.textContent = mode === "signin" ? "Create an account" : "Back to sign in";
-  say();
+  say(mode === "signin" && emailSignInLimit.remaining() > 0
+    ? signInCooldownMessage
+    : "");
   refreshActions();
   if (focus) title.focus();
 }
@@ -116,6 +120,7 @@ async function sendVerification(user) {
 
 async function perform(action, callback) {
   if (!auth || busy || (retryUntil > Date.now() && action !== "signout")) return;
+  if (action === "signin" && emailSignInLimit.remaining() > 0) return;
   busy = true;
   say();
   refreshActions();
@@ -124,7 +129,14 @@ async function perform(action, callback) {
   } catch (error) {
     const { message, retryAfter } = authFeedback(error, action);
     if (retryAfter) startCooldown(retryAfter);
-    say(message, "error");
+    const signInDelay = action === "signin" ? emailSignInLimit.reject(error) : 0;
+    if (signInDelay) {
+      setTimeout(() => {
+        if (feedback.textContent === signInCooldownMessage) say();
+        refreshActions();
+      }, signInDelay);
+    }
+    say(signInDelay ? signInCooldownMessage : message, "error");
   } finally {
     busy = false;
     refreshActions();
@@ -165,6 +177,7 @@ form.addEventListener("submit", (event) => {
       }
     } else if (mode === "signin") {
       const { user } = await sdk.signInWithEmailAndPassword(auth, address, secret);
+      emailSignInLimit.clear();
       enterAccount(user);
     } else if (mode === "verify") {
       const user = auth.currentUser;
