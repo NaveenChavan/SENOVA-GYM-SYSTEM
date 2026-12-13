@@ -164,3 +164,7 @@ The owner removed the installation-wide enable step. After member consent, an un
 ## 12 December 2026 · D-31 capture with standard camera permissions
 
 Staff use built-in cameras, USB webcams, or phones in USB Webcam mode through the operating system’s camera interface. Remove the Android debugging bridge. QR pairing also works over a USB tether when the phone can reach the computer over that connection. The phone serving the hotspot can scan the desktop QR if its hotspot allows access to the computer. These routes need no SENOVA internet connection. The LAN/private-network safeguards and member consent still apply.
+
+## 13 December 2026 · D-T8 cloud backup compression
+
+Compress verified snapshots in memory with gzip before writing the passphrase-encrypted cloud container. Keep the existing v2 archive when the snapshot exceeds 32 MiB or the container does not save space. The desktop reads both formats. Enable compressed backups during the cloud pilot only after recovery is tested with the updated desktop. Compression reduces storage usage and the free-only launch requirement still applies.

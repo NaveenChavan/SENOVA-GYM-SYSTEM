@@ -2130,7 +2130,8 @@ ipcMain.handle("restore-backup", async (event, payload) => {
       backup.checkPassphrase(payload.passphrase);
       const access = requireCloudBackup();
       const authorized = cloudBackupAuthorization(access, () => sameBackupOwner(event, revision, source));
-      downloaded = await cloudBackupService.download({ id: payload.cloudBackupId, token: access.token, authorized });
+      downloaded = await cloudBackupService.download({ id: payload.cloudBackupId, token: access.token,
+        authorized, passphrase: payload.passphrase });
       restoredPath = backup.prepareRestore(downloaded.file, payload.passphrase, databaseKey, app.getPath("userData"), { requireV2: true });
     } else {
       const file = await chooseBackupFile("Choose a SENOVA backup file");

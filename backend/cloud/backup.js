@@ -3,7 +3,8 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { Readable, Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
-const { createBackupFile, inspectBackup } = require("../backup.js");
+const { createBackupFile, inspectBackup, VERIFICATION_FAILED } = require("../backup.js");
+const { writeCompressedBackup, unpackCompressedBackup } = require("./compressedBackup.js");
 
 const MAX_BACKUP_BYTES = 500_000_000;
 
@@ -33,16 +34,27 @@ function createCloudBackupService({ client, workDir }) {
     const { file, cleanup } = stage(workDir);
     try {
       createBackupFile(db, file, passphrase, workDir, databaseKey);
-      const { formatVersion, appVersion, schemaVersion } = inspectBackup(file, passphrase);
+      const original = inspectBackup(file, passphrase);
+      const { formatVersion, appVersion, schemaVersion } = original;
       if (formatVersion !== 2) throw new Error("Cloud backup requires a verified v2 archive.");
-      const { size } = fs.statSync(file);
+      const compressedFile = path.join(path.dirname(file), "compressed.senovabackup");
+      let uploadFile = file;
+      if (writeCompressedBackup(file, compressedFile, passphrase)) {
+        const verifiedFile = path.join(path.dirname(file), "verified.senovabackup");
+        const verified = unpackCompressedBackup(compressedFile, verifiedFile, passphrase);
+        if (!verified || !Object.keys(original).every((key) => original[key] === verified[key])) {
+          throw Object.assign(new Error("Compressed backup verification did not match the original backup."), { code: VERIFICATION_FAILED });
+        }
+        uploadFile = compressedFile;
+      }
+      const { size } = fs.statSync(uploadFile);
       if (!validBytes(size)) throw new Error("This backup exceeds the cloud size limit.");
-      const sha256 = await hashFile(file);
+      const sha256 = await hashFile(uploadFile);
       ensureAuthorized(authorized);
       const target = await client.backupUploadUrl(token, { size, sha256, appVersion, schemaVersion });
       ensureAuthorized(authorized);
       if (typeof target.objectKey !== "string" || !target.objectKey) throw new Error("The cloud returned an invalid backup address.");
-      await client.putBackup(token, target, file, size);
+      await client.putBackup(token, target, uploadFile, size);
       ensureAuthorized(authorized);
       await client.backupComplete(token, { objectKey: target.objectKey });
     } finally {
@@ -59,7 +71,7 @@ function createCloudBackupService({ client, workDir }) {
       .map(({ id, sizeBytes, createdAt }) => ({ id, sizeBytes, createdAt }));
   }
 
-  async function download({ id, token, authorized }) {
+  async function download({ id, token, authorized, passphrase }) {
     if (typeof id !== "string" || !/^[\w-]{1,128}$/.test(id)) throw new Error("Select a cloud backup to restore.");
     ensureAuthorized(authorized);
     const target = await client.backupDownloadUrl(token, { id });
@@ -89,6 +101,9 @@ function createCloudBackupService({ client, workDir }) {
         throw new Error("The downloaded backup did not match its verified size and checksum.");
       }
       ensureAuthorized(authorized);
+      const restoredFile = path.join(path.dirname(staged.file), "restored.senovabackup");
+      const verified = unpackCompressedBackup(staged.file, restoredFile, passphrase);
+      if (verified) return { ...staged, file: restoredFile };
       return staged;
     } catch (error) {
       staged.cleanup();

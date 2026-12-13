@@ -330,10 +330,12 @@ Auth middleware on every `/v1` route except `/auth/google` and `/telemetry/crash
 |---|---|---|---|---|
 | **L1 Safety snapshot** | `VACUUM INTO` copy before every migration/restore/import | `userData/backups/` | automatic | exists (`snapshot.js`) |
 | **L2 Local encrypted backup** | DB re-keyed with the owner's passphrase → `.senovabackup` | folder/USB chosen by owner | daily auto + manual | v2 and verify-after-write implemented in A8-T0 |
-| **L3 Cloud encrypted backup** | same file uploaded to R2 | Cloudflare R2 (private) | daily auto when online + licence active | new (A8 client, B3 server) |
+| **L3 Cloud encrypted backup** | verified v2 snapshot, gzip-compressed inside a passphrase-encrypted container when smaller | Cloudflare R2 (private) | daily auto when online + licence active | A8 client, B3 server, D-T8 compression |
 
 ### 9.2 File format v2
 A SQLCipher database re-keyed with the passphrase, plus a table `backup_meta(key,value)` holding `formatVersion=2, appVersion, schemaVersion, createdAt, memberCount, paymentCount, paymentSum`. Filename: `senova-backup-YYYYMMDD-HHMMSS.senovabackup`.
+
+Cloud-only compression uses a versioned SQLCipher container for the gzip-compressed, verified v2 snapshot. Serialization and decompression happen in memory. The desktop keeps the original v2 SQLCipher file for snapshots above 32 MiB or when compression would not reduce the stored size. Before upload it reconstructs the encrypted recovery file, repeats the integrity and metadata checks and compares the results with the original. Cloud restore verifies the downloaded byte count and SHA-256 before opening the container, and verifies the reconstructed database before the normal v2 restore path. This desktop release can read older v2 cloud backups. Compressed cloud backups require a desktop release that supports the container.
 
 ### 9.3 Verify-after-write (mandatory)
 After creating any backup: open the copy with the passphrase, run `PRAGMA integrity_check` (must be `ok`), compare `memberCount/paymentCount/paymentSum` with the live DB. On mismatch: delete the file, mark the run FAILED, show a red banner, write `audit_log`. A backup that is not verified does not count as a backup.
