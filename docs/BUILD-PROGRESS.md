@@ -161,3 +161,7 @@ See the [production launch checklist](DEPLOYMENT-TODO.md) for remaining deployme
 ### Development launcher
 
 - DEV-T1. With 5173 occupied, the desktop launcher starts Vite on the next free loopback port and gives that port to the main and kiosk windows. Linux Electron loaded the test profile from 5174. The original listener stayed up and the launcher released its own port on exit. PostCSS now loads as CommonJS without the module-type warning. Lint exited 0 with existing UI warnings, all 366 tests passed, the build completed in 8.95 s, and the IPC guard checked 87 handlers. Windows and opening the kiosk on the alternate port remain unverified.
+
+### Browser account page
+
+- B5-T1. Added a standalone Cloudflare account page backed by the existing Firebase Auth project. Google and email/password, signup, verification, reset and sign-out are wired. Browser tests verified signup validation, password visibility, navigation to password reset and a neutral response to a synthetic failed sign-in. Checked widths of 390 and 1440 px with no horizontal overflow. Lint exited 0 with existing UI warnings, 369 tests passed, the app build took 13.42 s, and Wrangler dry run succeeded. Firebase rejected Google on the local preview origin. Production domain approval, Firebase-side password enforcement and quota checks, and successful provider sign-ins and email delivery remain pending. No production resources were changed.

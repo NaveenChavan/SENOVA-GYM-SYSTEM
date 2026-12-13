@@ -443,6 +443,8 @@ Endpoints §8.1; `UPLOAD_MODE=proxy|presigned`; quota + max-size; `/complete` ve
 Landing, pricing, download (links to R2 release), privacy, terms, support/contact (Turnstile). English first; Hindi/Kannada later.
 **Done when:** builds as static assets; no server-side secrets in it.
 
+The owner approved Firebase Authentication for the separate browser account page. The page accepts Google or email and password and verifies email before showing the signed-in view. Its Firebase session stays in browser memory. A browser account grants no gym roles, cloud backup access, licences, or desktop recovery. D-08 still governs desktop activation and PIN recovery. Cloudflare hosts the page. Member records remain in the local SQLCipher database.
+
 ### STAGE C — Integration (INSIDE)
 - **C1 End-to-end:** app (`CLOUD_MODE=local`) ↔ `wrangler dev`: Google login, trial, lease refresh, offline 40 days (fake clock), grace, read-only, renewal, cloud backup + restore on a second user profile, machine limit, revoked license, clock rollback.
 - **C2 Security review:** CSP of the renderer, IPC allow-list diff, SQL params audit, secret scan clean, `npm audit` triaged, Worker auth/rate-limit tests, backup downloads only for the owning account, no PII in logs.

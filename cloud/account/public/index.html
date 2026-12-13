@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Sign in · SENOVA Gym</title>
+  <link rel="stylesheet" href="./account.css">
+  <script type="module" src="./account.mjs"></script>
+</head>
+<body>
+  <main class="layout">
+    <aside class="photo" aria-hidden="true">
+      <img src="./training-floor.webp" alt="" width="1122" height="1402" fetchpriority="high">
+    </aside>
+    <section class="workspace" aria-labelledby="page-title">
+      <div class="account">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><span>SENOVA Gym</span></div>
+        <header class="intro">
+          <h1 id="page-title" tabindex="-1">Sign in</h1>
+          <p id="description">Access your SENOVA account.</p>
+        </header>
+        <p id="feedback" class="feedback" role="status" hidden></p>
+        <noscript><p class="feedback">Enable JavaScript to use sign-in.</p></noscript>
+        <form id="auth-form" method="post">
+          <fieldset id="account-fields" disabled>
+            <div id="google-options">
+              <button class="button google" id="google" type="button">
+                <img src="./google-g.png" width="20" height="20" alt="">
+                Continue with Google
+              </button>
+              <div class="separator">or use email</div>
+            </div>
+            <div id="credentials">
+              <div class="field">
+                <label for="email">Email address</label>
+                <input id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@example.com" required>
+              </div>
+              <div id="password-field" class="field">
+                <div class="field-label">
+                  <label for="password">Password</label>
+                  <button class="text-button" id="forgot" type="button">Forgot password?</button>
+                </div>
+                <div class="password-control">
+                  <input id="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Enter your password" required>
+                  <button class="text-button reveal" id="reveal" type="button" aria-controls="password" aria-label="Show password">Show</button>
+                </div>
+                <p id="password-help" class="hint" hidden>Use at least 15 characters. A passphrase works well.</p>
+              </div>
+            </div>
+            <div id="session-actions" hidden>
+              <p id="account-email" class="account-email"></p>
+            </div>
+            <button class="button primary" id="submit" type="submit">Sign in</button>
+            <button class="button secondary" id="resend" type="button" hidden>Resend verification email</button>
+            <button class="button secondary" id="signout" type="button" hidden>Sign out</button>
+          </fieldset>
+        </form>
+        <p id="mode-switch" class="mode-switch">
+          <span id="switch-copy">New to SENOVA?</span>
+          <button class="text-button" id="switch-action" type="button">Create an account</button>
+        </p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

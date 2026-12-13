@@ -168,3 +168,7 @@ Staff use built-in cameras, USB webcams, or phones in USB Webcam mode through th
 ## 13 December 2026 · D-T8 cloud backup compression
 
 Compress verified snapshots in memory with gzip before writing the passphrase-encrypted cloud container. Keep the existing v2 archive when the snapshot exceeds 32 MiB or the container does not save space. The desktop reads both formats. Enable compressed backups during the cloud pilot only after recovery is tested with the updated desktop. Compression reduces storage usage and the free-only launch requirement still applies.
+
+## 13 December 2026 · B5-T1 browser accounts
+
+Use the owner's Firebase project for Google and email/password on a separate Cloudflare-hosted account page. Keep browser sessions in memory and require a verified email to enter the signed-in view. A new account has no gym role or service entitlement. Apply Firebase-side password enforcement and abuse controls before deployment. Desktop activation, offline Owner and Staff PINs, and recovery still use their existing flows.
