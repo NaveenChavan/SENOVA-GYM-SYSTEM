@@ -1,0 +1,22 @@
+# SENOVA production launch checklist
+
+## Cloud backup pilot
+
+- [x] Implement and locally test encrypted backup upload, restore, gym isolation, signed transfer links and retention.
+- [x] Provision production D1 and the private R2 bucket. Apply D1 migrations and deploy the Worker with public routes and scheduled retention disabled.
+- [x] Install the license signing secret on the Worker and verify the matching desktop public key.
+- [x] Create an R2 account API token with Object Read & Write access scoped to `senova-gym-backups`. Save the two S3 keys as encrypted Worker secrets and configure the R2 account ID. The token expires after six months.
+- [ ] Before the six-month R2 token expires, rotate it and verify a synthetic upload and restore using the replacement.
+- [ ] Configure a Google **Desktop app** OAuth client for the existing system-browser PKCE flow. Set the client ID on the Worker and desktop, and test Google sign-in and license activation end to end.
+- [ ] Configure the production Worker hostname and protect `/admin/*` with Cloudflare Access for approved admins. Check that a normal gym session cannot reach admin functions.
+- [ ] Grant backup access to a synthetic pilot account. Upload a verified encrypted archive to production R2 and restore it into a separate profile. Compare member count, payment count and payment sum. Test two-gym isolation, interrupted transfers and large backups.
+- [ ] Enable scheduled retention after recovery passes. Check the backup health indicator, expired-upload cleanup, monitoring and D1 recovery.
+- [ ] Run a fresh Windows install and backup restore. Test offline front-desk workflows, including attendance and payments, and confirm offline Owner PIN recovery on the intended PC. Enable automatic cloud backup only for an approved pilot gym after these checks pass.
+
+## Wider production release
+
+- [ ] Complete the final privacy and consent text, Windows installer signing and clean-PC checks.
+- [ ] Set up and test signed update feeds and the Cloudflare release site.
+- [ ] Complete billing integration and pilot review before expanding access.
+
+See [build progress](BUILD-PROGRESS.md) for the latest verification and [owner verification](OWNER-TODO.md) for device and release checks.
