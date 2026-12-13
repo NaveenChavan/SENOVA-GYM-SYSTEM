@@ -41,3 +41,12 @@ fatal: could not read Username for 'https://github.com': terminal prompts disabl
 git push origin --tags
 fatal: could not read Username for 'https://github.com': terminal prompts disabled
 ```
+
+On 13 December 2026, the owner authorized publishing the release handoff to `main`. GitHub confirmed the destination repository and its existing `main`. The terminal push exited 128 without changing the remote branch.
+
+```text
+GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/main
+fatal: could not read Username for 'https://github.com': terminal prompts disabled
+```
+
+From an authenticated Git session in this checkout, run `git push origin phase/release-t1-windows-handoff:refs/heads/main`. Verify the remote commit before asking Hari to pull. If Git rejects the update as non-fast-forward, inspect the changed remote history before proceeding.
