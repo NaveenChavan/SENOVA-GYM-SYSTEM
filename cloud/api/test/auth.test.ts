@@ -84,3 +84,44 @@ describe("D1 identity and sessions", () => {
     } finally { fixture.sqlite.close(); }
   });
 });
+
+it("exchanges a desktop PKCE code at Google using the Worker secret and rejects production ID-token submissions", async () => {
+  const { DB, sqlite } = databaseFixture();
+  const code = "4/synthetic-code";
+  const codeVerifier = "a".repeat(43);
+  const redirectUri = "http://127.0.0.1:47012/callback";
+  const secret = "synthetic-oauth-secret";
+  const signed = makeBody();
+  const fetchImpl = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
+    if (String(url) === "https://oauth2.googleapis.com/token") {
+      expect(options?.redirect).toBe("error");
+      const form = options?.body as URLSearchParams;
+      expect(Object.fromEntries(form)).toEqual({
+        client_id: clientId, client_secret: secret, code, code_verifier: codeVerifier,
+        grant_type: "authorization_code", redirect_uri: redirectUri,
+      });
+      return Response.json({ id_token: signed.idToken, access_token: "discard-me", refresh_token: "discard-me" });
+    }
+    expect(String(url)).toBe("https://www.googleapis.com/oauth2/v3/certs");
+    return Response.json({ keys: [jwk] });
+  });
+  const app = createApp({ now: () => time, fetchImpl });
+  const env = { APP_ENVIRONMENT: "production", UPLOAD_MODE: "presigned", GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: secret, DB } as Bindings;
+  const login = (body: object) => app.request("/v1/auth/google", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  }, env);
+  expect((await login(signed)).status).toBe(400);
+  const proof = { code, codeVerifier, redirectUri, nonce, machineHash: signed.machineHash };
+  for (const invalid of ["http://127.0.0.1:0/callback", "http://127.0.0.1:47012/callback?x=1", "https://example.test/callback"]) {
+    expect((await login({ ...proof, redirectUri: invalid })).status).toBe(400);
+  }
+  expect(fetchImpl).not.toHaveBeenCalled();
+  const response = await login(proof);
+  expect(response.status).toBe(200);
+  const session = await response.text();
+  expect(session).not.toContain(secret);
+  expect(session).not.toContain("discard-me");
+  expect(session).not.toContain(signed.idToken);
+  expect(JSON.parse(session).sessionToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  sqlite.close();
+});

@@ -25,7 +25,7 @@ test("local cloud requests refuse remote targets and reuse the idempotency key a
   assert.equal(seen[1][2], "error");
 });
 
-test("Google PKCE loopback sends just the ID token and nonce to the app", async () => {
+test("Google PKCE loopback returns the authorization proof for the Worker", async () => {
   const { googleSignIn } = require("../backend/cloud/googleOAuth.js");
   let authorization;
   const result = await googleSignIn({
@@ -44,16 +44,13 @@ test("Google PKCE loopback sends just the ID token and nonce to the app", async 
       redirect.searchParams.set("code", "fixture-code");
       assert.equal((await fetch(redirect)).status, 200);
     },
-    async fetchImpl(url, { body, redirect }) {
-      assert.equal(String(url), "https://oauth2.googleapis.com/token");
-      assert.equal(redirect, "error");
-      assert.equal(body.get("code"), "fixture-code");
-      assert.equal(createHash("sha256").update(body.get("code_verifier")).digest("base64url"),
-        authorization.searchParams.get("code_challenge"));
-      return Response.json({ id_token: "fixture-identity", access_token: "discard", refresh_token: "discard" });
-    },
   });
-  assert.deepEqual(result, { idToken: "fixture-identity", nonce: authorization.searchParams.get("nonce") });
+  assert.deepEqual(Object.keys(result).sort(), ["code", "codeVerifier", "nonce", "redirectUri"]);
+  assert.equal(result.code, "fixture-code");
+  assert.equal(result.nonce, authorization.searchParams.get("nonce"));
+  assert.equal(result.redirectUri, authorization.searchParams.get("redirect_uri"));
+  assert.equal(createHash("sha256").update(result.codeVerifier).digest("base64url"),
+    authorization.searchParams.get("code_challenge"));
 });
 
 test("a callback with the wrong state fails before the token exchange", async () => {

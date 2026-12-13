@@ -1,5 +1,6 @@
 # Local fixtures only. Production credentials do not belong here.
 GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 GOOGLE_JWKS_URL=
 ED25519_PRIVATE_KEY=
 ADMIN_TOKEN=

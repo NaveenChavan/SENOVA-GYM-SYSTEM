@@ -255,8 +255,8 @@ Rules: clock never trusted backwards (store `lastSeen`, use `max(now, lastSeen)`
 1. Main generates `state`, `nonce`, PKCE `code_verifier` → `code_challenge` (S256); starts a loopback HTTP listener on a random port (bound to `127.0.0.1` only, closes after one request or 3 minutes).
 2. `shell.openExternal(authUrl)` opens the system browser (never an embedded webview).
 3. User signs in; Google redirects to `http://127.0.0.1:<port>/callback?code&state`. Main verifies `state`, shows a plain "You can close this tab" page.
-4. Main exchanges the code (+`code_verifier`) at Google's token endpoint → receives `id_token`. Google access/refresh tokens are discarded.
-5. Main calls `POST /v1/auth/google { idToken, nonce, machineHash }` → Worker verifies the ID token → upserts `accounts` → returns `{ sessionToken, account }`.
+4. Main sends `{code, codeVerifier, redirectUri, nonce, machineHash}` to `POST /v1/auth/google`. The Worker exchanges the code with Google using the OAuth client credential stored as a Worker secret.
+5. The Worker verifies the Google ID token, discards all Google tokens, upserts `accounts` and returns `{sessionToken, account}`.
 6. Main stores `sessionToken` with `safeStorage` (file `userData/session.bin`), caches `accountId/email` in `cloud_account`.
 7. Main calls `POST /v1/license/activate` → receives the signed lease → stores it; UI shows state.
 Failure UX: every step has a plain-language error (no internet, user closed browser, state mismatch, Google error). The app stays usable (D-09).

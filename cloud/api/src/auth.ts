@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { Hono } from "hono";
 import type { AccountIdentity, ActiveSession, AppEnv, Bindings } from "./env";
 import type { components } from "./contract";
-import { createGoogleVerifier, GoogleTokenError, googleJwksUrl, type VerifiedGoogleIdentity } from "./google";
+import { createGoogleVerifier, exchangeGoogleCode, GoogleTokenError, googleJwksUrl, type VerifiedGoogleIdentity } from "./google";
 import { ApiError, jsonObject, MACHINE_HASH } from "./http";
 
 const SESSION_MS = 90 * 86_400_000;
@@ -96,11 +96,27 @@ export function attachAuth(app: Hono<AppEnv>, { now, fetchImpl }: { now: () => n
     const timestamp = now();
     const ip = clientAddress(context.env.APP_ENVIRONMENT, context.req.header("CF-Connecting-IP"));
     await rateLimit(context.env.DB, `google-ip:${ip}`, timestamp, 12);
-    const { idToken, nonce, machineHash } = await jsonObject(context.req.raw);
-    if (typeof machineHash !== "string" || !MACHINE_HASH.test(machineHash) || typeof idToken !== "string" || typeof nonce !== "string") {
-      throw new ApiError(400, "INVALID_INPUT", "Send the identity token, machine identifier, and sign-in nonce.");
+    const { idToken, code, codeVerifier, redirectUri, nonce, machineHash } = await jsonObject(context.req.raw);
+    if (typeof machineHash !== "string" || !MACHINE_HASH.test(machineHash) ||
+        typeof nonce !== "string" || !/^[A-Za-z0-9_-]{20,128}$/.test(nonce)) {
+      throw new ApiError(400, "INVALID_INPUT", "Send a valid PC identifier and sign-in nonce.");
     }
-    const clientId = context.env.GOOGLE_CLIENT_ID;
+    const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = context.env;
+    const localFixture = context.env.APP_ENVIRONMENT === "local" && typeof idToken === "string" &&
+      code === undefined && codeVerifier === undefined && redirectUri === undefined;
+    let token: string;
+    if (localFixture) {
+      token = idToken;
+    } else {
+      const port = typeof redirectUri === "string" ? /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/callback$/.exec(redirectUri)?.[1] : undefined;
+      if (!port || Number(port) > 65_535 || typeof redirectUri !== "string" || idToken !== undefined ||
+          typeof code !== "string" || !/^[!-~]{1,2048}$/.test(code) ||
+          typeof codeVerifier !== "string" || !/^[A-Za-z0-9._~-]{43,128}$/.test(codeVerifier)) {
+        throw new ApiError(400, "INVALID_INPUT", "Send a valid desktop code and loopback redirect.");
+      }
+      if (!clientId) throw new GoogleTokenError("IDENTITY_UNAVAILABLE", "Google sign-in has not been configured.");
+      token = await exchangeGoogleCode({ code, codeVerifier, redirectUri }, clientId, clientSecret, fetchImpl);
+    }
     if (!clientId) throw new GoogleTokenError("IDENTITY_UNAVAILABLE", "Google sign-in has not been configured.");
     const jwksUrl = googleJwksUrl(context.env.APP_ENVIRONMENT, context.env.GOOGLE_JWKS_URL);
     const cacheKey = `${clientId}\0${jwksUrl}`;
@@ -109,7 +125,7 @@ export function attachAuth(app: Hono<AppEnv>, { now, fetchImpl }: { now: () => n
       verify = createGoogleVerifier({ clientId, jwksUrl, fetchImpl, now });
       verifiers.set(cacheKey, verify);
     }
-    const identity = await verify(idToken, nonce);
+    const identity = await verify(token, nonce);
     return context.json(await createSession(context.env.DB, identity, nonce, now()));
   });
   app.post("/v1/auth/logout", async (context) => {

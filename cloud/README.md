@@ -13,3 +13,5 @@ Local requests use a synthetic `X-Admin-Token` configured in the local environme
 ### Production Worker
 
 `api/wrangler.production.jsonc` targets the production D1 database and the private backup bucket. This configuration leaves both public Worker URLs and the retention trigger disabled during provisioning. Keep the highest-sensitivity values in Worker secrets. The remaining backup setup needs the R2 account ID and bucket-scoped S3 credentials, the Google Desktop OAuth client ID, and the license signing key. Configure Cloudflare Access before enabling an admin route. Enable retention after a synthetic backup and restore pass on the deployed Worker.
+
+The Google Desktop OAuth configuration uses the public client ID in both the Worker and desktop. Set `GOOGLE_CLIENT_SECRET` as a Worker secret so the Worker can exchange the PKCE authorization code with Google and verify the resulting ID token. The desktop receives the SENOVA session token.

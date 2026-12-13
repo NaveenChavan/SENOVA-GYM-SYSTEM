@@ -369,7 +369,16 @@ export interface components {
             machineHash: string;
             appVersion?: string;
         };
-        GoogleSignIn: {
+        GoogleSignIn: components["schemas"]["GoogleDesktopCode"] | components["schemas"]["GoogleLocalIdentity"];
+        GoogleDesktopCode: {
+            code: string;
+            codeVerifier: string;
+            redirectUri: string;
+            nonce: string;
+            machineHash: string;
+        };
+        /** @description Local fixture mode only. Production requires a Google Desktop authorization code. */
+        GoogleLocalIdentity: {
             idToken: string;
             nonce: string;
             machineHash: string;

@@ -58,6 +58,35 @@ function readObject(part: string): Record<string, unknown> {
   }
 }
 
+interface DesktopCode {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}
+
+export async function exchangeGoogleCode(proof: DesktopCode, clientId: string, secret: string | undefined, fetchImpl = fetch) {
+  if (!secret) return unavailable();
+  const { code, codeVerifier, redirectUri } = proof;
+  const form = new URLSearchParams({
+    client_id: clientId, client_secret: secret, grant_type: "authorization_code",
+    code, code_verifier: codeVerifier, redirect_uri: redirectUri,
+  });
+  let response: Response;
+  try {
+    response = await fetchImpl("https://oauth2.googleapis.com/token", {
+      method: "POST", body: form, headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      redirect: "error", signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    return unavailable();
+  }
+  if (response.status >= 500 || response.status === 429) return unavailable();
+  if (!response.ok) return invalid();
+  const body = await response.json<{ id_token?: unknown }>().catch(() => null);
+  if (typeof body?.id_token !== "string" || !body.id_token || body.id_token.length > 16_384) return unavailable();
+  return body.id_token;
+}
+
 export interface VerifiedGoogleIdentity {
   sub: string;
   email: string;

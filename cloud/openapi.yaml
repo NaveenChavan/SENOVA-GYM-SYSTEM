@@ -379,7 +379,23 @@ components:
         machineHash: { type: string, pattern: '^[0-9a-f]{64}$' }
         appVersion: { type: string, maxLength: 64 }
     GoogleSignIn:
+      oneOf:
+        - $ref: '#/components/schemas/GoogleDesktopCode'
+        - $ref: '#/components/schemas/GoogleLocalIdentity'
+    GoogleDesktopCode:
       type: object
+      additionalProperties: false
+      required: [code, codeVerifier, redirectUri, nonce, machineHash]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 2048 }
+        codeVerifier: { type: string, pattern: '^[A-Za-z0-9._~-]{43,128}$' }
+        redirectUri: { type: string, pattern: '^http://127\.0\.0\.1:[0-9]{1,5}/callback$' }
+        nonce: { type: string, minLength: 20, maxLength: 128 }
+        machineHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+    GoogleLocalIdentity:
+      description: Local fixture mode only. Production requires a Google Desktop authorization code.
+      type: object
+      additionalProperties: false
       required: [idToken, nonce, machineHash]
       properties:
         idToken: { type: string, maxLength: 16384 }

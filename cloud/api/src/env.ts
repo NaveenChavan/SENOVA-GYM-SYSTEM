@@ -14,6 +14,7 @@ export type Bindings = Omit<WorkerBindings, "APP_ENVIRONMENT" | "UPLOAD_MODE"> &
   APP_ENVIRONMENT: "local" | "production";
   UPLOAD_MODE: "proxy" | "presigned";
   GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_JWKS_URL?: string;
   ED25519_PRIVATE_KEY?: string;
   ADMIN_TOKEN?: string;

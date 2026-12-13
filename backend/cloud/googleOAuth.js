@@ -5,7 +5,7 @@ const { createHash, randomBytes } = require("node:crypto");
 const ALLOW_MS = 3 * 60_000;
 const BROWSER_MESSAGE = "Return to SENOVA Gym to continue. You may close this tab.";
 
-async function googleSignIn({ clientId, openExternal, fetchImpl = fetch, timeoutMs = ALLOW_MS, freshAuthentication = false }) {
+async function googleSignIn({ clientId, openExternal, timeoutMs = ALLOW_MS, freshAuthentication = false }) {
   if (typeof clientId !== "string" || !clientId.trim()) throw new Error("Google sign-in needs a desktop client ID.");
   const [state, nonce, verifier] = Array.from({ length: 3 }, () => randomBytes(32).toString("base64url"));
   const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -56,20 +56,7 @@ async function googleSignIn({ clientId, openExternal, fetchImpl = fetch, timeout
     server.close();
   }
 
-  let response;
-  try {
-    response = await fetchImpl("https://oauth2.googleapis.com/token", {
-      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, redirect: "error",
-      signal: AbortSignal.timeout(10_000),
-      body: new URLSearchParams({ client_id: clientId, code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri }),
-    });
-  } catch {
-    throw new Error("Could not reach Google to finish sign-in.");
-  }
-  if (!response.ok) throw new Error("Google could not finish sign-in. Check the configured desktop client ID.");
-  const body = await response.json().catch(() => null);
-  if (typeof body?.id_token !== "string" || !body.id_token) throw new Error("Google did not return an identity token.");
-  return { idToken: body.id_token, nonce };
+  return { code, codeVerifier: verifier, redirectUri, nonce };
 }
 
 module.exports = { googleSignIn };
