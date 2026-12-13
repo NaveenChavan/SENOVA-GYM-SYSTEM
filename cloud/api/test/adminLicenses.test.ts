@@ -22,7 +22,7 @@ function accessToken(changes: Record<string, unknown> = {}) {
   return body + "." + sign("RSA-SHA256", Buffer.from(body), pair.privateKey).toString("base64url");
 }
 
-function fixture(environment: Bindings["APP_ENVIRONMENT"]) {
+function fixture(environment: Bindings["APP_ENVIRONMENT"], overrides: Partial<Bindings> = {}) {
   const { sqlite, DB } = databaseFixture();
   sqlite.prepare("INSERT INTO accounts VALUES (?, ?, ?, 'Synthetic Gym', ?, 'active')")
     .run(accountId, "gym-google-sub", "gym@example.test", new Date(now).toISOString());
@@ -30,7 +30,7 @@ function fixture(environment: Bindings["APP_ENVIRONMENT"]) {
   const app = createApp({ now: () => now, fetchImpl });
   const env = {
     DB, APP_ENVIRONMENT: environment, UPLOAD_MODE: "proxy", ADMIN_TOKEN: adminToken,
-    ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: audience, ACCESS_ADMIN_EMAILS: "owner@example.test",
+    ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: audience, ACCESS_ADMIN_EMAILS: "owner@example.test", ...overrides,
   } as Bindings;
   const request = (path: string, method = "GET", body?: object, headers: Record<string, string> = {}) => app.request(path, {
     method, headers: { "Content-Type": "application/json", ...headers },
@@ -76,4 +76,20 @@ test("hosted admin accepts only an allowed user with a valid Access app JWT", as
   expect(await result.json()).toEqual({ accounts: [{ id: accountId, email: "gym@example.test", name: "Synthetic Gym" }] });
   expect(String(fetchImpl.mock.calls[0]?.[0])).toBe(issuer + "/cdn-cgi/access/certs");
   sqlite.close();
+});
+
+
+test("production admin cannot read or mutate licenses when Access is deferred", async () => {
+  const { sqlite, request, fetchImpl } = fixture("production", {
+    ACCESS_TEAM_DOMAIN: undefined, ACCESS_AUD: undefined, ACCESS_ADMIN_EMAILS: undefined,
+  });
+  try {
+    const headers = { "Cf-Access-Jwt-Assertion": accessToken(), "X-Admin-Token": adminToken };
+    expect((await request("/admin/accounts", "GET", undefined, headers)).status).toBe(403);
+    expect((await request(issuePath, "POST", { accountId, plan: "pilot", expiresAt: expiry }, headers)).status).toBe(403);
+    expect((await request(issuePath + "/" + randomUUID(), "PATCH", { status: "active" }, headers)).status).toBe(403);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM licenses").get()?.count).toBe(0);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM audit").get()?.count).toBe(0);
+  } finally { sqlite.close(); }
 });
