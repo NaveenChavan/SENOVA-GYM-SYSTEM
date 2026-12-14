@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ProductBrand from "./ProductBrand";
 
 const inputClass = "block w-full mt-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm";
 
@@ -147,8 +148,8 @@ export default function LockScreen({ status, reloadStatus }) {
   return (
     <main className="min-h-screen grid place-items-center bg-slate-100 p-6">
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white border border-slate-200 p-7 space-y-5">
-        <div className="workspace-brand !p-0"><span className="workspace-mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
-        <h1 className="text-2xl font-bold text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock SENOVA Gym"}</h1>
+        <ProductBrand intro />
+        <h1 className="text-2xl font-bold text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock LiftRoster"}</h1>
         {needsSetup && <p className="text-sm text-slate-600">Choose a PIN with 6 to 8 digits. You can set a separate Staff PIN in Settings.</p>}
         {!needsSetup && status?.hasStaff && (
           <label className="block text-sm font-semibold text-slate-700">

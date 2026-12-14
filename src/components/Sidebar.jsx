@@ -1,4 +1,6 @@
 import { IconActivity, IconBarChart, IconFileText, IconHome, IconLock, IconMessageSquare, IconSettings, IconUsers, IconWallet } from "../design/icons";
+import GymIdentity from "./GymIdentity";
+import ProductBrand from "./ProductBrand";
 
 const groups = [
   { label: "Daily", items: [
@@ -18,14 +20,9 @@ const groups = [
 ];
 
 export default function Sidebar({ activeTab, setActiveTab, gymName, gymLogo, role, ownerIdentity, onLock }) {
-  const displayName = gymName?.trim() || "Your gym";
-  const logo = gymLogo?.startsWith("data:image/png;base64,") ? gymLogo : "";
   return (
     <aside className="workspace-sidebar">
-      <div className="workspace-brand" title={displayName}>
-        <span className="workspace-mark" aria-hidden="true">{logo ? <img src={logo} alt="" /> : displayName[0].toLocaleUpperCase()}</span>
-        <div><strong>{displayName}</strong></div>
-      </div>
+      <GymIdentity name={gymName} logo={gymLogo} />
       <nav aria-label="Main navigation">
         {groups.map(({ label, items }) => (
           <div className="workspace-nav-group" key={label}>
@@ -41,14 +38,14 @@ export default function Sidebar({ activeTab, setActiveTab, gymName, gymLogo, rol
         ))}
       </nav>
       <footer className="workspace-sidebar-footer">
-      <div className="workspace-session">
-        <span className="workspace-session-identity" title={ownerIdentity}>
-          {role === "owner" && ownerIdentity && <strong>{ownerIdentity}</strong>}
-          <small>{role === "owner" ? "Owner" : "Staff"}</small>
-        </span>
-        <button type="button" onClick={onLock} title="Lock workspace" aria-label="Lock workspace"><IconLock size={17} /></button>
-      </div>
-      <p className="workspace-credit">Powered by SENOVA Digital Labs</p>
+        <div className="workspace-session">
+          <span className="workspace-session-identity" title={ownerIdentity}>
+            {role === "owner" && ownerIdentity && <strong>{ownerIdentity}</strong>}
+            <small>{role === "owner" ? "Owner" : "Staff"}</small>
+          </span>
+          <button type="button" onClick={onLock} title="Lock workspace" aria-label="Lock workspace"><IconLock size={17} /></button>
+        </div>
+        <ProductBrand compact />
       </footer>
     </aside>
   );

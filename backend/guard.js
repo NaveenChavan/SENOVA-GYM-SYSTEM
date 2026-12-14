@@ -9,8 +9,8 @@
  * shape: handlers turn `denied.error` into their normal failure response.
  */
 const READ_ONLY_MESSAGE =
-  "SENOVA Gym is in view-and-export mode. Ask the Owner to check the license in Settings.";
-const LOCKED_MESSAGE = "Unlock SENOVA Gym to continue.";
+  "LiftRoster is in view-and-export mode. Ask the Owner to check the license in Settings.";
+const LOCKED_MESSAGE = "Unlock LiftRoster to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
 const OWNER_ACTIONS = new Set(["settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",

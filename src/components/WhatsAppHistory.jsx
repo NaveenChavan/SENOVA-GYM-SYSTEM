@@ -127,7 +127,7 @@ const WhatsAppHistory = () => {
               <h3 className="text-base font-bold text-slate-900">Chrome or Edge not found</h3>
               <p className="text-xs text-slate-500">
                 WhatsApp linking needs Google Chrome or Microsoft Edge on this PC. Install one of
-                them, then restart SENOVA Gym.
+                them, then restart LiftRoster.
               </p>
             </div>
           ) : qrCode ? (

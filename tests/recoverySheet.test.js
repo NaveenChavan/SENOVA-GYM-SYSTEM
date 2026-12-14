@@ -20,6 +20,7 @@ test("Windows packaging keeps the pinned app identity, data and isolated preload
   const { build } = require("../package.json");
   await validateConfiguration(build, { isEnabled: false });
   assert.equal(build.appId, "xyz.senovadigital.gym");
+  assert.equal(build.win.executableName, "SENOVA Gym");
   assert.deepEqual(build.win.target, [{ target: "nsis", arch: ["x64"] }]);
   assert.equal(build.nsis.deleteAppDataOnUninstall, false);
   assert.equal(build.win.verifyUpdateCodeSignature, true);

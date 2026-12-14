@@ -5,6 +5,9 @@ import { IconArrowRight, IconShieldCheck } from "../design/icons";
 import { indianMobileDigits } from "../../shared/phone.js";
 import DraftPolicies from "./DraftPolicies";
 import RecoverySheetButton from "./RecoverySheetButton";
+import GymIdentity from "./GymIdentity";
+import GymLogoField from "./GymLogoField";
+import ProductBrand from "./ProductBrand";
 import useGymStore from "../store/gymStore";
 const windowElectron = window.electron || null;
 
@@ -15,6 +18,7 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
   const [step, setStep] = useState("MANDATORY_SETUP");
   const [gymForm, setGymForm] = useState({
     gymName: "",
+    gymLogo: "",
     gymPhone: "",
     trainerName: "",
     location: "",
@@ -22,11 +26,13 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
   const [licenseKey, setLicenseKey] = useState("");
   const [activating, setActivating] = useState(false);
   const [setupError, setSetupError] = useState("");
+  const [logoBusy, setLogoBusy] = useState(false);
   const { showToast } = useUI();
   const refreshLicense = useGymStore((state) => state.refreshLicense);
   const licenseState = useGymStore((state) => state.licenseState);
 
   const handleSaveSetup = () => {
+    if (logoBusy) return;
     if (
       !gymForm.gymName.trim() ||
       !indianMobileDigits(gymForm.gymPhone) ||
@@ -55,6 +61,7 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
         ipc.once("save-settings-response", (_event, response) => resolve(response));
         ipc.send("save-settings", {
           gymName: gymForm.gymName.trim(), gymPhone: indianMobileDigits(gymForm.gymPhone),
+          ...(gymForm.gymLogo ? { gymLogo: gymForm.gymLogo } : {}),
           trainerName: gymForm.trainerName.trim(), location: gymForm.location.trim(), gymPlans: DEFAULT_PLANS,
         });
       });
@@ -78,8 +85,12 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
   return (
     <main className="workspace-setup">
       <section className="setup-identity">
-        <div><span className="workspace-mark" aria-hidden="true">S</span><strong>SENOVA Gym</strong></div>
-        <h1>Set up your gym.</h1>
+        <ProductBrand intro />
+        <div className="setup-gym-profile">
+          <h1>Set up your gym.</h1>
+          {(gymForm.gymName.trim() || gymForm.gymLogo) &&
+            <GymIdentity name={gymForm.gymName} logo={gymForm.gymLogo} />}
+        </div>
         <p><IconShieldCheck size={19} /> Member records are stored on this computer.</p>
       </section>
       <section className="setup-content">
@@ -96,12 +107,17 @@ const OnboardingWizard = ({ onWizardComplete, onOpenRecovery }) => {
                 <label className="setup-field" key={name}>
                   {label}
                   <input className={INPUT_CLASS} value={gymForm[name]} type={type} placeholder={placeholder} required
-                    onChange={(event) => setGymForm({ ...gymForm, [name]: event.target.value })} />
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setGymForm((current) => ({ ...current, [name]: value }));
+                    }} />
                   {name === "gymPhone" && <small>Displayed on gym bills and reminders.</small>}
                 </label>
               ))}
+              <GymLogoField logo={gymForm.gymLogo} busy={logoBusy} onBusyChange={setLogoBusy}
+                onChange={(gymLogo) => setGymForm((current) => ({ ...current, gymLogo }))} />
               {setupError && <p className="text-sm text-rose-800" role="alert">{setupError}</p>}
-              <button type="submit" className="setup-primary">Continue <IconArrowRight size={17} /></button>
+              <button type="submit" className="setup-primary" disabled={logoBusy}>Continue <IconArrowRight size={17} /></button>
             </form>
           ) : (
             <div className="space-y-4">

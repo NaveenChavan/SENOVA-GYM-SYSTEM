@@ -77,7 +77,7 @@ export function printReport({ title, headers, rows, subtitle, summaryCards }) {
   </div>
   ${summaryHtml}
   ${tableHtml}
-  <div class="footer">SENOVA Gym Management System</div>
+  <div class="footer">LiftRoster by SENOVA Digital Labs</div>
 </body>
 </html>`);
   doc.close();

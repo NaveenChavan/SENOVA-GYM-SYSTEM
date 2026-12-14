@@ -8,6 +8,10 @@ import PassphraseModal from "./PassphraseModal";
 import UpdateSettings from "./UpdateSettings";
 import DraftPolicies from "./DraftPolicies";
 import RecoverySheetButton from "./RecoverySheetButton";
+import GymIdentity from "./GymIdentity";
+import GymLogoField from "./GymLogoField";
+import ProductBrand from "./ProductBrand";
+import publisherCover from "../assets/WhatsApp Image 2026-11-16 at 12.16.45 PM.jpeg";
 import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans.js";
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { describeBackupHealth } from "../../shared/backupHealth.js";
@@ -276,39 +280,6 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
 
   const [logoBusy, setLogoBusy] = useState(false);
 
-  async function chooseLogo(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || logoBusy) return;
-    if (!/\.(png|jpe?g|svg)$/i.test(file.name) || file.size > 1024 * 1024) {
-      showToast("Choose a PNG, JPG or SVG logo under 1 MB.", "error");
-      return;
-    }
-    setLogoBusy(true);
-    let url;
-    try {
-      const mime = /\.svg$/i.test(file.name) ? "image/svg+xml" : /\.png$/i.test(file.name) ? "image/png" : "image/jpeg";
-      // Load as an image, where Chromium disables SVG scripts and external resources.
-      // Only the rasterized PNG is saved or sent through IPC.
-      const image = new Image();
-      url = URL.createObjectURL(file.slice(0, file.size, mime));
-      image.src = url;
-      await image.decode();
-      const scale = Math.min(1, 256 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-      const gymLogo = canvas.toDataURL("image/png");
-      setGymConfig((config) => ({ ...config, gymLogo }));
-    } catch {
-      showToast("Could not open that logo. Choose a valid PNG, JPG or SVG image.", "error");
-    } finally {
-      if (url) URL.revokeObjectURL(url);
-      setLogoBusy(false);
-    }
-  }
-
   const handleSave = () => {
     if (logoBusy) return;
     if (!gymConfig.gymName || !gymConfig.gymPhone) {
@@ -552,6 +523,11 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
 
       <div className="ui-card space-y-5">
         <h3>Gym and communication</h3>
+        <div className="gym-brand-preview">
+          <GymIdentity name={gymConfig.gymName} logo={gymConfig.gymLogo} />
+          <GymLogoField logo={gymConfig.gymLogo} busy={logoBusy} onBusyChange={setLogoBusy}
+            onChange={(gymLogo) => setGymConfig((current) => ({ ...current, gymLogo }))} />
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label className="text-xs text-slate-500 font-bold">
             Gym UPI address
@@ -589,16 +565,6 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
               text — it does not control which WhatsApp account actually
               sends messages. Use "Reconnect WhatsApp" below to change that.
             </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-            <span className="workspace-mark" aria-hidden="true">{gymConfig.gymLogo ? <img src={gymConfig.gymLogo} alt="" /> : (gymConfig.gymName.trim()[0] || "G").toLocaleUpperCase()}</span>
-            <label className="text-sm font-semibold">Gym logo
-              <input className="mt-1 block" type="file" accept=".png,.jpg,.jpeg,.svg" disabled={logoBusy} onChange={chooseLogo} />
-              <span className="block text-xs font-normal text-slate-600">PNG, JPG or SVG · 1 MB maximum</span>
-            </label>
-            {gymConfig.gymLogo && <button type="button" className="desk-button" disabled={logoBusy}
-              onClick={() => setGymConfig((config) => ({ ...config, gymLogo: "" }))}>Remove logo</button>}
           </div>
 
           <label className="text-xs text-slate-600 md:col-span-2">
@@ -935,9 +901,19 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
 
       <DraftPolicies />
       <UpdateSettings blocked={Boolean(passphraseMode || backupBusy || cloudLicenseBusy || crashSettingsBusy || staffPinBusy || isRelinking)} />
+      <details className="ui-card product-about">
+        <summary>About LiftRoster</summary>
+        <div className="product-about-content">
+          <div>
+            <ProductBrand />
+            <p>Desktop software for managing gym members, attendance and payments.</p>
+          </div>
+          <img src={publisherCover} alt="SENOVA Digital Labs cover" width="1254" height="1254" loading="lazy" />
+        </div>
+      </details>
 
       <div className="workspace-sticky-footer">
-        <button type="button" onClick={handleSave} className="desk-button desk-primary">Save changes</button>
+        <button type="button" onClick={handleSave} disabled={logoBusy} className="desk-button desk-primary">Save changes</button>
       </div>
 
       {passphraseMode && (

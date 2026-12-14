@@ -145,7 +145,7 @@ function renderCapturePage(sessionId, token) {
   </style>
 </head>
 <body><main class="card">
-  <h1>SENOVA Gym</h1><p class="hint">Take or select the member photo, then upload it to the registration desk.</p>
+  <h1>LiftRoster</h1><p class="hint">Take or select the member photo, then upload it to the registration desk.</p>
   <p class="hint">${PHONE_CAPTURE_NETWORK_WARNING}</p>
   <label for="pairing-code">Four-digit code shown at the desk</label>
   <input class="picker" id="pairing-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off">

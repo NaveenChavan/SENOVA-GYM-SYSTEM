@@ -29,7 +29,7 @@ export default function UpdateSettings({ blocked }) {
     if (working || blocked) return;
     setWorking(true);
     try {
-      if (install && !await showConfirm("Restart SENOVA Gym and install the verified update? Save your work before continuing.")) return;
+      if (install && !await showConfirm("Restart LiftRoster and install the verified update? Save your work before continuing.")) return;
       const result = await window.electron.ipcRenderer.invoke(install ? "install-app-update" : "check-app-update");
       if (!result?.success) throw new Error(result?.error || "The update could not be started.");
     } catch (error) {
@@ -45,7 +45,7 @@ export default function UpdateSettings({ blocked }) {
   const details = {
     idle: "Check for an update.",
     checking: "Checking and downloading updates…",
-    current: "SENOVA Gym is up to date.",
+    current: "LiftRoster is up to date.",
     ready: `Version ${update.version} is verified and ready to install.`,
     failed: update.error,
     installing: "Restarting to install the update…",

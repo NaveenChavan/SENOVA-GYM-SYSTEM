@@ -218,12 +218,12 @@ function getDbBackupDir() {
 function showDatabaseStartupError(err) {
   logger.error("[db] Startup failed:", err);
   if (err?.code === "KEY_STORAGE_UNAVAILABLE") {
-    dialog.showErrorBox("SENOVA Gym could not start", err.message);
+    dialog.showErrorBox("LiftRoster could not start", err.message);
     return;
   }
   const backupDir = getDbBackupDir();
   dialog.showErrorBox(
-    "SENOVA Gym could not open its database",
+    "LiftRoster could not open its database",
     `Your data has not been deleted.\n\nReason: ${err?.message || err}\n\n` +
       `Automatic safety copies are in:\n${backupDir}\n\n` +
       `To restore the newest copy: close the app, copy the newest "gym-...db" file from that folder over ` +
@@ -1426,7 +1426,7 @@ function startLicenseRefresh() {
 // D-06: every guarded write handler starts with guardWrite(action).
 const checkWritePermission = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender });
 function guardWrite(action, event) {
-  if (!db?.open) return { error: "SENOVA Gym is restarting. Try again when it opens." };
+  if (!db?.open) return { error: "LiftRoster is restarting. Try again when it opens." };
   return checkWritePermission(action, event);
 }
 
@@ -2382,7 +2382,7 @@ ipcMain.handle("save-payment-receipt", async (_event, no) => {
     if (restoringDatabase) return { success: false, error: "Wait for the database restore to finish." };
     const receipt = readReceipt(db, no);
     if (!receipt) return { success: false, error: "Receipt not found." };
-    const content = await renderPdf(receiptHtml(receipt, readSettingsObject().gymName || "SENOVA Gym"));
+    const content = await renderPdf(receiptHtml(receipt, readSettingsObject().gymName || "LiftRoster"));
     const beforeWrite = guardWrite("receipt.export");
     if (beforeWrite) return { success: false, error: beforeWrite.error };
     if (restoringDatabase || receipt.memberName !== readReceipt(db, no)?.memberName) {
@@ -2463,7 +2463,7 @@ ipcMain.on("export-report-pdf", async (event, payload) => {
         <p style="font-size:10px;color:#64748b;margin-top:4px;">Generated: ${new Date().toLocaleString()}</p>
       </div>
       ${summaryHtml}${tableHtml}
-      <div style="margin-top:16px;text-align:center;font-size:9px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:8px;">SENOVA Gym Management System</div>
+      <div style="margin-top:16px;text-align:center;font-size:9px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:8px;">LiftRoster by SENOVA Digital Labs</div>
     </body></html>`;
 
     const pdfBuffer = await renderPdf(htmlContent);

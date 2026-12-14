@@ -5,7 +5,7 @@ import { buildUpiPaymentUrl } from "../../shared/upi.js";
 export default function PaymentUpiQr({ mode, amount, note }) {
   const settings = useGymStore((state) => state.settings);
   if (!["UPI", "Google Pay", "PhonePe"].includes(mode)) return null;
-  const url = buildUpiPaymentUrl({ vpa: settings.upiVpa, gymName: settings.gymName || "SENOVA Gym", amount, note });
+  const url = buildUpiPaymentUrl({ vpa: settings.upiVpa, gymName: settings.gymName || "LiftRoster", amount, note });
   const help = !settings.upiVpa ? "Ask the Owner to set a UPI address in Settings." : "Enter a positive amount with up to two decimal places.";
   if (!url) return <p className="text-sm text-slate-600">{help}</p>;
   return (

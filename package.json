@@ -48,11 +48,11 @@
     "better-sqlite3-multiple-ciphers@12.11.1": true,
     "puppeteer@24.38.0": true
   },
-  "description": "SENOVA Gym - gym management desktop app (members, payments, attendance, WhatsApp reminders). Offline-first.",
-  "author": "SENOVA Digital",
+  "description": "LiftRoster by SENOVA Digital Labs - offline-first gym management for members, payments, attendance and WhatsApp reminders.",
+  "author": "SENOVA Digital Labs",
   "build": {
     "appId": "xyz.senovadigital.gym",
-    "productName": "SENOVA Gym",
+    "productName": "LiftRoster",
     "directories": {
       "buildResources": "build",
       "output": "release"
@@ -77,6 +77,7 @@
     ],
     "win": {
       "icon": "build/icon.ico",
+      "executableName": "SENOVA Gym",
       "verifyUpdateCodeSignature": true,
       "target": [
         {
