@@ -2,7 +2,7 @@
 
 ## Cost and access decision
 
-The owner deferred Zero Trust and requires a free-only setup. Use existing free services without accepting paid plans or trials. Production admin HTTP endpoints remain closed while Cloudflare Access is deferred. Keep customer cloud uploads disabled while the application cannot guarantee the owner's zero-charge requirement. Cloudflare R2 Standard includes 10 GB-month and monthly operation allowances, with usage-based charges above them. Cloudflare budget alerts notify without stopping R2 usage. Continue using verified offline backups in the meantime.
+The owner approved automatic private R2 backups after reviewing R2's usage-based pricing. Use the existing Cloudflare services without enabling a new paid plan or trial. Production admin HTTP endpoints remain closed while Cloudflare Access is deferred. The production Worker reserves at most 2 GB per gym and 4 GB across this service, including unfinished uploads, and issues at most 128 new upload tickets per UTC calendar month. Cloudflare meters storage and requests across the account. Budget alerts send notifications and usage keeps running. Keep verified local backups active.
 
 ## Cloud backup pilot
 
@@ -14,10 +14,16 @@ The owner deferred Zero Trust and requires a free-only setup. Use existing free 
 - [x] Create the Google **Desktop app** OAuth client and configure its public client ID in both the Worker and desktop. Store the Google OAuth client secret in the Worker and exchange the desktop PKCE code there.
 - [x] Verify private production R2 storage with a small synthetic encrypted backup. The dashboard download matched the upload's SHA-256. The desktop backup client also uploaded and restored through a loopback Worker connected to the live bucket, with its index and test accounts in local D1. The second test account could not list or download the first account's backup.
 - [ ] Complete Google consent and verify desktop sign-in and Worker license activation end to end.
-- [ ] Verify a free-only way to run the live API and backup test within the owner’s cost constraint. Keep `/admin/*` closed. Any pilot-only entitlement must be provisioned by an authorized Cloudflare operator.
-- [ ] Grant backup access to a synthetic pilot account through the hosted API. Test the production presigned transfers and restore in a separate profile. Compare member count, payment count and payment sum. Verify two-gym isolation, interrupted transfers and large backups through the hosted path.
-- [ ] Enable scheduled retention after recovery passes. Check the backup health indicator, expired-upload cleanup, monitoring and D1 recovery.
+- [x] Publish the backup API at [the SENOVA Worker hostname](https://senova-gym-api.naveenchavan29.workers.dev/v1/health). Check that unauthenticated backup requests return 401 and `/admin/accounts` returns 403. An authorized Cloudflare operator provisions pilot entitlements.
+- [x] Verify production presigned uploads and downloads with two short-lived synthetic pilot accounts. The desktop automatically uploaded a 12 KiB encrypted backup. Its restore verified one member, one payment totalling ₹125, and one attendance entry in a second profile. The other account could neither list nor download the archive.
+- [ ] Verify interrupted transfers and large backups through the hosted API.
+- [x] Configure production retention at 22:17 UTC daily after the recovery test passed.
+- [ ] Verify the first scheduled production run, expired-upload cleanup, monitoring and D1 recovery.
 - [ ] Run a fresh Windows install and backup restore. Test offline front-desk workflows, including attendance and payments, and confirm offline Owner PIN recovery on the intended PC. Enable automatic cloud backup only for an approved pilot gym after these checks pass.
+
+## Desktop pilot setup
+
+Use a pilot desktop build or launch with `CLOUD_MODE=live`, `SENOVA_FEATURES_CLOUD=true`, and `SENOVA_API_BASE_URL=https://senova-gym-api.naveenchavan29.workers.dev`. Sign in from the app's License screen using the gym owner's Google account. Have the Cloudflare operator provision a cloud backup entitlement for that verified account. In **Settings → Backup & Restore**, enable automatic local backup with a passphrase first, then select **Turn on automatic cloud backup**. The app attempts the first upload immediately and checks for a due backup about every three hours while open. After the first success, check the Cloud Backup health and test recovery using a separate profile.
 
 ## Wider production release
 

@@ -5,8 +5,9 @@
   "compatibility_date": "2026-08-04",
   "compatibility_flags": ["nodejs_compat"],
   "send_metrics": false,
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
+  "triggers": { "crons": ["17 22 * * *"] },
   "vars": {
     "APP_ENVIRONMENT": "production",
     "UPLOAD_MODE": "presigned",

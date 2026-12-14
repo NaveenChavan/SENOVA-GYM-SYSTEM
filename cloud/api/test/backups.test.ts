@@ -108,3 +108,39 @@ test("verified backups are private to the owning gym and reserve quota", async (
   expect(signedGet).toMatchObject({ method: "GET", size: 3, sha256: requestProd.sha256 });
 
 });
+
+test("production reservations cap shared storage and monthly upload tickets across gyms", async () => {
+  const { DB, sqlite } = databaseFixture();
+  for (const letter of ["a", "b", "c"]) {
+    const account = "gym-" + letter;
+    const token = letter.repeat(43);
+    sqlite.prepare("INSERT INTO accounts VALUES (?, ?, ?, 'Sample', ?, 'active')").run(account, account, account + "@example.test", expiry);
+    sqlite.prepare("INSERT INTO sessions VALUES (?, ?, ?, ?, ?, NULL)").run(account, account, digest(token), expiry, expiry);
+    sqlite.prepare("INSERT INTO licenses VALUES (?, ?, 'pilot', 'active', ?, ?, 2, ?)").run(account, account, new Date(now).toISOString(), expiry, '{"cloudBackup":true}');
+  }
+  const production = { DB, APP_ENVIRONMENT: "production", UPLOAD_MODE: "presigned",
+    R2_ACCOUNT_ID: "c".repeat(32), R2_BUCKET_NAME: "fixture-backups",
+    R2_ACCESS_KEY_ID: "synthetic-key-id", R2_SECRET_ACCESS_KEY: "synthetic-signing-key" } as Bindings;
+  const app = createApp({ now: () => now });
+  const reserve = (key = randomUUID()) => app.request("/v1/backups/upload-url", {
+    method: "POST", headers: { Authorization: "Bearer " + "b".repeat(43), "Idempotency-Key": key, "Content-Type": "application/json" },
+    body: JSON.stringify({ size: 10, sha256: digest("0123456789"), appVersion: "1.0.0", schemaVersion: 14 }),
+  }, production);
+  const add = sqlite.prepare(`INSERT INTO backups
+    (id, accountId, objectKey, sizeBytes, sha256, appVersion, schemaVersion, createdAt, deletedAt)
+    VALUES (?, ?, ?, ?, ?, '1.0.0', 14, ?, ?)`);
+  const when = new Date(now).toISOString();
+  for (const [i, letter] of ["a", "a", "a", "a", "b", "b", "b", "c"].entries()) {
+    const id = "reservation-" + i;
+    add.run(id, "gym-" + letter, id, 500_000_000, digest(id), "2026-11-30T00:00:00.000Z", null);
+  }
+  expect((await reserve()).status).toBe(409);
+  sqlite.prepare("UPDATE backups SET deletedAt = ?").run(when);
+  for (let i = 0; i < 127; i++) add.run("old-" + i, "gym-a", "old-" + i, 1, digest("old"), when, when);
+  const lastKey = randomUUID();
+  expect((await reserve(lastKey)).status).toBe(200);
+  expect((await reserve(lastKey)).status).toBe(200);
+  expect((await reserve()).status).toBe(409);
+  expect(sqlite.prepare("SELECT COUNT(*) AS count FROM backups WHERE createdAt LIKE '2026-12-%'").get()).toEqual({ count: 128 });
+  sqlite.close();
+});

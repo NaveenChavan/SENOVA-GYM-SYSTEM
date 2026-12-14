@@ -337,6 +337,8 @@ A SQLCipher database re-keyed with the passphrase, plus a table `backup_meta(key
 
 Cloud-only compression uses a versioned SQLCipher container for the gzip-compressed, verified v2 snapshot. Serialization and decompression happen in memory. The desktop keeps the original v2 SQLCipher file for snapshots above 32 MiB or when compression would not reduce the stored size. Before upload it reconstructs the encrypted recovery file, repeats the integrity and metadata checks and compares the results with the original. Cloud restore verifies the downloaded byte count and SHA-256 before opening the container, and verifies the reconstructed database before the normal v2 restore path. This desktop release can read older v2 cloud backups. Compressed cloud backups require a desktop release that supports the container.
 
+The production pilot reserves up to 2 GB per account and 4 GB across SENOVA-indexed backups, including unfinished uploads. It issues at most 128 new upload tickets across the service per UTC calendar month. A retry with the same request ID can reuse its existing ticket. These are application limits. Cloudflare bills usage across the entire account. Automatic backups require an active cloud backup entitlement, an existing OS-protected automatic local backup passphrase, and explicit Owner opt-in on the desktop.
+
 ### 9.3 Verify-after-write (mandatory)
 After creating any backup: open the copy with the passphrase, run `PRAGMA integrity_check` (must be `ok`), compare `memberCount/paymentCount/paymentSum` with the live DB. On mismatch: delete the file, mark the run FAILED, show a red banner, write `audit_log`. A backup that is not verified does not count as a backup.
 

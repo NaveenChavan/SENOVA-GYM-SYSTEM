@@ -172,3 +172,7 @@ Compress verified snapshots in memory with gzip before writing the passphrase-en
 ## 13 December 2026 · B5-T1 browser accounts
 
 Use the owner's Firebase project for Google and email/password on a separate Cloudflare-hosted account page. Keep browser sessions in memory and require a verified email to enter the signed-in view. A new account has no gym role or service entitlement. Apply Firebase-side password enforcement and abuse controls before deployment. Desktop activation, offline Owner and Staff PINs, and recovery still use their existing flows.
+
+## 15 December 2026 · Automatic R2 backup pilot
+
+The owner approved automatic uploads to the existing private R2 bucket after being told that usage can incur charges. The Worker limits storage reservations to 2 GB per account and 4 GB across SENOVA backups, and caps new upload tickets at 128 per UTC calendar month. Storage limits include pending uploads and the monthly count includes deleted tickets. No new paid plan was selected. Desktop auto-upload remains an Owner setting and requires an entitled cloud account and a protected local backup passphrase.

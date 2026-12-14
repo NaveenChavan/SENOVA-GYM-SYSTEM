@@ -9,6 +9,8 @@ import { r2Signer } from "./r2Transfers";
 
 const MAX_SIZE = 500_000_000;
 const QUOTA = 2_000_000_000;
+const PILOT_STORAGE_LIMIT = 4_000_000_000;
+const PILOT_MONTHLY_TICKETS = 128;
 const TICKET_MS = 15 * 60_000;
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -88,13 +90,19 @@ export function attachBackups(app: Hono<AppEnv>, now: () => number) {
     const stamp = createdAt.slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
     const objectKey = `backups/${accountId}/${createdAt.slice(0, 4)}/${createdAt.slice(5, 7)}/${stamp}-${sha256.slice(0, 12)}-${id}.senovabackup`;
 
-    // One D1 statement reserves space, including concurrent pending uploads.
+    // Include pending reservations in storage use and keep deleted tickets in the monthly count.
+    const monthStart = createdAt.slice(0, 7) + "-01T00:00:00.000Z";
     await DB.prepare(`INSERT INTO backups (id, accountId, objectKey, sizeBytes, sha256, appVersion, schemaVersion, createdAt)
       SELECT ?, ?, ?, ?, ?, ?, ?, ?
       WHERE (SELECT COALESCE(SUM(sizeBytes), 0) FROM backups WHERE accountId = ? AND deletedAt IS NULL) + ? <= ?
-      ON CONFLICT(id) DO NOTHING`).bind(id, accountId, objectKey, size, sha256, appVersion, schemaVersion, createdAt, accountId, size, QUOTA).run();
+      AND (? = 0 OR (
+        (SELECT COALESCE(SUM(sizeBytes), 0) FROM backups WHERE deletedAt IS NULL) + ? <= ?
+        AND (SELECT COUNT(*) FROM backups WHERE createdAt >= ?) < ?
+      ))
+      ON CONFLICT(id) DO NOTHING`).bind(id, accountId, objectKey, size, sha256, appVersion, schemaVersion,
+      createdAt, accountId, size, QUOTA, sign ? 1 : 0, size, PILOT_STORAGE_LIMIT, monthStart, PILOT_MONTHLY_TICKETS).run();
     const row = await findBackup(context, id);
-    if (!row) throw new ApiError(409, "BACKUP_QUOTA", "This account has reached the backup storage limit.");
+    if (!row) throw new ApiError(409, "BACKUP_QUOTA", "The cloud backup storage or monthly upload limit has been reached.");
     if (row.sizeBytes !== size || row.sha256 !== sha256 || row.appVersion !== appVersion || row.schemaVersion !== schemaVersion) {
       throw new ApiError(409, "BACKUP_REQUEST_CONFLICT", "This request key was already used with different backup details.");
     }
