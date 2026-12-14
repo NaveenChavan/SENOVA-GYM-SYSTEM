@@ -1187,7 +1187,7 @@ ipcMain.on("mark-attendance", (event, payload) => {
 let kioskWindow = null;
 
 function isKioskSender(event) {
-  return isWindowMainFrame(kioskWindow, event);
+  return db?.open && isWindowMainFrame(kioskWindow, event);
 }
 
 ipcMain.handle("start-attendance-kiosk", (event) => {
@@ -1424,9 +1424,13 @@ function startLicenseRefresh() {
 // Defined here but used by handlers registered earlier in this file: those
 // callbacks only run after startup, by which time this binding is initialized.
 // D-06: every guarded write handler starts with guardWrite(action).
-const guardWrite = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender });
+const checkWritePermission = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender });
+function guardWrite(action, event) {
+  if (!db?.open) return { error: "SENOVA Gym is restarting. Try again when it opens." };
+  return checkWritePermission(action, event);
+}
 
-ipcMain.handle("get-role-status", () => roleSession.status());
+ipcMain.handle("get-role-status", () => db?.open ? roleSession.status() : null);
 ipcMain.handle("setup-owner-pin", (_event, pin) => {
   const denied = guardWrite("session.setupOwner");
   if (denied) return { success: false, error: denied.error };
@@ -2166,7 +2170,6 @@ ipcMain.handle("restore-backup", async (event, payload) => {
     swapped = true;
     latestImportUndo = null;
     logger.info("[Restore] Previous database kept as:", oldCopy);
-    setTimeout(() => { app.relaunch(); app.exit(0); }, 600);
     return { success: true, previousCopy: oldCopy };
   } catch (err) {
     if (!db.open) {
@@ -2184,7 +2187,12 @@ ipcMain.handle("restore-backup", async (event, payload) => {
     if (restoredPath && !swapped) {
       try { fs.rmSync(restoredPath, { force: true }); } catch (err) { logger.warn("[Restore] Could not remove the staged database:", err.message); }
     }
-    if (!swapped) {
+    if (swapped) {
+      // Electron may deliver queued IPC while its windows close.
+      roleSession.lock();
+      app.relaunch();
+      app.exit(0);
+    } else {
       restoringDatabase = false;
       if (paused && db.open) {
         outboundQueue.resume();
