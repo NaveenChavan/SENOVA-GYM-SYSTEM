@@ -168,11 +168,14 @@ test("restoring a modern archive preserves this profile's account and offline le
   candidate.db.close();
   restoreApi().finalizeRestoreCandidate({ liveDb: source.db, restoredPath, databaseKey: fixtureKey });
   const reopened = new Database(restoredPath, { readonly: true });
-  t.after(() => reopened.close());
-  reopened.key(fixtureKey);
-  assert.equal(reopened.prepare("SELECT accountId FROM cloud_account").pluck().get(), "local");
-  assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'offlineLease'").pluck().get(), "local");
-  assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'pinResetUsed'").pluck().get(), "local");
+  try {
+    reopened.key(fixtureKey);
+    assert.equal(reopened.prepare("SELECT accountId FROM cloud_account").pluck().get(), "local");
+    assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'offlineLease'").pluck().get(), "local");
+    assert.equal(reopened.prepare("SELECT value FROM app_state WHERE key = 'pinResetUsed'").pluck().get(), "local");
+  } finally {
+    reopened.close();
+  }
 });
 
 test("restoring an archive cannot reinstate withdrawn telemetry or enable cloud backups", (t) => {
