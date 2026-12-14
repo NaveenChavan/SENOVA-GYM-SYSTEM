@@ -16,9 +16,12 @@ test("confirmed payments issue sequential receipts across connections, while adj
   const { id, receipt } = registerMember(db, form, today, undefined, { details: true });
   assert.equal(receipt, 1);
   const secondDb = new Database(db.name, { fileMustExist: true });
-  t.after(() => secondDb.close());
-  const renewal = renewMember(secondDb, { ...form, id, startDate: today, amountPaid: 30 }, today, { details: true });
-  assert.equal(renewal.receipt, 2);
+  try {
+    const renewal = renewMember(secondDb, { ...form, id, startDate: today, amountPaid: 30 }, today, { details: true });
+    assert.equal(renewal.receipt, 2);
+  } finally {
+    secondDb.close();
+  }
   correctCollected(db, { memberId: id, amount: -30, reason: "Fixture correction" }, today, "owner");
   const collected = collectDues(db, { memberId: id, amount: 20, mode: "UPI" }, today, { details: true });
   assert.equal(collected.receipt, 3);
