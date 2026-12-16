@@ -95,7 +95,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 | **D-15** | Telemetry is **opt-in** (off by default). Payload: app version, OS version, error message + stack, anonymous install id. Never names, phones, photos, amounts. | Trust + legal safety. | Analytics SDKs, session replay, any PII. |
 | **D-16** | Cloud stack: **Cloudflare Workers (TypeScript, Hono) + D1 + R2 + Cron Triggers (+ Queues later) + Turnstile + Access + static-assets site.** Local dev with `wrangler dev` (Miniflare local D1/R2). | The owner already uses Cloudflare. | Other clouds/BaaS. |
 | **D-17** | API: JSON over HTTPS, versioned `/v1`, `cloud/openapi.yaml` written first, typed client generated from it. Errors: `{ "error": { "code", "message" } }`. POSTs that create things accept `Idempotency-Key`. Timeouts + retry with backoff in the client. | Prevents "built something else" drift. | Undocumented endpoints. |
-| **D-18** | D1 holds only account/license/backup-index/telemetry/audit data. Migrations via `wrangler d1 migrations`. No member PII. | Privacy, free-tier safety. | Member data in D1. |
+| **D-18** | D1 holds only account/license/backup-index/telemetry/audit data and the account subscription records covered by D-34. Migrations via `wrangler d1 migrations`. No member PII. | Privacy, free-tier safety. | Member data in D1. |
 | **D-19** | Secrets (Ed25519 private key, R2 API token, admin token) exist only as Worker secrets / local `.dev.vars` (git-ignored). A secret scanner runs in CI. | Basic hygiene. | Secrets in the repo, in logs, or in the app bundle. |
 | **D-20** | Tests: `node:test` for the app, Vitest for `cloud/`. Every pure function has tests. Integration tests run the app's cloud client against `wrangler dev`. A fake clock is mandatory for license/lease tests. | Regressions kill trust. | Features without tests. |
 | **D-21** | UI: only Toast/ConfirmDialog (no `alert/confirm`); human-readable errors; no fake or aspirational labels (no "biometric", "sensor", "fingerprint" unless true). | Honesty. | Marketing wording in the UI. |
@@ -111,6 +111,7 @@ Repo: `NaveenChavan/SENOVA-GYM-SYSTEM` · Base branch for all work: `fix/product
 | **D-31** | Phone QR pairing uses local, unencrypted HTTP over private Wi-Fi, a hotspot, or a compatible USB tether. An unlocked Owner or Staff operator can start pairing after recording the member’s consent and choosing Pair with phone. No Settings toggle is required. The listener runs only for an active capture session. Each session binds to the first phone IP that opens the capture page, uses a random four-digit pairing code and single-use token, and ends on the fifth wrong code or after five minutes. Keep the image signature check, upload cap, and CSP. Use a private staff network or phone hotspot. Built-in cameras, USB webcams and phones exposed by the OS as webcams use local video capture. No Android debugging is required. | Keep phone capture available with the owner's accepted transport risk and explicit consent. | Starting a listener automatically or without consent, accepting uploads from a different IP, or claiming the transfer is encrypted. |
 | **D-32** | Database key custody is decided after Electron is ready. New packaged databases require OS-backed `safeStorage`. Development builds and compatible existing databases may use the legacy fallback with a persistent warning and `app_state.keyMode = 'fallback'`. When protected storage becomes available, upgrade a fallback database to a random key using a snapshot, verify that it reopens, and restore the snapshot on failure. | Protect stored data while preserving access to existing installations. A reproducible fallback key does not provide reliable at-rest protection. | Creating a new packaged database without OS-backed key storage, leaving the key unverified after an upgrade, or claiming that fallback mode protects stored data. |
 | **D-33** | Main resolves message recipients and billing details from saved rows. Message IPC accepts IDs and a permitted message purpose. Save the recipient snapshot in `message_log` and verify it against the current record at send and retry. Block and audit missing, opted-out, changed, and unverified legacy recipients. Financial handlers validate new inputs and derive existing balances and ledger details from the database. | Prevent bills from reaching the wrong person and preserve the authority of the ledger. | Sending to renderer-supplied destinations, retrying an unverified snapshot, or accepting renderer claims about existing balances. |
+| **D-34** | LiftRoster subscriptions use direct UPI at ₹500 for one calendar month or ₹5,000 for twelve calendar months. The Worker fixes the price and recipient, and the customer supplies a 12-digit UPI reference. An authorized operator checks the exact amount, UPI reference and order note in the receiving bank before approval. Credits without a matching bank-side order note stay pending. D1 applies the approval, audit entry and licence change in one transaction. One reference can settle one order. A paid renewal preserves features and activations and starts from the later of current expiry or approval. A paid licence starts at approval for accounts on trial and preserves their active PC bindings. | Real paid activation without a payment gateway. | Treating QR scans, screenshots or customer-entered references as proof of payment. |
 
 ---
 
@@ -291,6 +292,11 @@ On start and every 24 hours, an eligible packaged Windows app checks `/updates/{
 | `GET  /updates/{channel}/latest.yml` (+ files) | none | Served from R2 releases bucket |
 | `POST /admin/licenses`, `PATCH /admin/licenses/{id}`, `GET /admin/accounts` | Access / admin token | Issue/extend/revoke |
 | `POST /webhooks/razorpay` | HMAC signature | Payment → extend license (Stage D+) |
+| `POST /v1/subscriptions/orders` | session | Create or replay a server-priced order |
+| `GET /v1/subscriptions/orders/{id}` | session | Read account-owned order status |
+| `PUT /v1/subscriptions/orders/{id}/reference` | session | Submit UPI reference for review |
+| `GET /admin/subscriptions/orders` | Access / local admin token | List pending bank-credit reviews |
+| `PUT /admin/subscriptions/orders/{id}/approve` | Access / local admin token | Record confirmed bank credit and apply the licence |
 | `PUT  /v1/backups/dev-upload/{key}` | session, **dev only** | Proxy upload to local R2 when presigned URLs cannot work locally |
 | `GET  /v1/backups/dev-download/{id}` | session, **dev only** | Retrieve the account’s indexed object from local R2 |
 
@@ -305,6 +311,8 @@ activations(id TEXT PK, licenseId TEXT, machineHash TEXT, firstSeen TEXT, lastSe
 backups(id TEXT PK, accountId TEXT, objectKey TEXT UNIQUE, sizeBytes INT, sha256 TEXT, appVersion TEXT, schemaVersion INT, createdAt TEXT, tier TEXT /*daily|weekly|monthly*/, deletedAt TEXT)
 telemetry(id TEXT PK, installId TEXT, at TEXT, appVersion TEXT, os TEXT, message TEXT, stack TEXT)  -- sampled (D1 free write limits)
 audit(id TEXT PK, at TEXT, actor TEXT, action TEXT, detail TEXT)
+subscription_orders(id TEXT PK, accountId TEXT, requestKey TEXT, plan TEXT, amountPaise INT, recipientVpa TEXT, recipient TEXT, createdAt TEXT, claimedReference TEXT, submittedAt TEXT, UNIQUE(accountId, requestKey))
+subscription_approvals(orderId TEXT PK, reference TEXT UNIQUE, approvedAt TEXT, licenseExpiresAt TEXT, auditId TEXT UNIQUE)
 ```
 
 ### 8.3 Lease format

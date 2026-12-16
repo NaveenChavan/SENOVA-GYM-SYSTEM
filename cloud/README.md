@@ -15,3 +15,11 @@ Local requests use a synthetic `X-Admin-Token` configured in the local environme
 `api/wrangler.production.jsonc` targets the production D1 database and the private backup bucket. This configuration leaves both public Worker URLs and the retention trigger disabled during provisioning. Keep the highest-sensitivity values in Worker secrets. The remaining backup setup needs the R2 account ID and bucket-scoped S3 credentials, the Google Desktop OAuth client ID, and the license signing key. Configure Cloudflare Access before enabling an admin route. Enable retention after a synthetic backup and restore pass on the deployed Worker.
 
 The Google Desktop OAuth configuration uses the public client ID in both the Worker and desktop. Set `GOOGLE_CLIENT_SECRET` as a Worker secret so the Worker can exchange the PKCE authorization code with Google and verify the resulting ID token. The desktop receives the SENOVA session token.
+
+### Direct UPI subscriptions
+
+Use synthetic payee values in local development. The Worker requires `SUBSCRIPTION_UPI_VPA` and `SUBSCRIPTION_UPI_RECIPIENT` before creating new orders. Each order records its own payee and price. Use an authenticated desktop account session for the customer routes, and the existing protected admin routes for payment review.
+
+The customer's 12-digit UPI reference leaves the order pending. Review the credit in the receiving bank and enter the exact amount in paise, UPI reference and order note from the bank's transaction details. A missing or different order note leaves the order pending. The Worker records the approval, audit event and licence change together. Approving the same order again returns its original result.
+
+Before enabling paid checkout, verify that the receiving bank shows the full order note from the UPI transaction, and test authorized production review with a synthetic account. Keep customer checkout disabled while that verification is pending.

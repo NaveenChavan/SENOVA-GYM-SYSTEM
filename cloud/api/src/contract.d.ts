@@ -355,10 +355,238 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/subscriptions/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a direct UPI subscription order at the server price */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["subscriptionKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan: components["schemas"]["SubscriptionPlan"];
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["SubscriptionOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subscriptions/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        /** Read an order belonging to the authenticated account */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["SubscriptionOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subscriptions/orders/{id}/reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Submit a claimed UPI reference for human review */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference: components["schemas"]["UpiReference"];
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["SubscriptionOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List pending direct UPI orders for bank-credit review */
+        get: {
+            parameters: {
+                query?: {
+                    after?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Pending orders in ID order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            orders: components["schemas"]["SubscriptionReviewOrder"][];
+                            /** Format: uuid */
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/orders/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Record a credit seen in the receiving bank and apply the subscription once */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reference: components["schemas"]["UpiReference"];
+                        amountPaise: number;
+                        /**
+                         * Format: uuid
+                         * @description Order reference observed in the receiving bank transaction details.
+                         */
+                        bankOrderReference: string;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["SubscriptionOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        SubscriptionPlan: "monthly" | "annual";
+        UpiReference: string;
+        SubscriptionOrder: {
+            /** Format: uuid */
+            id: string;
+            plan: components["schemas"]["SubscriptionPlan"];
+            /** @enum {integer} */
+            amountPaise: 50000 | 500000;
+            recipient: string;
+            upiUri: string | null;
+            /** @enum {string} */
+            status: "awaiting_payment" | "pending_review" | "approved";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            licenseExpiresAt: string | null;
+        };
+        SubscriptionReviewOrder: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            /** @enum {integer} */
+            amountPaise: 50000 | 500000;
+            plan: components["schemas"]["SubscriptionPlan"];
+            reference: components["schemas"]["UpiReference"];
+            recipientVpa: string;
+            /** Format: date-time */
+            submittedAt: string;
+        };
         Error: {
             error: {
                 code: string;
@@ -468,6 +696,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Account subscription order */
+        SubscriptionOrder: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["SubscriptionOrder"];
+            };
+        };
         /** @description Request could not be completed */
         Error: {
             headers: {
@@ -506,6 +743,7 @@ export interface components {
         };
     };
     parameters: {
+        subscriptionKey: string;
         idempotencyKey: string;
         id: string;
         channel: "stable" | "beta";
