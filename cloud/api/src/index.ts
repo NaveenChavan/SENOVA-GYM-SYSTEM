@@ -6,6 +6,7 @@ import { attachBackups } from "./backups";
 import { attachAdminLicenses } from "./adminLicenses";
 import { attachLicenses } from "./licenses";
 import { attachSubscriptions } from "./subscriptions";
+import { attachPayu } from "./payu";
 import { attachAuth } from "./auth";
 import { GoogleTokenError } from "./google";
 import { ApiError } from "./http";
@@ -24,6 +25,7 @@ export function createApp({ now = Date.now, fetchImpl }: { now?: () => number; f
   attachAdminLicenses(app, now, fetchImpl);
   attachBackups(app, now);
   attachSubscriptions(app, now, fetchImpl);
+  attachPayu(app, now, fetchImpl);
   app.get("/v1/health", (context) => context.json({ status: "ok" } satisfies Health));
   app.notFound((context) => context.json({ error: { code: "NOT_FOUND", message: "Route not found." } }, 404));
   app.onError((error, context) => {

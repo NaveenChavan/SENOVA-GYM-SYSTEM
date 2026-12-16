@@ -390,6 +390,75 @@ paths:
         '200': { $ref: '#/components/responses/SubscriptionOrder' }
         default: { $ref: '#/components/responses/Error' }
 
+
+  /v1/subscriptions/payu/orders:
+    post:
+      summary: Create a PayU sandbox checkout form
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: '#/components/parameters/subscriptionKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [plan, phone]
+              properties:
+                plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+                phone: { type: string, maxLength: 32, description: Indian mobile number supplied transiently for sandbox checkout. }
+      responses:
+        '200':
+          description: Sandbox order and optional hosted form
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order, checkout]
+                properties:
+                  order: { $ref: '#/components/schemas/PayuTestOrder' }
+                  checkout:
+                    oneOf:
+                      - type: 'null'
+                      - type: object
+                        required: [action, fields]
+                        properties:
+                          action: { type: string, enum: ['https://test.payu.in/_payment'] }
+                          fields:
+                            type: object
+                            additionalProperties: { type: string }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/subscriptions/payu/orders/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Read the account's PayU sandbox order
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/PayuTestOrder' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/subscriptions/payu/orders/{id}/verify:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Check the sandbox order with PayU and apply any verified payment once
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/PayuTestOrder' }
+        default: { $ref: '#/components/responses/Error' }
+  /webhooks/payu:
+    post:
+      summary: Authenticate a PayU sandbox notification and reconcile its order
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [key, txnid, amount, status, productinfo, firstname, email, hash]
+              additionalProperties: { type: string }
+      responses:
+        '200': { description: Sandbox notification acknowledged }
+        default: { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -437,6 +506,11 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Machine' }
   responses:
+    PayuTestOrder:
+      description: Account-owned sandbox order
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PayuTestOrder' }
     SubscriptionOrder:
       description: Account subscription order
       content:
@@ -463,6 +537,15 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/License' }
   schemas:
+    PayuTestOrder:
+      type: object
+      required: [id, plan, amountPaise, status, licenseExpiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        plan: { $ref: '#/components/schemas/SubscriptionPlan' }
+        amountPaise: { type: integer, enum: [50000, 500000] }
+        status: { type: string, enum: [pending, failed, paid] }
+        licenseExpiresAt: { type: [string, 'null'], format: date-time }
     SubscriptionPlan:
       type: string
       enum: [monthly, annual]

@@ -18,6 +18,9 @@ export type Bindings = Omit<WorkerBindings, "APP_ENVIRONMENT" | "UPLOAD_MODE"> &
   GOOGLE_JWKS_URL?: string;
   ED25519_PRIVATE_KEY?: string;
   ADMIN_TOKEN?: string;
+  PAYU_TEST_KEY?: string;
+  PAYU_TEST_SALT?: string;
+  PAYU_TEST_RETURN_ORIGIN?: string;
   SUBSCRIPTION_UPI_VPA?: string;
   SUBSCRIPTION_UPI_RECIPIENT?: string;
   ACCESS_TEAM_DOMAIN?: string;

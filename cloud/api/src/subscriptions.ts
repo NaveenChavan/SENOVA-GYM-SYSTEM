@@ -6,6 +6,7 @@ import { rateLimit } from "./auth";
 import type { components } from "./contract";
 import type { AppEnv, Bindings } from "./env";
 import { ApiError, jsonObject } from "./http";
+import { latestLicense, prepareSubscriptionGrant, prices, unchangedLicense } from "./subscriptionLicense";
 
 type Order = components["schemas"]["SubscriptionOrder"];
 type ReviewOrder = components["schemas"]["SubscriptionReviewOrder"];
@@ -15,9 +16,6 @@ type OrderRow = Pick<Order, "id" | "plan" | "amountPaise" | "recipient" | "creat
   claimedReference: string | null;
   approvedReference: string | null;
 };
-type LicenseSnapshot = { id: string; plan: string; status: string; expiresAt: string };
-
-const prices = { monthly: 50000, annual: 500000 } as const;
 const orderPath = "/v1/subscriptions/orders";
 const adminPath = "/admin/subscriptions/orders";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,10 +23,6 @@ const rrn = /^[0-9]{12}$/;
 const orderSelect = `SELECT o.id, o.accountId, o.plan, o.amountPaise, o.recipientVpa, o.recipient,
   o.createdAt, o.claimedReference, a.reference AS approvedReference, a.licenseExpiresAt
   FROM subscription_orders AS o LEFT JOIN subscription_approvals AS a ON a.orderId = o.id`;
-const latestLicense = `SELECT id, plan, status, expiresAt FROM licenses WHERE accountId = ?
-  ORDER BY startsAt DESC, CASE WHEN plan = 'trial' THEN 1 ELSE 0 END, rowid DESC LIMIT 1`;
-const approvalGate = "EXISTS (SELECT 1 FROM subscription_approvals WHERE orderId = ? AND auditId = ?)";
-
 function invalid(): never {
   throw new ApiError(400, "INVALID_INPUT", "Check the subscription request and try again.");
 }
@@ -63,60 +57,20 @@ async function ownedOrder(db: D1Database, id: string, accountId: string) {
   return row;
 }
 
-// Extend in UTC and clamp dates such as January 31 or February 29 to the target month.
-function extendExpiry(base: number, plan: Order["plan"]) {
-  const date = new Date(base);
-  const day = date.getUTCDate();
-  const months = plan === "annual" ? 12 : 1;
-  date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
-  date.setUTCDate(Math.min(day, date.getUTCDate()));
-  return date.toISOString();
-}
-
 async function approveOrder(db: D1Database, order: OrderRow, actor: string, timestamp: number) {
-  const account = order.accountId;
-  const asOf = new Date(timestamp).toISOString();
-  const current = await db.prepare(latestLicense).bind(account).first<LicenseSnapshot>();
-  if (current?.status === "revoked") return conflict();
-  const newLicense = !current || current.plan === "trial";
-  const previousExpiry = newLicense ? timestamp : Date.parse(current.expiresAt);
-  const expiresAt = extendExpiry(Math.max(timestamp, previousExpiry), order.plan);
-  const auditId = randomUUID();
-  const licenseId = newLicense ? randomUUID() : current.id;
-
-  // Record the credit only against the same account, reference and licence state we reviewed.
-  // Every following write is gated by this attempt's audit ID, including on a concurrent retry.
+  const { accountId, id, claimedReference } = order;
+  const grant = await prepareSubscriptionGrant(db, order, timestamp, "manual", actor);
+  const { asOf, expiresAt, auditId, snapshot, writes } = grant;
   const insertApproval = db.prepare(`INSERT INTO subscription_approvals (orderId, reference, approvedAt, licenseExpiresAt, auditId)
     SELECT o.id, o.claimedReference, ?, ?, ? FROM subscription_orders AS o
     JOIN accounts AS account ON account.id = o.accountId AND account.status = 'active'
     LEFT JOIN (${latestLicense}) AS latest ON 1 = 1
-    WHERE o.id = ? AND o.claimedReference = ?
-    AND latest.id IS ? AND latest.plan IS ? AND latest.status IS ? AND latest.expiresAt IS ?
+    WHERE o.id = ? AND o.claimedReference = ? AND ${unchangedLicense}
     AND NOT EXISTS (SELECT 1 FROM licenses WHERE accountId = o.accountId AND startsAt > ?)
-    ON CONFLICT DO NOTHING`).bind(asOf, expiresAt, auditId, account, order.id, order.claimedReference,
-      current?.id ?? null, current?.plan ?? null, current?.status ?? null, current?.expiresAt ?? null, asOf);
-
-  const writeLicense = newLicense
-    ? db.prepare(`INSERT INTO licenses (id, accountId, plan, status, startsAt, expiresAt, maxMachines, features)
-        SELECT ?, ?, 'subscription', 'active', ?, ?, 2, '{"cloudBackup":false}' WHERE ${approvalGate}`)
-        .bind(licenseId, account, asOf, expiresAt, order.id, auditId)
-    : db.prepare(`UPDATE licenses SET status = 'active', expiresAt = ? WHERE id = ? AND ${approvalGate}`)
-        .bind(expiresAt, licenseId, order.id, auditId);
-
-  const writes = [insertApproval, writeLicense];
-  if (newLicense && current) {
-    writes.push(db.prepare(`INSERT INTO activations (id, licenseId, machineHash, firstSeen, lastSeen, appVersion)
-      SELECT lower(hex(randomblob(16))), ?, machineHash, firstSeen, lastSeen, appVersion
-      FROM activations WHERE licenseId = ? AND lastSeen IS NOT NULL AND ${approvalGate}`)
-      .bind(licenseId, current.id, order.id, auditId));
-  }
-  writes.push(db.prepare(`INSERT INTO audit (id, at, actor, action, detail)
-    SELECT ?, ?, ?, 'subscription.approve', ? WHERE ${approvalGate}`)
-    .bind(auditId, asOf, actor, JSON.stringify({ orderId: order.id, licenseId, amountPaise: order.amountPaise, expiresAt }),
-      order.id, auditId));
-  await db.batch(writes);
-  const confirmed = await ownedOrder(db, order.id, account);
-  if (confirmed.approvedReference !== order.claimedReference) return conflict();
+    ON CONFLICT DO NOTHING`).bind(asOf, expiresAt, auditId, accountId, id, claimedReference, ...snapshot, asOf);
+  await db.batch([insertApproval, ...writes]);
+  const confirmed = await ownedOrder(db, id, accountId);
+  if (confirmed.approvedReference !== claimedReference) return conflict();
   return confirmed;
 }
 

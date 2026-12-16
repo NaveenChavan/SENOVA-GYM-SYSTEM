@@ -23,3 +23,11 @@ Use synthetic payee values in local development. The Worker requires `SUBSCRIPTI
 The customer's 12-digit UPI reference leaves the order pending. Review the credit in the receiving bank and enter the exact amount in paise, UPI reference and order note from the bank's transaction details. A missing or different order note leaves the order pending. The Worker records the approval, audit event and licence change together. Approving the same order again returns its original result.
 
 Before enabling paid checkout, verify that the receiving bank shows the full order note from the UPI transaction, and test authorized production review with a synthetic account. Keep customer checkout disabled while that verification is pending.
+
+### PayU Hosted Checkout sandbox
+
+Run the Worker with `--local` and a disposable D1 directory. Set `PAYU_TEST_KEY` and `PAYU_TEST_SALT` in the ignored local Worker configuration. Set `PAYU_TEST_RETURN_ORIGIN` to the Worker origin. A browser can return to the localhost Worker if PayU accepts the URL. A PayU server webhook needs a publicly reachable HTTPS callback, so use the authenticated Verify route when testing a Worker that only listens on loopback. Use sandbox account details and test payment instruments.
+
+Create an order via `POST /v1/subscriptions/payu/orders` with a desktop account session and a UUID idempotency key. POST the returned fields to the returned PayU action as form data. A genuinely new payment attempt after a failed transaction uses a new idempotency key. Use `POST /v1/subscriptions/payu/orders/{id}/verify` if a callback is delayed or unavailable.
+
+Only PayU's Test Mode endpoints are used. Grants are enabled only for the local Worker environment and its disposable licensing database. Live payment routes, customer checkout screens and production setup are separate release work.

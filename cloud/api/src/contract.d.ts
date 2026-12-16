@@ -552,10 +552,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/subscriptions/payu/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a PayU sandbox checkout form */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": components["parameters"]["subscriptionKey"];
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        plan: components["schemas"]["SubscriptionPlan"];
+                        /** @description Indian mobile number supplied transiently for sandbox checkout. */
+                        phone: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sandbox order and optional hosted form */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            order: components["schemas"]["PayuTestOrder"];
+                            checkout: null | {
+                                /** @enum {string} */
+                                action: "https://test.payu.in/_payment";
+                                fields: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subscriptions/payu/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        /** Read the account's PayU sandbox order */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["PayuTestOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/subscriptions/payu/orders/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the sandbox order with PayU and apply any verified payment once */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["PayuTestOrder"];
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/payu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authenticate a PayU sandbox notification and reconcile its order */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/x-www-form-urlencoded": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Sandbox notification acknowledged */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PayuTestOrder: {
+            /** Format: uuid */
+            id: string;
+            plan: components["schemas"]["SubscriptionPlan"];
+            /** @enum {integer} */
+            amountPaise: 50000 | 500000;
+            /** @enum {string} */
+            status: "pending" | "failed" | "paid";
+            /** Format: date-time */
+            licenseExpiresAt: string | null;
+        };
         /** @enum {string} */
         SubscriptionPlan: "monthly" | "annual";
         UpiReference: string;
@@ -696,6 +870,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Account-owned sandbox order */
+        PayuTestOrder: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PayuTestOrder"];
+            };
+        };
         /** @description Account subscription order */
         SubscriptionOrder: {
             headers: {
