@@ -15,8 +15,8 @@ function harness(role,readOnly,extra={}){
   let calls=0,writes=0;
   const handlers={};
   const ctx=vm.createContext({mainWindow,roleRevision:1,db:{open:true},restoringDatabase:false,erasingMember:false,LOCKED_MESSAGE:"Unlock",roleSession:{getRole:()=>role},isWindowMainFrame,
-    guardWrite:createWriteGuard({getRole:()=>role,isReadOnly:()=>readOnly}),dietAssets:{},localDateStr:()=>"2026-12-17",
-    require:()=>({runRotation:async()=>[]}),dietService:()=>{calls++;return {state:"draft",version:1};},dietHtml:()=>"",renderPdf:async()=>Buffer.from("pdf"),dialog:{showSaveDialog:async()=>({filePath:"fixture.pdf"})},app:{getPath:()=>"fixture"},
+    guardWrite:createWriteGuard({getRole:()=>role,isReadOnly:()=>readOnly}),dietAssets:{policy:{}},localDateStr:()=>"2026-12-17",
+    require:()=>({runRotation:async()=>[],regionalFoods:()=>[]}),dietService:()=>{calls++;return {state:"draft",version:1,intake:{}};},dietHtml:()=>"",renderPdf:async()=>Buffer.from("pdf"),dialog:{showSaveDialog:async()=>({filePath:"fixture.pdf"})},app:{getPath:()=>"fixture"},
     writeDocumentExport:()=>{writes++;},ipcMain:{handle:(key,fn)=>handlers[key]=fn},...extra});
   vm.runInContext(requestCode,ctx);
   for(const {code} of blocks) vm.runInContext(code.slice(0,code.indexOf("\n});")+4),ctx);

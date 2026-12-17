@@ -39,7 +39,7 @@ test("bounded generator and swaps respect exclusions, price uncertainty and stab
   assert.throws(()=>rotate({...intake,weeklyCap:1},a.policy,a.foods,today),/NO_FIT/);
   assert.throws(()=>validate(s,{...intake,weeklyCap:100000},a.policy,a.foods.map(f=>({...f,paisePer100:null})),true),/PRICE_UNKNOWN/);
   assert.ok(targets({...intake,kg:95},{...a.policy,adjustedWeightEnabled:true}).protein[1]<95*1.4);
-  assert.equal(hash(s),"1003de77479d910a6ce2b365f49a0f93f79d78e34f242809db06dd12485e304b");
+  assert.equal(hash(s),"f48339c01ca91b938663f7f577896bcb1390528342dea851b88eab45922fc154");
 });
 for(const erase of [false,true])test("all revision states and receipts purge, erase="+erase,t=>{
   const {db,id,go}=fixture(t);
@@ -94,4 +94,13 @@ test("manual Owner supplement retains unverified label and is excluded from rota
   go("generate",{revision:1,version:1,confirm:true});
   assert.ok(!go("read",{revision:1}).schedule.flat().some(e=>e.id===s.id));
   assert.ok(!go("swaps",{revision:1,version:2,day:0,entry:0}).some(f=>f.id===s.id));
+});
+test("dated regional prices expire and missing price cannot satisfy a cap",()=>{
+  const {regionalFoods}=require("../backend/diet/prices");
+  assert.equal(regionalFoods(a.foods,"fixture",today,30)[0].paisePer100,200);
+  for(const [region,on] of [["other",today],["fixture","2027-03-02"]]){
+    const foods=regionalFoods(a.foods,region,on,30);
+    assert.equal(foods[0].paisePer100,null);
+    assert.throws(()=>rotate({...intake,weeklyCap:10000},a.policy,foods,on),/NO_FIT/);
+  }
 });

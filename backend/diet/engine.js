@@ -9,10 +9,12 @@ function canonical(x) {
 }
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
-  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn"].includes(k)));
+  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes"].includes(k)));
   check(i.screen && Object.keys(i.screen).every(k=>p.flags.includes(k)));
   check(i && p.flags.every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
   check(Number.isInteger(i.age) && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
+  if(i.region!=null) check(typeof i.region==="string" && /^[a-z0-9._-]{1,64}$/.test(i.region));
+  if(i.mealTimes!=null) check(Array.isArray(i.mealTimes) && i.mealTimes.length>=1 && i.mealTimes.length<=6 && i.mealTimes.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)));
   const bmi = i.kg / (i.cm / 100) ** 2;
   check(between(bmi,p.bmi) && (bmi < p.highBmi || p.adjustedWeightEnabled),"REFERRAL_REQUIRED");
   check(Object.hasOwn(p.equation.offset,i.sex) && Object.hasOwn(p.goals,i.goal) && Object.hasOwn(p.activity,i.activity));

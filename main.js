@@ -2439,7 +2439,7 @@ async function dietRequest(event, operation, payload) {
       const draft = dietService(db,dietAssets,"read",{memberId:payload.memberId,revision:payload.revision},roleSession.getRole(),localDateStr());
       if (draft.state !== "draft" || draft.version !== payload.version || payload.confirm !== true) throw new Error("STALE_REVISION");
       computedSchedule = await require("./backend/diet/rotationWorker").runRotation({
-        intake:draft.intake,policy:dietAssets.policy,foods:dietAssets.foods,start:draft.start
+        intake:draft.intake,policy:dietAssets.policy,foods:require("./backend/diet/prices").regionalFoods(dietAssets.foods,draft.intake.region,draft.start,dietAssets.policy.priceDays),start:draft.start
       });
       if (!authorized() || guardWrite("diet.generate")) throw new Error("STALE_REVISION");
     }

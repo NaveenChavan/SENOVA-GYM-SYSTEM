@@ -10,6 +10,7 @@ function compileCatalog(c, synthetic=false) {
     check(Array.isArray(row.ingredients)&&row.ingredients.every(key)&&row.allergens && Object.values(row.allergens).every(v=>["absent","contains","may_contain","unknown"].includes(v)));
     check(Number.isSafeInteger(row.servingG)&&row.servingG>0&&row.servingG<=3000 && (row.paisePer100==null||Number.isSafeInteger(row.paisePer100)&&row.paisePer100>=0));
     if(row.portionsG) check(Array.isArray(row.portionsG) && row.portionsG.length>0 && row.portionsG.length<=24 && row.portionsG.every(n=>Number.isSafeInteger(n)&&n>0&&n<=3000));
+    check(require("./prices").validPrices(row.prices??[]));
     let food={...row};
     if(row.recipe) {
       check(row.basis==="cooked" && Number.isFinite(row.yieldG)&&row.yieldG>0 && row.recipe.length>0);

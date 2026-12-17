@@ -24,7 +24,17 @@
         34,
         8,
         4
-      ]
+      ],
+      "prices": [
+        {
+          "region": "fixture",
+          "on": "2026-12-01",
+          "currency": "INR",
+          "source": "Synthetic test vector",
+          "paisePer100": 200
+        }
+      ],
+      "naturalFibrePer100": 4
     },
     {
       "id": "fixture-2",
@@ -49,7 +59,17 @@
         34,
         8,
         4
-      ]
+      ],
+      "prices": [
+        {
+          "region": "fixture",
+          "on": "2026-12-01",
+          "currency": "INR",
+          "source": "Synthetic test vector",
+          "paisePer100": 200
+        }
+      ],
+      "naturalFibrePer100": 4
     },
     {
       "id": "fixture-3",
@@ -74,7 +94,17 @@
         34,
         8,
         4
-      ]
+      ],
+      "prices": [
+        {
+          "region": "fixture",
+          "on": "2026-12-01",
+          "currency": "INR",
+          "source": "Synthetic test vector",
+          "paisePer100": 200
+        }
+      ],
+      "naturalFibrePer100": 4
     }
   ]
 }

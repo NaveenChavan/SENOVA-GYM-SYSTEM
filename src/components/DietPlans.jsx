@@ -14,7 +14,7 @@ function Editor({memberId,owner}) {
   const readOnly=useGymStore(s=>!!s.licenseState?.readOnly);
   const [ws,setWs]=useState(null),[draft,setDraft]=useState(null),[foods,setFoods]=useState([]),[message,setMessage]=useState("");
   const [intake,setIntake]=useState(blank),[start,setStart]=useState(localDateStr()),[weeks,setWeeks]=useState(4);
-  const [day,setDay]=useState(0),[confirmed,confirm]=useState(false),[busy,setBusy]=useState(false),[swaps,setSwaps]=useState(null);
+  const [day,setDay]=useState(0),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[swaps,setSwaps]=useState(null);
   const [supp,setSupp]=useState({label:"",ingredients:"",servingG:"",nutrients:""});
   const [source,setSource]=useState(null);
   const pending=useRef(false), finalizeId=useRef(null);
@@ -41,7 +41,7 @@ function Editor({memberId,owner}) {
     try{await fn();}catch(e){setMessage(errors[e.message]||e.message);}finally{pending.current=false;setBusy(false);}
   }
   async function open(revision){
-    const r=await request("get-revision",{revision});setDraft(r);setIntake(r.intake);setDay(0);setSwaps(null);confirm(false);finalizeId.current=null;
+    const r=await request("get-revision",{revision});setDraft(r);setIntake(r.intake);setDay(0);setSwaps(null);setConfirmed(false);finalizeId.current=null;
   }
   const ref=draft?{revision:draft.revision,version:draft.version}:{};
   const editable=draft?.state==="draft" && !readOnly;
@@ -59,6 +59,8 @@ function Editor({memberId,owner}) {
         {["age","cm","kg"].map((k,j)=><label key={k}>{["Age (years)","Height (cm)","Confirmed weight (kg)"][j]} <input type="number" value={intake[k]} onChange={e=>set(k,Number(e.target.value))}/></label>)}
         {[["sex",["","female","male"]],["activity",["seated","mixed","active"]],["goal",["maintain","fat_loss","gain","recomposition"]],["diet",["vegetarian","eggetarian","non_vegetarian"]]].map(([k,opts])=><label key={k}>{k} <select value={intake[k]} onChange={e=>set(k,e.target.value)}>{opts.map(o=><option key={o} value={o}>{o||"Select equation category"}</option>)}</select></label>)}
         <label>Protein g/kg (optional) <input type="number" step=".1" value={intake.proteinRate??""} onChange={e=>set("proteinRate",e.target.value===""?null:Number(e.target.value))}/></label>
+        <label>Price region ID <input value={intake.region??""} onChange={e=>set("region",e.target.value||null)}/></label>
+        <label>Meal times (24-hour, comma separated) <input defaultValue={(intake.mealTimes??["08:00","13:00","19:00"]).join(",")} onBlur={e=>set("mealTimes",e.target.value.split(",").map(v=>v.trim()))}/></label>
         <label>Weekly budget cap (paise) <input type="number" value={intake.weeklyCap??""} onChange={e=>set("weeklyCap",e.target.value===""?null:Number(e.target.value))}/></label>
         {["allergies","exclude"].map(k=><label key={k}>{k} (comma-separated IDs) <input defaultValue={intake[k].join(",")} onBlur={e=>set(k,e.target.value.split(",").map(v=>v.trim()).filter(Boolean))}/></label>)}
         <fieldset><legend>Weekly workouts</legend>{[1,2,3,4,5,6,7].map(d=>{
@@ -84,7 +86,7 @@ function Editor({memberId,owner}) {
           <button onClick={()=>act(()=>persist("save-draft",{schedule:draft.schedule,intake}))}>Save intake and meals</button>
           <button onClick={()=>act(()=>persist("generate-rotation",{confirm:true}))}>Replace saved meals with 28-day rotation</button>
           <button onClick={()=>act(async()=>{await request("close-draft",ref);setDraft(null);await refresh();})}>Close draft</button></>}
-        {owner&&<><label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> I reviewed the saved revision and confirmed current eligibility.</label>
+        {owner&&<><label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I reviewed the saved revision and confirmed current eligibility.</label>
         {editable?<button disabled={!confirmed} onClick={()=>act(()=>{finalizeId.current??=crypto.randomUUID();return persist("finalize",{requestId:finalizeId.current,confirm:true});})}>Finalize saved revision</button>:
         <button disabled={!confirmed||draft.state==="draft"} onClick={()=>act(()=>request("export-pdf",{...ref,confirm:true}))}>Save client PDF</button>}</>}
         {!readOnly&&draft.state==="finalized"&&<button onClick={()=>{setSource(draft.revision);setDraft(null);}}>Start follow-up</button>}

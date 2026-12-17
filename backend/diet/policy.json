@@ -9,5 +9,5 @@
   "protein":{"training":[1.4,1.6,1.8],"rest":[1.2,1.3,1.4]},
   "loadPoints":{"light":1,"moderate":2,"vigorous":3},"loadUpper":[0,239,479,720],
   "activity":{"seated":[1.2,1.25,1.35,1.45],"mixed":[1.35,1.4,1.5,1.6],"active":[1.5,1.55,1.65,1.75]},
-  "screenDays":14,"weightDays":30,"flags":["diabetes","kidney","liver","cardiovascular","thyroid","pregnancy_lactation","eating_disorder","medication","severe_allergy","weight_change","clinical_diet"]
+  "priceDays":30,"mealTimes":["08:00","13:00","19:00"],"screenDays":14,"weightDays":30,"flags":["diabetes","kidney","liver","cardiovascular","thyroid","pregnancy_lactation","eating_disorder","medication","severe_allergy","weight_change","clinical_diet"]
 }
