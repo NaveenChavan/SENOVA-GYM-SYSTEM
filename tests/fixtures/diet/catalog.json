@@ -1,0 +1,80 @@
+{
+  "version": "synthetic.v1",
+  "rows": [
+    {
+      "id": "fixture-1",
+      "label": "Synthetic test meal 1",
+      "ingredients": [
+        "base-1"
+      ],
+      "diet": "vegetarian",
+      "basis": "cooked",
+      "source": "Synthetic test vector",
+      "sourceVersion": "v1",
+      "license": "synthetic",
+      "allergens": {
+        "milk": "absent",
+        "nut": "absent"
+      },
+      "servingG": 250,
+      "paisePer100": 200,
+      "per100": [
+        260,
+        13,
+        34,
+        8,
+        4
+      ]
+    },
+    {
+      "id": "fixture-2",
+      "label": "Synthetic test meal 2",
+      "ingredients": [
+        "base-2"
+      ],
+      "diet": "vegetarian",
+      "basis": "cooked",
+      "source": "Synthetic test vector",
+      "sourceVersion": "v1",
+      "license": "synthetic",
+      "allergens": {
+        "milk": "absent",
+        "nut": "absent"
+      },
+      "servingG": 250,
+      "paisePer100": 200,
+      "per100": [
+        260,
+        13,
+        34,
+        8,
+        4
+      ]
+    },
+    {
+      "id": "fixture-3",
+      "label": "Synthetic test meal 3",
+      "ingredients": [
+        "base-3"
+      ],
+      "diet": "vegetarian",
+      "basis": "cooked",
+      "source": "Synthetic test vector",
+      "sourceVersion": "v1",
+      "license": "synthetic",
+      "allergens": {
+        "milk": "absent",
+        "nut": "absent"
+      },
+      "servingG": 250,
+      "paisePer100": 200,
+      "per100": [
+        260,
+        13,
+        34,
+        8,
+        4
+      ]
+    }
+  ]
+}

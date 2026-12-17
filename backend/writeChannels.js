@@ -12,6 +12,18 @@
  * its guard.
  */
 const GUARDED_CHANNELS = Object.freeze({
+  "diet-calculate-targets": "diet.calculate",
+  "diet-set-consent": "diet.grant",
+  "diet-withdraw-consent": "diet.withdraw",
+  "diet-start-draft": "diet.start",
+  "diet-save-draft": "diet.save",
+  "diet-close-draft": "diet.close",
+  "diet-finalize": "diet.finalize",
+  "diet-generate-rotation": "diet.generate",
+  "diet-preview-swaps": "diet.preview",
+  "diet-apply-swap": "diet.swap",
+  "diet-add-supplement": "diet.supplement",
+  "diet-export-pdf": "member.export",
   "add-member": "member.add",
   "update-member": "member.update",
   "renew-member": "member.renew",
@@ -75,6 +87,10 @@ const GUARDED_CHANNELS = Object.freeze({
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
+  "diet-status",
+  "diet-get-workspace",
+  "diet-get-revision",
+  "diet-find-catalog-items",
   // reads
   "get-members",
   "get-trainers",

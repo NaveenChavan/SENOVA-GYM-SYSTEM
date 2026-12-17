@@ -228,7 +228,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
     if (eraseBusy || !windowElectron) return;
     setEraseBusy(true);
     try {
-      const confirmed = await showConfirm(`Erase ${member.name} from the current database? This removes their profile, photo, and face-matching data. Payment amounts remain with the name removed. Copies in older backups still exist.`);
+      const confirmed = await showConfirm(`Erase ${member.name} from the current database? This removes their profile, photo, and face-matching data. Payment amounts remain with the name removed. Diet plans and consent receipts are removed. Older backups and external PDFs may still contain copies.`);
       if (!confirmed) return;
       const result = await windowElectron.ipcRenderer.invoke("erase-member", Number(member.id));
       if (!result.success) throw new Error(result.error || "Could not erase the member.");

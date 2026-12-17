@@ -138,6 +138,22 @@ const RECEIVE_CHANNELS = new Set([
 ]);
 
 const INVOKE_CHANNELS = new Set([
+  "diet-status",
+  "diet-get-workspace",
+  "diet-get-revision",
+  "diet-find-catalog-items",
+  "diet-calculate-targets",
+  "diet-set-consent",
+  "diet-withdraw-consent",
+  "diet-start-draft",
+  "diet-save-draft",
+  "diet-close-draft",
+  "diet-finalize",
+  "diet-generate-rotation",
+  "diet-preview-swaps",
+  "diet-apply-swap",
+  "diet-add-supplement",
+  "diet-export-pdf",
   "start-camera-session",
   "stop-camera-session",
   "camera-session-status",

@@ -2420,9 +2420,131 @@ ipcMain.handle("save-payment-receipt", async (_event, no) => {
   }
 });
 
+
+const { dietService, dietHtml } = require("./backend/diet/service");
+const { assets: loadDietAssets } = require("./backend/diet/catalog");
+let dietAssets;
+try { dietAssets = loadDietAssets(app.isPackaged, process.env); }
+catch { dietAssets = null; }
+async function dietRequest(event, operation, payload) {
+  const source = db, session = roleRevision;
+  const authorized = () => db === source && db?.open && session === roleRevision
+    && roleSession.getRole() && isWindowMainFrame(mainWindow,event) && !restoringDatabase && !erasingMember;
+  if (!authorized()) return { success:false,error:LOCKED_MESSAGE };
+  if (operation === "status") return {success:true,data:{enabled:Boolean(dietAssets)}};
+  const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr());
+  try {
+    const data = read();
+    if (operation !== "export") return {success:true,data};
+    const saved = await dialog.showSaveDialog(mainWindow,{title:"Save diet plan outside the app",defaultPath:"diet-plan.pdf",filters:[{name:"PDF",extensions:["pdf"]}]});
+    if (saved.canceled || !saved.filePath) return {success:false,canceled:true,error:"CANCELED"};
+    if (!authorized() || guardWrite("member.export")) return {success:false,error:LOCKED_MESSAGE};
+    const pdf = await renderPdf(dietHtml(read()));
+    if (!authorized() || guardWrite("member.export")) return {success:false,error:LOCKED_MESSAGE};
+    read();
+    writeDocumentExport(saved.filePath,pdf,app.getPath("userData"));
+    return {success:true,data:{revision:payload.revision}};
+  } catch (err) {
+    const allowed = ["INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","SEARCH_LIMIT","PRICE_UNKNOWN"];
+    const code = allowed.includes(err.message) ? err.message : "DIET_OPERATION_FAILED";
+    return {success:false,error:code,code};
+  }
+}
+
+ipcMain.handle("diet-status", (event, payload) => {
+  return dietRequest(event,"status",payload);
+});
+
+ipcMain.handle("diet-get-workspace", (event, payload) => {
+  return dietRequest(event,"workspace",payload);
+});
+
+ipcMain.handle("diet-get-revision", (event, payload) => {
+  return dietRequest(event,"read",payload);
+});
+
+ipcMain.handle("diet-find-catalog-items", (event, payload) => {
+  return dietRequest(event,"catalog",payload);
+});
+
+ipcMain.handle("diet-calculate-targets", (event, payload) => {
+  const denied = guardWrite("diet.calculate");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"calculate",payload);
+});
+
+ipcMain.handle("diet-set-consent", (event, payload) => {
+  const denied = guardWrite("diet.grant");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"grant",payload);
+});
+
+ipcMain.handle("diet-withdraw-consent", (event, payload) => {
+  const denied = guardWrite("diet.withdraw");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"withdraw",payload);
+});
+
+ipcMain.handle("diet-start-draft", (event, payload) => {
+  const denied = guardWrite("diet.start");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"start",payload);
+});
+
+ipcMain.handle("diet-save-draft", (event, payload) => {
+  const denied = guardWrite("diet.save");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"save",payload);
+});
+
+ipcMain.handle("diet-close-draft", (event, payload) => {
+  const denied = guardWrite("diet.close");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"close",payload);
+});
+
+ipcMain.handle("diet-finalize", (event, payload) => {
+  const denied = guardWrite("diet.finalize");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"finalize",payload);
+});
+
+ipcMain.handle("diet-generate-rotation", (event, payload) => {
+  const denied = guardWrite("diet.generate");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"generate",payload);
+});
+
+ipcMain.handle("diet-preview-swaps", (event, payload) => {
+  const denied = guardWrite("diet.preview");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"swaps",payload);
+});
+
+ipcMain.handle("diet-apply-swap", (event, payload) => {
+  const denied = guardWrite("diet.swap");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"swap",payload);
+});
+
+ipcMain.handle("diet-add-supplement", (event, payload) => {
+  const denied = guardWrite("diet.supplement");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"supplement",payload);
+});
+
+ipcMain.handle("diet-export-pdf", (event, payload) => {
+  const denied = guardWrite("member.export");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"export",payload);
+});
+
 ipcMain.handle("export-member-data", async (_event, payload) => {
   const denied = guardWrite("member.export");
   if (denied) return { success: false, error: denied.error };
+  const source = db, revision = roleRevision;
+  const valid = () => source === db && db?.open && revision === roleRevision && isWindowMainFrame(mainWindow,_event) && !restoringDatabase && !erasingMember;
+  if (!valid()) return {success:false,error:LOCKED_MESSAGE};
   const { memberId, format } = payload || {};
   if (!["json", "pdf"].includes(format) || !Number.isSafeInteger(memberId) || memberId < 1) {
     return { success: false, error: "Choose a member and a JSON or PDF export." };
@@ -2436,12 +2558,12 @@ ipcMain.handle("export-member-data", async (_event, payload) => {
     if (canceled || !filePath) return { success: false, canceled: true };
     const afterDialog = guardWrite("member.export");
     if (afterDialog) return { success: false, error: afterDialog.error };
-    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+    if (!valid()) return { success: false, error: "Wait for the current data operation to finish." };
     const data = readMemberExport(db, memberId);
     const content = format === "json" ? JSON.stringify(data, null, 2) : await renderPdf(memberExportHtml(data));
     const beforeWrite = guardWrite("member.export");
     if (beforeWrite) return { success: false, error: beforeWrite.error };
-    if (restoringDatabase || erasingMember) return { success: false, error: "Wait for the current data operation to finish." };
+    if (!valid()) return { success: false, error: "Wait for the current data operation to finish." };
     if (!db.prepare("SELECT id FROM members WHERE id = ?").get(memberId)) {
       return { success: false, error: "Member not found." };
     }

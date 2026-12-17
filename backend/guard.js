@@ -13,7 +13,7 @@ const READ_ONLY_MESSAGE =
 const LOCKED_MESSAGE = "Unlock LiftRoster to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
-const OWNER_ACTIONS = new Set(["settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
+const OWNER_ACTIONS = new Set(["diet.finalize", "diet.withdraw", "diet.supplement", "settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
   "settings.save", "trainer.membership", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "backup.cloudUpload", "license.activate", "app.update",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",

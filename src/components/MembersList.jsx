@@ -194,7 +194,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
     // closes) — see the pendingDeleteIdsRef comment above.
     if (pendingDeleteIdsRef.current.has(id)) return;
 
-    const confirmed = await showConfirm("Delete this record permanently?");
+    const confirmed = await showConfirm("Delete this record and its diet history? Earlier backups and external PDFs may retain copies.");
     if (confirmed) {
       if (windowElectron) {
         pendingDeleteIdsRef.current.add(id);

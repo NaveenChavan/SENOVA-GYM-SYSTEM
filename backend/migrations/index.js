@@ -32,7 +32,9 @@ const trainerMemberships = require("./013_trainer_memberships.js");
 
 const cycleCharge = require("./014_cycle_charge.js");
 
-const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient, enquiries, measurements, cloudAccount, queryIndexes, sharedMemberPhones, trainerMemberships, cycleCharge];
+const dietPlans = require("./015_diet_plans.js");
+
+const DEFAULT_MIGRATIONS = [baseline, auditLog, memberLifecycle, appendOnlyHistory, appUsers, receipts, messageRecipient, enquiries, measurements, cloudAccount, queryIndexes, sharedMemberPhones, trainerMemberships, cycleCharge, dietPlans];
 
 /** Result of SQLite's `PRAGMA user_version` (0 for an unversioned/legacy DB). */
 function currentVersion(db) {
