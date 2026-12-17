@@ -15,6 +15,7 @@ function compileCatalog(c, synthetic=false) {
     if(row.recipe) {
       check(row.basis==="cooked" && Number.isFinite(row.yieldG)&&row.yieldG>0 && row.recipe.length>0);
       const nutrients=[0,0,0,0,0];
+      let naturalFibre=0;
       for(const part of row.recipe) {
         const f=foods.find(x=>x.id===part.id);
         check(f && !f.manualOnly && f.basis===part.basis && Number.isFinite(part.purchasedG)&&part.purchasedG>0
@@ -24,9 +25,12 @@ function compileCatalog(c, synthetic=false) {
         for(const k of Object.keys(row.allergens)) if(row.allergens[k]==="absent") check(f.allergens[k]==="absent");
         const levels=["vegetarian","eggetarian","non_vegetarian"];
         check(levels.indexOf(row.diet)>=levels.indexOf(f.diet));
+        if(f.naturalFibrePer100==null) naturalFibre=null;
+        else if(naturalFibre!=null) naturalFibre+=f.naturalFibrePer100*part.purchasedG*part.edibleFraction*part.retention[4]/row.yieldG;
         f.per100.forEach((v,k)=>nutrients[k]+=v*part.purchasedG*part.edibleFraction*part.retention[k]/row.yieldG);
       }
       food.per100=nutrients;
+      food.naturalFibrePer100=naturalFibre;
     }
     check(Array.isArray(food.per100)&&food.per100.length===5&&food.per100.every(n=>Number.isFinite(n)&&n>=0&&n<=1000));
     if(food.naturalFibrePer100!=null) check(Number.isFinite(food.naturalFibrePer100) && food.naturalFibrePer100>=0 && food.naturalFibrePer100<=food.per100[4]);
