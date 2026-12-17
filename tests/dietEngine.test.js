@@ -19,3 +19,9 @@ test("portion calculation uses catalog numbers",()=>{
   assert.deepEqual(total([{id:"fixture",grams:150}],[food]),[150,15,16.5,6,1.5]);
 });
 test("empty search returns no-fit",()=>assert.throws(()=>rotate(intake,policy,[],"2026-12-17"),/NO_FIT/));
+test("rotation explores reviewed portion sizes when standard servings cannot meet targets",()=>{
+  const f={id:"fixture",label:"Fixture",ingredients:[],diet:"vegetarian",allergens:{},per100:[260,13,34,8,4],servingG:100,portionsG:[100,250]};
+  const out=rotate(intake,policy,[f],"2026-12-17");
+  assert.equal(out.length,28);
+  assert.ok(out.every(day=>day.every(e=>e.grams===250)));
+});

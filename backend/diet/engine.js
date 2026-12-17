@@ -81,12 +81,13 @@ function rotate(i,p,foods,start,limit=80000) {
   const target=targets(i,p);
   const pool=foods.filter(f=>!f.manualOnly && compatible(f,i)).sort((a,b)=>a.id<b.id?-1:1);
   const seed=rotationSeed(i,p,foods,start);
+  const portions=pool.flatMap(food=>(food.portionsG??[food.servingG]).map(grams=>({id:food.id,grams})));
   const options=[];
   let trials=0;
-  for(const a of pool) for(const b of pool) for(const c of pool) {
+  for(const a of portions) for(const b of portions) for(const c of portions) {
     if(++trials>limit) throw new Error("SEARCH_LIMIT");
-    const day=[a,b,c].map(f=>({id:f.id,grams:f.servingG}));
-    if(fits(total(day,foods),target,p) && (i.weeklyCap==null || [a,b,c].every(f=>f.paisePer100!=null))) options.push(day);
+    const day=[a,b,c];
+    if(fits(total(day,foods),target,p) && (i.weeklyCap==null || day.every(e=>pool.find(f=>f.id===e.id).paisePer100!=null))) options.push(day);
   }
   check(options.length,"NO_FIT");
   const cost=day=>day.reduce((s,e)=>s+foods.find(f=>f.id===e.id).paisePer100*e.grams/100,0);
