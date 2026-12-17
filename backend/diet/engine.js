@@ -9,6 +9,8 @@ function canonical(x) {
 }
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
+  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn"].includes(k)));
+  check(i.screen && Object.keys(i.screen).every(k=>p.flags.includes(k)));
   check(i && p.flags.every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
   check(Number.isInteger(i.age) && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
   const bmi = i.kg / (i.cm / 100) ** 2;
@@ -17,7 +19,7 @@ function targets(i,p) {
   check(Array.isArray(i.workouts) && i.workouts.length <= 7 && new Set(i.workouts.map(w=>w.day)).size === i.workouts.length);
   let load = 0;
   for (const w of i.workouts) {
-    check(Number.isInteger(w.day) && between(w.day,[1,7]) && Number.isInteger(w.minutes) && between(w.minutes,[1,300]) && Object.hasOwn(p.loadPoints,w.intensity));
+    check(Object.keys(w).every(k=>["day","minutes","intensity"].includes(k)) && Number.isInteger(w.day) && between(w.day,[1,7]) && Number.isInteger(w.minutes) && between(w.minutes,[1,300]) && Object.hasOwn(p.loadPoints,w.intensity));
     load += w.minutes*p.loadPoints[w.intensity];
   }
   const tier = p.loadUpper.findIndex(x=>load<=x);
@@ -59,6 +61,7 @@ function validate(schedule,i,p,foods,complete) {
     check(Array.isArray(day)&&day.length<=24 && (!complete || day.length>=1),"PLAN_INVALID");
     if(d%7===0) weekly=0;
     for(const e of day) {
+      check(Object.keys(e).every(k=>["id","grams"].includes(k)));
       const f=foods.find(x=>x.id===e.id);
       check(f && compatible(f,i),"UNSAFE_INGREDIENT");
       check(i.weeklyCap==null || f.paisePer100!=null,"PRICE_UNKNOWN");

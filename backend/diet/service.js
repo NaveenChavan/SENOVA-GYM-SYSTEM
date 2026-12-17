@@ -4,7 +4,7 @@ const {appendAudit} = require("../audit");
 const {escapeHtml} = require("../../shared/html");
 const notice="diet.v1";
 function date(s) {check(typeof s==="string" && /^20\d\d-\d\d-\d\d$/.test(s) && addDays(s,0)===s);}
-function dietService(db,assets,op,x,role,today) {
+function dietService(db,assets,op,x,role,today,computedSchedule) {
   check(assets,"DISABLED");
   if(op==="status") return {enabled:true};
   check(x && JSON.stringify(x).length<=131072 && Number.isSafeInteger(x.memberId) && x.memberId>0);
@@ -36,7 +36,7 @@ function dietService(db,assets,op,x,role,today) {
   if(op==="supplement") {
     check(role==="owner" && x.confirm===true && typeof x.label==="string" && x.label.trim() && x.label.length<=100);
     check(Number.isFinite(x.servingG)&&x.servingG>=1&&x.servingG<=3000 && Array.isArray(x.nutrients)&&x.nutrients.length===5&&x.nutrients.every(n=>Number.isFinite(n)&&n>=0&&n<=3000));
-    check(Array.isArray(x.ingredients)&&x.ingredients.length>0&&x.ingredients.every(k=>typeof k==="string"&&k.length<=64));
+    check(Array.isArray(x.ingredients)&&x.ingredients.length>0&&x.ingredients.every(k=>typeof k==="string"&&/^[a-z0-9._-]{1,64}$/.test(k)));
     const f={id:"label-"+require("node:crypto").randomUUID(),label:x.label.trim()+" (label values, unverified)",manualOnly:true,ingredients:x.ingredients,diet:"non_vegetarian",allergens:{},basis:"raw",servingG:x.servingG,per100:x.nutrients.map(v=>v*100/x.servingG),paisePer100:null};
     db.prepare("INSERT INTO diet_supplements VALUES (?,?,?,?)").run(f.id,id,consent.version,JSON.stringify(f));return {id:f.id};
   }
@@ -78,7 +78,7 @@ function dietService(db,assets,op,x,role,today) {
   }
   check(row.state==="draft" && x.version===row.edit_version,"STALE_REVISION");
   if(op==="close"){db.prepare("UPDATE diet_plan_revisions SET state='abandoned',edit_version=edit_version+1 WHERE plan_id=? AND revision=?").run(plan.id,row.revision);return {};}
-  if(op==="generate") {check(x.confirm===true);schedule=rotate(intake,policy,foods,row.start_on);}
+  if(op==="generate") {check(x.confirm===true);schedule=computedSchedule??rotate(intake,policy,foods,row.start_on);}
   if(op==="save")schedule=x.schedule;
   if(op==="swaps" || op==="swap"){
     check(Number.isInteger(x.day)&&schedule[x.day] && Number.isInteger(x.entry)&&schedule[x.day][x.entry]);

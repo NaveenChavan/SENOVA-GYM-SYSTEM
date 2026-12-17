@@ -2432,8 +2432,17 @@ async function dietRequest(event, operation, payload) {
     && roleSession.getRole() && isWindowMainFrame(mainWindow,event) && !restoringDatabase && !erasingMember;
   if (!authorized()) return { success:false,error:LOCKED_MESSAGE };
   if (operation === "status") return {success:true,data:{enabled:Boolean(dietAssets)}};
-  const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr());
+  let computedSchedule;
+  const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr(),computedSchedule);
   try {
+    if (operation === "generate") {
+      const draft = dietService(db,dietAssets,"read",payload,roleSession.getRole(),localDateStr());
+      if (draft.state !== "draft" || draft.version !== payload.version || payload.confirm !== true) throw new Error("STALE_REVISION");
+      computedSchedule = await require("./backend/diet/rotationWorker").runRotation({
+        intake:draft.intake,policy:dietAssets.policy,foods:dietAssets.foods,start:draft.start
+      });
+      if (!authorized() || guardWrite("diet.generate")) throw new Error("STALE_REVISION");
+    }
     const data = read();
     if (operation !== "export") return {success:true,data};
     const saved = await dialog.showSaveDialog(mainWindow,{title:"Save diet plan outside the app",defaultPath:"diet-plan.pdf",filters:[{name:"PDF",extensions:["pdf"]}]});
@@ -2445,7 +2454,7 @@ async function dietRequest(event, operation, payload) {
     writeDocumentExport(saved.filePath,pdf,app.getPath("userData"));
     return {success:true,data:{revision:payload.revision}};
   } catch (err) {
-    const allowed = ["INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","SEARCH_LIMIT","PRICE_UNKNOWN"];
+    const allowed = ["BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","SEARCH_LIMIT","PRICE_UNKNOWN"];
     const code = allowed.includes(err.message) ? err.message : "DIET_OPERATION_FAILED";
     return {success:false,error:code,code};
   }

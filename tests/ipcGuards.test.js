@@ -192,7 +192,7 @@ test("preload role event callbacks receive payloads without Electron event capab
 
 test("guard classification: every guarded action is named and read-only exceptions still check roles", () => {
   const actions = Object.values(GUARDED_CHANNELS);
-  assert.equal(actions.length, 60);
+  assert.equal(actions.length, 72);
   assert.equal(GUARDED_CHANNELS["payu-test-checkout"], "license.activate");
   for (const action of actions) assert.ok(typeof action === "string" && action.length > 0);
 
@@ -273,7 +273,7 @@ test("analyzer: a classified channel with no registration is reported", () => {
 test("analyzer: the real main.js has every channel classified and every guard first", () => {
   const source = fs.readFileSync(path.join(__dirname, "..", "main.js"), "utf8");
   const handlers = splitHandlers(source);
-  assert.equal(handlers.length, 88, "update the channel lists when adding an IPC handler");
+  assert.equal(handlers.length, 104, "update the channel lists when adding an IPC handler");
   assert.deepEqual(analyzeIpcSource(source), []);
 });
 
@@ -346,6 +346,7 @@ test("member PDFs cannot be saved after the selected record is erased during ren
     recordMeasurement(db, { memberId: member.id, takenOn: "2026-12-07", weightKg: 80 }, "2026-12-07");
     const handler = loadHandler(handlers.get(channel), {
       db, guardWrite: () => null, restoringDatabase: false, erasingMember: false, mainWindow: {},
+      roleRevision: 1, isWindowMainFrame: () => true,
       readMemberProgress, progressCardHtml, readMemberExport, memberExportHtml,
       dialog: { showSaveDialog: async () => ({ filePath: "fixture.pdf" }) },
       app: { getPath: () => "fixture" },

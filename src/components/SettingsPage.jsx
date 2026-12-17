@@ -799,7 +799,7 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
         <p className="text-xs text-slate-500 font-semibold leading-relaxed">
           Protection for the local database depends on your operating system’s credential store.
           The fallback key offers no reliable protection for stored data. A backup uses a passphrase
-          you choose and can be restored on another PC. Keep the passphrase safe.
+          you choose and can be restored on another PC. Restoring an older backup can bring back erased diet records. Reconcile withdrawals and erasures after restore. Keep the passphrase safe.
         </p>
         <section className={`space-y-2 rounded-xl border p-4 ${healthColor}`}>
           <h5 className="font-bold">Backup health</h5>
