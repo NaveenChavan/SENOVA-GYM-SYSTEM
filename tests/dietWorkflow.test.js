@@ -39,7 +39,7 @@ test("bounded generator and swaps respect exclusions, price uncertainty and stab
   assert.throws(()=>rotate({...intake,weeklyCap:1},a.policy,a.foods,today),/NO_FIT/);
   assert.throws(()=>validate(s,{...intake,weeklyCap:100000},a.policy,a.foods.map(f=>({...f,paisePer100:null})),true),/PRICE_UNKNOWN/);
   assert.ok(targets({...intake,kg:95},{...a.policy,adjustedWeightEnabled:true}).protein[1]<95*1.4);
-  assert.equal(hash(s).length,64);
+  assert.equal(hash(s),"1003de77479d910a6ce2b365f49a0f93f79d78e34f242809db06dd12485e304b");
 });
 for(const erase of [false,true])test("all revision states and receipts purge, erase="+erase,t=>{
   const {db,id,go}=fixture(t);
@@ -65,4 +65,33 @@ for(const erase of [false,true])test("all revision states and receipts purge, er
   if(erase) eraseMember(db,id,"owner");else db.prepare("DELETE FROM members WHERE id=?").run(id);
   for(const table of ["diet_plans","diet_plan_revisions","diet_consent_receipts","diet_supplements"])assert.equal(db.prepare("SELECT count(*) FROM "+table).pluck().get(),0);
   assert.deepEqual(db.pragma("foreign_key_check"),[]);
+});
+test("encrypted verified backup restores diet consent, revision and immutable estimates", t=>{
+  const key=require("node:crypto").randomBytes(32);
+  const {db,dir,cleanup}=makeTempDb({key});t.after(cleanup);runMigrations(db);
+  const member=insertMember(db);
+  const call=(op,x)=>dietService(db,a,op,{memberId:member.id,...x},"owner",today);
+  call("grant",{expectedConsentVersion:0,confirm:true,notice:"diet.v1"});
+  call("start",{start:today,weeks:4,intake});
+  call("generate",{revision:1,version:1,confirm:true});
+  call("finalize",{revision:1,version:2,confirm:true,requestId:randomUUID()});
+  const {createBackupFile,prepareRestore}=require("../backend/backup");
+  const {finalizeRestoreCandidate}=require("../backend/restore");
+  const file=require("node:path").join(dir,"fixture.senovabackup");
+  createBackupFile(db,file,"synthetic-passphrase",dir,key);
+  const restoredPath=prepareRestore(file,"synthetic-passphrase",key,dir);
+  finalizeRestoreCandidate({liveDb:db,restoredPath,databaseKey:key,actorRole:"owner"});
+  const Database=require("better-sqlite3-multiple-ciphers");
+  const restored=new Database(restoredPath);t.after(()=>restored.close());restored.key(key);
+  assert.deepEqual(readMemberExport(restored,member.id).diet,readMemberExport(db,member.id).diet);
+});
+test("manual Owner supplement retains unverified label and is excluded from rotation and swaps",t=>{
+  const {go}=fixture(t);go("grant",{expectedConsentVersion:0,notice:"diet.v1",confirm:true});
+  const s=go("supplement",{label:"Fixture label",ingredients:["ingredient"],servingG:30,nutrients:[100,20,2,1,0],confirm:true});
+  assert.ok(!go("catalog").some(f=>f.id===s.id));
+  assert.match(go("catalog",{includeManual:true}).find(f=>f.id===s.id).label,/unverified/);
+  go("start",{start:today,weeks:1,intake});
+  go("generate",{revision:1,version:1,confirm:true});
+  assert.ok(!go("read",{revision:1}).schedule.flat().some(e=>e.id===s.id));
+  assert.ok(!go("swaps",{revision:1,version:2,day:0,entry:0}).some(f=>f.id===s.id));
 });

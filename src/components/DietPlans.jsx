@@ -25,6 +25,7 @@ function Editor({memberId,owner}) {
   }
   async function refresh(){
     const w=await request("get-workspace");setWs(w);
+    if(w.active && !ws?.active)setIntake({...blank,age:w.ageYears??w.age??"",kg:w.weight?.weightKg??""});
     if(w.active)setFoods(await request("find-catalog-items",{includeManual:true}));
     return w;
   }
@@ -71,6 +72,7 @@ function Editor({memberId,owner}) {
       {draft&&<><h3>Revision {draft.revision} · {draft.state}</h3>
         <p>Estimated daily target {Math.round(draft.calculated.target.kcal)} kcal. Review {draft.review}.</p>
         <label>Day <select value={day} onChange={e=>{setDay(Number(e.target.value));setSwaps(null);}}>{draft.schedule.map((_,d)=><option key={d} value={d}>{d+1}</option>)}</select></label>
+        {draft.calculated.totals?.[day]&&<p>Saved day estimates · {["kcal","g protein","g carbohydrate","g fat","g fibre"].map((label,k)=>draft.calculated.totals[day][k].toFixed(k?1:0)+" "+label).join(" · ")}</p>}
         {draft.schedule[day]?.map((e,j)=><div key={j}>{editable?<><select aria-label="Food" value={e.id} onChange={v=>entries(draft.schedule[day].map((a,k)=>j===k?{...a,id:v.target.value}:a))}>{foods.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select>
           <input aria-label="Portion grams" type="number" value={e.grams} onChange={v=>entries(draft.schedule[day].map((a,k)=>j===k?{...a,grams:Number(v.target.value)}:a))}/>
           <button onClick={()=>entries(draft.schedule[day].filter((_,k)=>j!==k))}>Remove</button>

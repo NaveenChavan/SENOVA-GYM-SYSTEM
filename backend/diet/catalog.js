@@ -27,6 +27,7 @@ function compileCatalog(c, synthetic=false) {
       food.per100=nutrients;
     }
     check(Array.isArray(food.per100)&&food.per100.length===5&&food.per100.every(n=>Number.isFinite(n)&&n>=0&&n<=1000));
+    if(food.naturalFibrePer100!=null) check(Number.isFinite(food.naturalFibrePer100) && food.naturalFibrePer100>=0 && food.naturalFibrePer100<=food.per100[4]);
     foods.push(food);
   }
   return foods;
@@ -43,7 +44,7 @@ function assets(packaged,env) {
   const manifest=require("./release.json");
   if(!manifest.enabled)return null;
   const policy=require("./approved-policy.json"), catalog=require("./approved-catalog.json");
-  if(!approved(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
+  if(policy.content?.status!=="approved" || !approved(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
   return {policy:policy.content,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
 }
 module.exports={compileCatalog,approved,assets};

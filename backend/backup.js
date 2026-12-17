@@ -52,6 +52,7 @@ function inspectBackupDatabase(db) {
   const schemaVersion = currentVersion(db);
   if (schemaVersion > LATEST_SCHEMA_VERSION) throw verificationError("This backup uses a newer database version. Update SENOVA before restoring it.");
   if (db.pragma("integrity_check", { simple: true }) !== "ok") throw verificationError("The backup failed its database integrity check.");
+  if(schemaVersion>=15) require("./diet/integrity").checkDietIntegrity(db);
   const metrics = measure(db);
   if (!names.includes("backup_meta")) return { formatVersion: 1, schemaVersion, ...metrics };
 

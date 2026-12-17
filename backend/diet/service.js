@@ -1,4 +1,4 @@
-const {check,targets,validate,rotate,hash,compatible} = require("./engine");
+const {check,targets,validate,rotate,rotationSeed,compatible} = require("./engine");
 const {addDays,daysBetween} = require("../../shared/dates.js");
 const {appendAudit} = require("../audit");
 const {escapeHtml} = require("../../shared/html");
@@ -37,10 +37,14 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
     check(role==="owner" && x.confirm===true && typeof x.label==="string" && x.label.trim() && x.label.length<=100);
     check(Number.isFinite(x.servingG)&&x.servingG>=1&&x.servingG<=3000 && Array.isArray(x.nutrients)&&x.nutrients.length===5&&x.nutrients.every(n=>Number.isFinite(n)&&n>=0&&n<=3000));
     check(Array.isArray(x.ingredients)&&x.ingredients.length>0&&x.ingredients.every(k=>typeof k==="string"&&/^[a-z0-9._-]{1,64}$/.test(k)));
-    const f={id:"label-"+require("node:crypto").randomUUID(),label:x.label.trim()+" (label values, unverified)",manualOnly:true,ingredients:x.ingredients,diet:"non_vegetarian",allergens:{},basis:"raw",servingG:x.servingG,per100:x.nutrients.map(v=>v*100/x.servingG),paisePer100:null};
+    const f={labelServingG:x.servingG,labelNutrients:[...x.nutrients],source:"owner-entered label",id:"label-"+require("node:crypto").randomUUID(),label:x.label.trim()+" (label values, unverified)",manualOnly:true,ingredients:x.ingredients,diet:"non_vegetarian",allergens:{},basis:"raw",servingG:x.servingG,per100:x.nutrients.map(v=>v*100/x.servingG),paisePer100:null};
     db.prepare("INSERT INTO diet_supplements VALUES (?,?,?,?)").run(f.id,id,consent.version,JSON.stringify(f));return {id:f.id};
   }
   if(op==="catalog")return foods.filter(f=>!f.manualOnly || x.includeManual===true).map(({id,label,servingG,basis})=>({id,label,servingG,basis}));
+  if(x.intake) {
+    const exclusions=new Set(foods.flatMap(f=>[f.id,...f.ingredients]));
+    check(Array.isArray(x.intake.exclude) && x.intake.exclude.every(k=>exclusions.has(k)), "EXCLUSION_UNKNOWN");
+  }
   if(op==="calculate") return targets(x.intake,policy);
   if(op==="start") {
     date(x.start);check(x.start>=today && daysBetween(today,x.start)<=90 && [1,2,3,4].includes(x.weeks));
@@ -94,14 +98,20 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
   check(daysBetween(confirmed.screenedOn,today)<=policy.screenDays,"SCREENING_EXPIRED");
   const totals=validate(schedule,confirmed,policy,foods,op!=="save");
   const used=new Set(schedule.flat().map(e=>e.id));
-  const calculated={target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
+  const days=schedule.map(day=>{
+    const priceKnown=day.length>0 && day.every(e=>foods.find(f=>f.id===e.id).paisePer100!=null);
+    const estimatedPaise=priceKnown?Math.round(day.reduce((sum,e)=>sum+foods.find(f=>f.id===e.id).paisePer100*e.grams/100,0)):null;
+    const fibre=day.reduce((sum,e)=>sum+((foods.find(f=>f.id===e.id).naturalFibrePer100??0)*e.grams/100),0);
+    return {estimatedPaise,fibreGuidance:fibre<policy.fibreG,distributionGuidance:day.length<3};
+  });
+  const calculated={days,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
   return db.transaction(()=>{
     if(op==="finalize"){
       db.prepare("UPDATE diet_plan_revisions SET state='superseded' WHERE plan_id=? AND state='finalized'").run(plan.id);
       db.prepare("UPDATE diet_plan_revisions SET state='finalized',finalized_at=?,finalize_request_id=?,finalize_expected_version=? WHERE plan_id=? AND revision=?").run(now,x.requestId,x.version,plan.id,row.revision);
       appendAudit(db,{action:"diet.finalize",entityType:"dietPlan",entityId:plan.id,actorRole:role});
     }
-    db.prepare("UPDATE diet_plan_revisions SET schedule_json=?,intake_json=?,calculated_json=?,updated_at=?,review_on=?,edit_version=edit_version+1,algorithm_version=?,seed_hex=? WHERE plan_id=? AND revision=?").run(JSON.stringify(schedule),JSON.stringify(confirmed),JSON.stringify(calculated),now,addDays(row.start_on,schedule.length),op==="generate"?"v1":row.algorithm_version,op==="generate"?hash([confirmed,row.start_on,assets.catalogVersion,policy.version]):row.seed_hex,plan.id,row.revision);
+    db.prepare("UPDATE diet_plan_revisions SET schedule_json=?,intake_json=?,calculated_json=?,updated_at=?,review_on=?,edit_version=edit_version+1,algorithm_version=?,seed_hex=? WHERE plan_id=? AND revision=?").run(JSON.stringify(schedule),JSON.stringify(confirmed),JSON.stringify(calculated),now,addDays(row.start_on,schedule.length),op==="generate"?"v1":row.algorithm_version,op==="generate"?rotationSeed(confirmed,policy,assets.foods,row.start_on):row.seed_hex,plan.id,row.revision);
     return op==="finalize"?{finalizedAt:now}:{revision:row.revision,version:row.edit_version+1};
   }).immediate();
 }
@@ -109,7 +119,13 @@ function dietHtml({member,row,schedule,calculated}) {
   const title="Diet plan · "+escapeHtml(member)+" · Revision "+row.revision;
   return '<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'"+'"><style>body{font:11pt sans-serif}section{break-before:page}tr{break-inside:avoid}td,th{padding:4px;text-align:left}table{width:100%}</style></head><body><h1>'+title+'</h1><p>'+row.state+' · Next review '+escapeHtml(row.review_on)+'</p><p>Calories and nutrients are estimates. Actual values vary with ingredients, preparation and portion size.</p>'+schedule.map((day,d)=>{
     const [kcal,protein,carbs,fat,fibre]=calculated.totals[d];
-    return (d%2===0?'<section>':'')+'<h2>'+addDays(row.start_on,d)+'</h2><table><thead><tr><th>Meal / food</th><th>Edible portion</th></tr></thead><tbody>'+day.map((e,j)=>'<tr><td>'+ (j+1)+'. '+escapeHtml(calculated.labels[e.id])+'</td><td>'+e.grams+' g</td></tr>').join('')+'</tbody></table><p>Estimated '+Math.round(kcal)+' kcal · Protein '+protein.toFixed(1)+' g · Carbohydrate '+carbs.toFixed(1)+' g · Fat '+fat.toFixed(1)+' g · Fibre '+fibre.toFixed(1)+' g</p>'+(d%2===1||d===schedule.length-1?'</section>':'');
+    const dayDate=addDays(row.start_on,d);
+    const weekDay=(new Date(dayDate+"T12:00:00Z").getUTCDay()+6)%7+1;
+    const training=JSON.parse(row.intake_json).workouts.some(w=>w.day===weekDay);
+    const details=calculated.days?.[d];
+    const guidance=details?.fibreGuidance?" · Review naturally occurring fibre":"";
+    const cost=details?.estimatedPaise==null?"":" · Estimated cost ₹"+(details.estimatedPaise/100).toFixed(0);
+    return (d%2===0?'<section><p>'+title+' · Week '+(Math.floor(d/7)+1)+' · Review '+escapeHtml(row.review_on)+'</p>':'')+'<h2>'+dayDate+' · '+(training?'Training':'Rest')+'</h2><table><thead><tr><th>Meal / food</th><th>Edible portion</th></tr></thead><tbody>'+day.map((e,j)=>'<tr><td>'+ (j+1)+'. '+escapeHtml(calculated.labels[e.id])+'</td><td>'+e.grams+' g</td></tr>').join('')+'</tbody></table><p>Estimated '+Math.round(kcal)+' kcal · Protein '+protein.toFixed(1)+' g · Carbohydrate '+carbs.toFixed(1)+' g · Fat '+fat.toFixed(1)+' g · Fibre '+fibre.toFixed(1)+' g'+cost+guidance+'</p>'+(d%2===1||d===schedule.length-1?'</section>':'');
   }).join('')+'</body></html>';
 }
 module.exports={dietService,dietHtml};

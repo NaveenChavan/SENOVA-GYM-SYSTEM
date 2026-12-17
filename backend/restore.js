@@ -51,9 +51,7 @@ function finalizeRestoreCandidate({ liveDb, restoredPath, databaseKey, actorRole
     candidate.key(databaseKey);
     if (candidate.pragma("integrity_check", { simple: true }) !== "ok") throw new Error("The selected backup failed its database integrity check.");
     runMigrations(candidate, { snapshot: () => snapshotDatabase(candidate, priorSchema) });
-    for (const table of ["diet_supplements", "diet_consent_receipts", "diet_plans", "diet_plan_revisions"]) {
-      if (candidate.pragma("foreign_key_check(" + table + ")").length) throw new Error("Invalid diet plan references in backup.");
-    }
+    require("./diet/integrity").checkDietIntegrity(candidate);
     candidate.transaction(() => {
       const remove = candidate.prepare("DELETE FROM app_state WHERE key = ?");
       const put = candidate.prepare("INSERT OR REPLACE INTO app_state (key, value) VALUES (?, ?)");

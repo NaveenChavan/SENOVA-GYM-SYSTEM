@@ -72,10 +72,15 @@ function validate(schedule,i,p,foods,complete) {
     return sums;
   });
 }
+function rotationSeed(i,p,foods,start) {
+  const {screenedOn,...preferences}=i;
+  return hash(["rotation.v1",p,foods.filter(f=>!f.manualOnly).sort((a,b)=>a.id<b.id?-1:1),start,
+    {...preferences,exclude:[...i.exclude].sort(),allergies:[...i.allergies].sort(),workouts:[...i.workouts].sort((a,b)=>a.day-b.day)}]);
+}
 function rotate(i,p,foods,start,limit=80000) {
   const target=targets(i,p);
   const pool=foods.filter(f=>!f.manualOnly && compatible(f,i)).sort((a,b)=>a.id<b.id?-1:1);
-  const seed=hash([p, pool, start, {...i,exclude:[...i.exclude].sort(),allergies:[...i.allergies].sort(),workouts:[...i.workouts].sort((a,b)=>a.day-b.day)}]);
+  const seed=rotationSeed(i,p,foods,start);
   const options=[];
   let trials=0;
   for(const a of pool) for(const b of pool) for(const c of pool) {
@@ -85,7 +90,7 @@ function rotate(i,p,foods,start,limit=80000) {
   }
   check(options.length,"NO_FIT");
   const cost=day=>day.reduce((s,e)=>s+foods.find(f=>f.id===e.id).paisePer100*e.grams/100,0);
-  const cheapest=Math.min(...options.map(cost));
+  const cheapest=options.reduce((best,day)=>Math.min(best,cost(day)),Infinity);
   let spent=0;
   return Array.from({length:28},(_,d)=>{
     if(d%7===0) spent=0;
@@ -96,4 +101,4 @@ function rotate(i,p,foods,start,limit=80000) {
     return day;
   });
 }
-module.exports={check,hash,targets,total,compatible,validate,rotate};
+module.exports={rotationSeed,check,hash,targets,total,compatible,validate,rotate};
