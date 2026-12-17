@@ -32,7 +32,7 @@ const getAvatarStyles = (name) => {
 
 const paymentLabels = { registration: "Registration", renewal: "Renewal", dues: "Dues payment", adjustment: "Adjustment", migrated: "Opening balance" };
 
-const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
+const MemberProfilePage = ({ onOpenDiet, memberId, onBack, onRenew, onSendReminder }) => {
   const members = useGymStore((state) => state.members);
   const trainers = useGymStore((state) => state.trainers);
   const refreshAll = useGymStore((state) => state.refreshAll);
@@ -593,6 +593,7 @@ const MemberProfilePage = ({ memberId, onBack, onRenew, onSendReminder }) => {
                 {member.joinTime && <div><dt>Joining time</dt><dd>{formatTime(member.joinTime)}</dd></div>}
                 {member.paymentMode && <div><dt>Payment method</dt><dd>{member.paymentMode}</dd></div>}
               </dl>
+              {onOpenDiet && <button onClick={onOpenDiet}>Create diet plan</button>}
               <MemberProgress key={member.id} memberId={member.id} owner={owner} />
               {owner && (
                 <div className="flex flex-wrap items-center gap-3">

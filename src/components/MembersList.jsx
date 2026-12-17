@@ -20,7 +20,7 @@ import { normalizePlans, planDays, planPrice } from "../../shared/plans.js";
 import { matchesMemberSearch } from "../../shared/phone.js";
 const windowElectron = window.electron || null;
 
-const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegister, requestedAction, onActionHandled }) => {
+const MembersList = ({ onOpenDiet, selectedMemberId, onViewProfile, onCloseProfile, onRegister, requestedAction, onActionHandled }) => {
   // Consume from centralized store
   const members = useGymStore((state) => state.members);
   const membersError = useGymStore((state) => state.membersError);
@@ -408,7 +408,7 @@ const MembersList = ({ selectedMemberId, onViewProfile, onCloseProfile, onRegist
       </section>
       <section className="member-detail-pane" aria-label="Member details">
         {selectedMemberId ? (
-          <MemberProfilePage key={selectedMemberId} memberId={selectedMemberId} onBack={() => {
+          <MemberProfilePage onOpenDiet={onOpenDiet} key={selectedMemberId} memberId={selectedMemberId} onBack={() => {
             onCloseProfile();
             requestAnimationFrame(() => (document.getElementById(`member-row-${selectedMemberId}`) || document.getElementById("member-search"))?.focus());
           }}

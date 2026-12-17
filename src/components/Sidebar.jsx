@@ -12,6 +12,7 @@ const groups = [
   ] },
   { label: "Manage", items: [
     ["plans", "Plans", IconFileText],
+    ["dietPlans", "Diet Plans", IconFileText],
     ["trainer", "Trainers", IconUsers],
     ["reports", "Reports", IconBarChart],
     ["whatsapp", "WhatsApp", IconMessageSquare],
@@ -19,7 +20,7 @@ const groups = [
   ] },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab, gymName, gymLogo, role, ownerIdentity, onLock }) {
+export default function Sidebar({ dietEnabled, activeTab, setActiveTab, gymName, gymLogo, role, ownerIdentity, onLock }) {
   return (
     <aside className="workspace-sidebar">
       <GymIdentity name={gymName} logo={gymLogo} />
@@ -27,7 +28,7 @@ export default function Sidebar({ activeTab, setActiveTab, gymName, gymLogo, rol
         {groups.map(({ label, items }) => (
           <div className="workspace-nav-group" key={label}>
             <p>{label}</p>
-            {items.filter(([id]) => !["settings", "plans"].includes(id) || role === "owner").map(([id, title, Icon]) => (
+            {items.filter(([id]) => id !== "dietPlans" || dietEnabled).filter(([id]) => !["settings", "plans"].includes(id) || role === "owner").map(([id, title, Icon]) => (
               <button type="button" key={id} title={title}
                 aria-current={activeTab === id || (activeTab === "members" && id === "membersList") ? "page" : undefined}
                 onClick={() => setActiveTab(id)}>

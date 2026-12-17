@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import DietPlans from "./components/DietPlans";
 import Sidebar from "./components/Sidebar";
 import OverviewGrid from "./components/OverviewGrid";
 import MembersPage from "./components/MembersPage";
@@ -32,6 +33,8 @@ function App() {
   const settingsLoaded = useGymStore((state) => state.settingsLoaded);
   const settingsError = useGymStore((state) => state.settingsError);
   const role = useGymStore((state) => state.role);
+  const [dietEnabled,setDietEnabled]=useState(false);
+  useEffect(()=>{let live=true;setDietEnabled(false);if(role)window.electron?.ipcRenderer.invoke("diet-status").then(r=>{if(live)setDietEnabled(!!r.data?.enabled);}).catch(()=>{});return()=>{live=false;};},[role]);
   const accountEmail = useGymStore((state) => state.licenseState?.email);
   const setRole = useGymStore((state) => state.setRole);
   const initializeListeners = useGymStore((state) => state.initializeListeners);
@@ -118,7 +121,7 @@ function App() {
 
   return (
     <div className="workspace-shell">
-      <Sidebar
+      <Sidebar dietEnabled={dietEnabled}
         role={role}
         gymName={settings.gymName}
         gymLogo={settings.gymLogo}
@@ -153,7 +156,7 @@ function App() {
         }} />}
 
         {activeTab === "membersList" && (
-          <MembersList selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
+          <MembersList onOpenDiet={dietEnabled ? () => setActiveTab("dietPlans") : undefined} selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
             requestedAction={memberAction} onActionHandled={() => setMemberAction(null)}
             onCloseProfile={() => setProfileMemberId(null)}
             onRegister={() => { setActiveTab("members"); window.scrollTo(0, 0); }} />
@@ -187,6 +190,7 @@ function App() {
             window.scrollTo(0, 0);
           }} />}
 
+        {activeTab === "dietPlans" && dietEnabled && <DietPlans owner={role==="owner"} initialMemberId={profileMemberId}/>}
         {activeTab === "reports" && <ReportsPage />}
 
         {activeTab === "whatsapp" && <WhatsAppHistory />}
