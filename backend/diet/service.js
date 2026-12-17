@@ -7,6 +7,7 @@ function date(s) {check(typeof s==="string" && /^20\d\d-\d\d-\d\d$/.test(s) && a
 function dietService(db,assets,op,x,role,today,computedSchedule) {
   check(assets,"DISABLED");
   if(op==="status") return {enabled:true};
+  require("./requests").validateRequest(op,x);
   check(x && JSON.stringify(x).length<=131072 && Number.isSafeInteger(x.memberId) && x.memberId>0);
   const member=db.prepare("SELECT id,name,age FROM members WHERE id=?").get(x.memberId);
   check(member,"NOT_FOUND");

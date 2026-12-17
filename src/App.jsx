@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import DietPlans from "./components/DietPlans";
+
 import Sidebar from "./components/Sidebar";
 import OverviewGrid from "./components/OverviewGrid";
 import MembersPage from "./components/MembersPage";
@@ -16,6 +16,8 @@ import DataWarningsBanner from "./components/ui/DataWarningsBanner";
 import LicenseBanner from "./components/ui/LicenseBanner";
 import LockScreen from "./components/LockScreen";
 import useGymStore from "./store/gymStore";
+
+const DietPlans=React.lazy(()=>import("./components/DietPlans"));
 
 function App() {
   const [activeTab, setActiveTab] = useState("membersList");
@@ -190,7 +192,7 @@ function App() {
             window.scrollTo(0, 0);
           }} />}
 
-        {activeTab === "dietPlans" && dietEnabled && <DietPlans owner={role==="owner"} initialMemberId={profileMemberId}/>}
+        {activeTab === "dietPlans" && dietEnabled && <React.Suspense fallback={<p>Loading Diet Plans…</p>}><DietPlans owner={role==="owner"} initialMemberId={profileMemberId}/></React.Suspense>}
         {activeTab === "reports" && <ReportsPage />}
 
         {activeTab === "whatsapp" && <WhatsAppHistory />}

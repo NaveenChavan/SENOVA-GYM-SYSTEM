@@ -2436,7 +2436,7 @@ async function dietRequest(event, operation, payload) {
   const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr(),computedSchedule);
   try {
     if (operation === "generate") {
-      const draft = dietService(db,dietAssets,"read",payload,roleSession.getRole(),localDateStr());
+      const draft = dietService(db,dietAssets,"read",{memberId:payload.memberId,revision:payload.revision},roleSession.getRole(),localDateStr());
       if (draft.state !== "draft" || draft.version !== payload.version || payload.confirm !== true) throw new Error("STALE_REVISION");
       computedSchedule = await require("./backend/diet/rotationWorker").runRotation({
         intake:draft.intake,policy:dietAssets.policy,foods:dietAssets.foods,start:draft.start

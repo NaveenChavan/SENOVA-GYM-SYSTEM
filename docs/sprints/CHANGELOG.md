@@ -4,6 +4,11 @@ All notable changes to SENOVA Gym Management System.
 
 ---
 
+## Unreleased — Diet Plans
+
+- Added an offline member diet workspace with separate consent, versioned drafts, manual editing, bounded generation, swaps, Owner PDF export, member privacy export, and transactional removal. Production availability requires approved assets.
+- Documented the existing Staff payment-receipt permission under D-07.
+
 ## Unreleased — Full build, app milestones A1–A9
 
 - Owner and Staff PIN sessions, one-time offline Owner PIN recovery checks, and linked-account Google re-authentication wiring.

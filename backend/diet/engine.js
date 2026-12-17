@@ -73,7 +73,8 @@ function validate(schedule,i,p,foods,complete) {
   });
 }
 function rotationSeed(i,p,foods,start) {
-  const {screenedOn,...preferences}=i;
+  const preferences={...i};
+  delete preferences.screenedOn;
   return hash(["rotation.v1",p,foods.filter(f=>!f.manualOnly).sort((a,b)=>a.id<b.id?-1:1),start,
     {...preferences,exclude:[...i.exclude].sort(),allergies:[...i.allergies].sort(),workouts:[...i.workouts].sort((a,b)=>a.day-b.day)}]);
 }

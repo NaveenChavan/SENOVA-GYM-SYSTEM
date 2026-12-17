@@ -11,6 +11,7 @@ const errors = {
 const blank={age:"",cm:"",kg:"",sex:"",goal:"maintain",activity:"seated",diet:"vegetarian",screen:{},allergies:[],exclude:[],workouts:[]};
 const invoke=(name,payload)=>window.electron.ipcRenderer.invoke("diet-"+name,payload);
 function Editor({memberId,owner}) {
+  const readOnly=useGymStore(s=>!!s.licenseState?.readOnly);
   const [ws,setWs]=useState(null),[draft,setDraft]=useState(null),[foods,setFoods]=useState([]),[message,setMessage]=useState("");
   const [intake,setIntake]=useState(blank),[start,setStart]=useState(localDateStr()),[weeks,setWeeks]=useState(4);
   const [day,setDay]=useState(0),[confirmed,confirm]=useState(false),[busy,setBusy]=useState(false),[swaps,setSwaps]=useState(null);
@@ -43,18 +44,18 @@ function Editor({memberId,owner}) {
     const r=await request("get-revision",{revision});setDraft(r);setIntake(r.intake);setDay(0);setSwaps(null);confirm(false);finalizeId.current=null;
   }
   const ref=draft?{revision:draft.revision,version:draft.version}:{};
-  const editable=draft?.state==="draft";
+  const editable=draft?.state==="draft" && !readOnly;
   function entries(next){setDraft({...draft,schedule:draft.schedule.map((d,j)=>j===day?next:d)});setSwaps(null);}
   async function persist(name,extra={}){const r=await request(name,{...ref,...extra});await refresh();await open(r.revision??draft.revision);}
   if(!ws)return <p role="status">{message||"Loading diet workspace…"}</p>;
   return <fieldset disabled={busy} className="space-y-3 border-0"><legend>Member diet workspace</legend>
     {message&&<p role="status">{message}</p>}
     {!ws.active?<><p>With the member’s permission, store nutrition screening, measurements and meal plans on this gym PC. The Owner can export or erase this information. Backups and external PDFs can retain copies.</p>
-      <button onClick={()=>act(async()=>{await request("set-consent",{expectedConsentVersion:ws.consentVersion,notice:ws.notice,confirm:true});await refresh();})}>Record member consent</button></>:
+      <button disabled={readOnly} onClick={()=>act(async()=>{await request("set-consent",{expectedConsentVersion:ws.consentVersion,notice:ws.notice,confirm:true});await refresh();})}>Record member consent</button></>:
     <>
-      {owner&&<button onClick={()=>act(async()=>{await request("withdraw-consent",{expectedConsentVersion:ws.consentVersion});setDraft(null);await refresh();})}>Withdraw diet consent</button>}
+      {owner&&!readOnly&&<button onClick={()=>act(async()=>{await request("withdraw-consent",{expectedConsentVersion:ws.consentVersion});setDraft(null);await refresh();})}>Withdraw diet consent</button>}
       <h3>Plan history</h3>{ws.history.map(r=><button key={r.revision} onClick={()=>act(()=>open(r.revision))}>Revision {r.revision} · {r.state} · Review {r.review_on}</button>)}
-      {(!draft||editable)&&<><h3>Intake and screening</h3>
+      {!readOnly&&(!draft||editable)&&<><h3>Intake and screening</h3>
         {["age","cm","kg"].map((k,j)=><label key={k}>{["Age (years)","Height (cm)","Confirmed weight (kg)"][j]} <input type="number" value={intake[k]} onChange={e=>set(k,Number(e.target.value))}/></label>)}
         {[["sex",["","female","male"]],["activity",["seated","mixed","active"]],["goal",["maintain","fat_loss","gain","recomposition"]],["diet",["vegetarian","eggetarian","non_vegetarian"]]].map(([k,opts])=><label key={k}>{k} <select value={intake[k]} onChange={e=>set(k,e.target.value)}>{opts.map(o=><option key={o} value={o}>{o||"Select equation category"}</option>)}</select></label>)}
         <label>Protein g/kg (optional) <input type="number" step=".1" value={intake.proteinRate??""} onChange={e=>set("proteinRate",e.target.value===""?null:Number(e.target.value))}/></label>
@@ -85,10 +86,10 @@ function Editor({memberId,owner}) {
           <button onClick={()=>act(async()=>{await request("close-draft",ref);setDraft(null);await refresh();})}>Close draft</button></>}
         {owner&&<><label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> I reviewed the saved revision and confirmed current eligibility.</label>
         {editable?<button disabled={!confirmed} onClick={()=>act(()=>{finalizeId.current??=crypto.randomUUID();return persist("finalize",{requestId:finalizeId.current,confirm:true});})}>Finalize saved revision</button>:
-        <button disabled={!confirmed} onClick={()=>act(()=>request("export-pdf",{...ref,confirm:true}))}>Save client PDF</button>}</>}
-        {draft.state==="finalized"&&<button onClick={()=>{setSource(draft.revision);setDraft(null);}}>Start follow-up</button>}
+        <button disabled={!confirmed||draft.state==="draft"} onClick={()=>act(()=>request("export-pdf",{...ref,confirm:true}))}>Save client PDF</button>}</>}
+        {!readOnly&&draft.state==="finalized"&&<button onClick={()=>{setSource(draft.revision);setDraft(null);}}>Start follow-up</button>}
       </>}
-      {owner&&<details><summary>Record member-reported supplement</summary>
+      {owner&&!readOnly&&<details><summary>Record member-reported supplement</summary>
         {["label","ingredients","servingG","nutrients"].map((k,j)=><label key={k}>{["Label name","Ingredient IDs, comma separated","Label serving (g)","Per serving: kcal, protein g, carbohydrate g, fat g, fibre g"][j]} <input value={supp[k]} onChange={e=>setSupp({...supp,[k]:e.target.value})}/></label>)}
         <button onClick={()=>act(async()=>{await request("add-supplement",{...supp,confirm:true,servingG:Number(supp.servingG),ingredients:supp.ingredients.split(",").map(v=>v.trim()),nutrients:supp.nutrients.split(",").map(Number)});await refresh();})}>Save unverified label values</button></details>}
     </>}
