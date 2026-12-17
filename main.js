@@ -42,6 +42,7 @@ const { createLogger } = require("./backend/logger.js");
 const { createRateLimiter } = require("./backend/rateLimit.js");
 const { loadConfig, describeConfig } = require("./backend/config.js");
 const { createLicenseRuntime } = require("./backend/cloud/licenseRuntime.js");
+const { createPayuCheckout, sandboxLicenseKey } = require("./backend/cloud/payuCheckout.js");
 const { createHttpCloudClient } = require("./backend/cloud/client.js");
 const { createMockCloud } = require("./backend/cloud/mockCloud.js");
 const { googleSignIn } = require("./backend/cloud/googleOAuth.js");
@@ -143,6 +144,7 @@ let erasingMember = false;
 let memberImportSession = null;
 let latestImportUndo = null;
 let licenseRuntime;
+let payuCheckout;
 let cloudBackupService;
 let cloudBackupJob = false;
 let roleRevision = 0;
@@ -1388,20 +1390,28 @@ function initializeLicenseRuntime(config) {
       platform: process.platform, osVersion: process.getSystemVersion(),
     });
   }
-  return createLicenseRuntime({
+  const testPublicKey = client && sandboxLicenseKey({
+    mode: config.cloudMode, packaged: app.isPackaged, pem: process.env.SENOVA_LOCAL_LICENSE_PUBLIC_KEY,
+  });
+  const runtime = createLicenseRuntime({
     getDb: () => db, dir, getMachineHash, offlinePublicKey: LICENSE_PUBLIC_KEY_PEM,
-    cloudPublicKey: mock?.publicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
+    cloudPublicKey: mock?.publicKey ?? testPublicKey ?? LICENSE_PUBLIC_KEY_PEM, client, cloudEnabled,
     identify: mock?.mockIdentity ?? ((options) => googleSignIn({
       ...options, clientId: config.googleClientId, openExternal: (url) => shell.openExternal(url),
     })),
     sessions: createSessionStore({ dir, safeStorage }),
     legacyState: () => license.getLicenseState(db, localDateStr(), LICENSE_PUBLIC_KEY_PEM),
   });
+  payuCheckout = testPublicKey ? createPayuCheckout({
+    client, accountAccess: runtime.subscriptionAccess, refresh: runtime.refresh,
+    returnOrigin: config.apiBaseUrl, openExternal: (url) => shell.openExternal(url),
+  }) : null;
+  return runtime;
 }
 
 function currentLicenseState(includeAccount = false) {
   try {
-    return licenseRuntime.status({ includeAccount });
+    return { ...licenseRuntime.status({ includeAccount }), ...(includeAccount && payuCheckout ? { payuTestEnabled: true } : {}) };
   } catch {
     return { mode: "read-only", readOnly: true, reason: "invalid-license" };
   }
@@ -1563,6 +1573,21 @@ ipcMain.handle("refresh-cloud-license", async (event) => {
     const changed = await licenseRuntime.refresh({ actorRole: "owner", authorized: (source) => canChangeLicense(event, revision, source) });
     if (!changed) return { success: false, error: "The license changed during refresh. Try again." };
     return { success: true, data: currentLicenseState(true) };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+ipcMain.handle("payu-test-checkout", async (event, payload) => {
+  const denied = guardWrite("license.activate");
+  if (denied) return { success: false, error: denied.error };
+  const revision = roleRevision;
+  const source = db;
+  const authorized = () => canChangeLicense(event, revision, source);
+  if (!payuCheckout || !authorized()) return { success: false, error: "Open sandbox checkout as Owner." };
+  try {
+    const data = await payuCheckout({ source, authorized, action: payload?.action, plan: payload?.plan, phone: payload?.phone });
+    return { success: true, data };
   } catch (error) {
     return { success: false, error: error.message };
   }

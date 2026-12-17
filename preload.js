@@ -157,6 +157,7 @@ const INVOKE_CHANNELS = new Set([
   "activate-license",
   "sign-in-cloud-license",
   "refresh-cloud-license",
+  "payu-test-checkout",
   "get-app-update-status",
   "configure-crash-telemetry",
   "check-app-update",

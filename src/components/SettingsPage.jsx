@@ -5,6 +5,7 @@ import useGymStore from "../store/gymStore";
 import { MESSAGE_TEMPLATE_KEYS } from "../../shared/messageTemplates.js";
 import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
+import PayuTestCheckout from "./PayuTestCheckout";
 import UpdateSettings from "./UpdateSettings";
 import DraftPolicies from "./DraftPolicies";
 import RecoverySheetButton from "./RecoverySheetButton";
@@ -16,6 +17,7 @@ import { normalizePlans, validatePlans, DEFAULT_PLANS } from "../../shared/plans
 import { normalizeUpiVpa } from "../../shared/upi.js";
 import { describeBackupHealth } from "../../shared/backupHealth.js";
 const windowElectron = window.electron || null;
+const invokePayuTest = (payload) => windowElectron.ipcRenderer.invoke("payu-test-checkout", payload);
 const templateLabels = {
   bill: "Registration bill", dues_reminder: "Dues reminder", reminder_upcoming: "Expiry approaching",
   reminder_due: "Expiry date reminder", reminder_overdue: "Overdue reminder", welcome: "Welcome message",
@@ -758,6 +760,10 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
               </button>
             )}
           </div>
+        )}
+        {licenseState?.payuTestEnabled && (
+          <PayuTestCheckout key={licenseState.email ?? "signed-out"} signedIn={Boolean(licenseState.email)}
+            invoke={invokePayuTest} refreshLicense={refreshLicense} />
         )}
         <textarea
           value={licenseKey}

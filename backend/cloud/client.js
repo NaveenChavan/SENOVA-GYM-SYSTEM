@@ -119,6 +119,13 @@ function createHttpCloudClient({
     refresh: (token, body) => post("/v1/license/refresh", token, body),
     status: (token) => request("/v1/license/status", { token }),
     deactivate: (token, body) => post("/v1/license/deactivate", token, body),
+    ...(mode === "local" && {
+      payuCreateOrder: (token, json, idempotencyKey) => request("/v1/subscriptions/payu/orders", {
+        method: "POST", token, json, idempotencyKey,
+      }),
+      payuGetOrder: (token, id) => request("/v1/subscriptions/payu/orders/" + encodeURIComponent(id), { token }),
+      payuVerifyOrder: (token, id) => request("/v1/subscriptions/payu/orders/" + encodeURIComponent(id) + "/verify", { method: "POST", token }),
+    }),
     backupUploadUrl: (token, body) => post("/v1/backups/upload-url", token, body),
     backupComplete: (token, body) => post("/v1/backups/complete", token, body),
     backupList: (token) => request("/v1/backups", { token }),

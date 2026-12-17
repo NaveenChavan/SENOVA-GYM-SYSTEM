@@ -187,6 +187,13 @@ function createLicenseRuntime({
     };
   }
 
+  function subscriptionAccess() {
+    const account = readCloudAccount(getDb());
+    const token = account && sessions.read();
+    if (!token) throw new Error("Sign in with Google under License first.");
+    return { token, accountId: account.accountId };
+  }
+
   function backupAccess({ upload = false } = {}) {
     if (!client) throw new Error("Cloud backup is off in this build.");
     const account = readCloudAccount(getDb());
@@ -199,7 +206,7 @@ function createLicenseRuntime({
     return { token, accountId: account.accountId };
   }
 
-  return { status, activateOffline, signIn, refresh, machine, readClock, googleRecoveryAvailable, verifyGoogleRecovery, backupAccess };
+  return { status, activateOffline, signIn, refresh, machine, readClock, googleRecoveryAvailable, verifyGoogleRecovery, backupAccess, subscriptionAccess };
 }
 
 module.exports = { createLicenseRuntime, createLicenseClock, readCloudAccount };

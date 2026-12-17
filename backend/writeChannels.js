@@ -39,6 +39,7 @@ const GUARDED_CHANNELS = Object.freeze({
   "activate-license": "license.activate",
   "sign-in-cloud-license": "license.activate",
   "refresh-cloud-license": "license.activate",
+  "payu-test-checkout": "license.activate",
   "check-app-update": "app.update",
   "set-update-settings-open": "app.update",
   "install-app-update": "app.update",
