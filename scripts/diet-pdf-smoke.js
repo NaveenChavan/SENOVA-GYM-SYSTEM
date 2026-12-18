@@ -19,7 +19,7 @@ app.whenReady().then(async()=>{
   try{
     runMigrations(db);
     const member=insertMember(db,{name:"Synthetic review member"});
-    const intake={age:30,cm:175,kg:70,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(a.policy.flags.map(k=>[k,"no"]))};
+    const intake={age:30,cm:175,kg:70,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(a.policy).map(k=>[k,"no"]))};
     const go=(op,x)=>dietService(db,a,op,{memberId:member.id,...x},"owner","2026-12-17");
     go("grant",{confirm:true,expectedConsentVersion:0,notice:"diet.v1"});
     go("start",{start:"2026-12-17",weeks:4,intake});

@@ -1,4 +1,5 @@
 const { createHash } = require("node:crypto");
+const { screenKeys } = require("./evidence");
 const { addDays } = require("../../shared/dates.js");
 function check(ok, code = "INVALID_INPUT") { if (!ok) throw new Error(code); }
 function between(n, [lo, hi]) { return Number.isFinite(n) && n >= lo && n <= hi; }
@@ -10,9 +11,9 @@ function canonical(x) {
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
   check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes"].includes(k)));
-  check(i.screen && Object.keys(i.screen).every(k=>p.flags.includes(k)));
-  check(i && p.flags.every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
-  check(Number.isInteger(i.age) && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
+  check(i.screen && Object.keys(i.screen).every(k=>screenKeys(p).includes(k)));
+  check(i && screenKeys(p).every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
+  check(Number.isInteger(i.age) && i.age >= 19 && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
   if(i.region!=null) check(typeof i.region==="string" && /^[a-z0-9._-]{1,64}$/.test(i.region));
   if(i.mealTimes!=null) check(Array.isArray(i.mealTimes) && i.mealTimes.length>=1 && i.mealTimes.length<=6 && i.mealTimes.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)));
   const bmi = i.kg / (i.cm / 100) ** 2;
@@ -77,7 +78,12 @@ function validate(schedule,i,p,foods,complete) {
 function rotationSeed(i,p,foods,start) {
   const preferences={...i};
   delete preferences.screenedOn;
-  return hash(["rotation.v1",p,foods.filter(f=>!f.manualOnly).sort((a,b)=>a.id<b.id?-1:1),start,
+  // New required safety answers are checked before rotation. Preserve the
+  // existing seed for an otherwise identical, eligible plan.
+  preferences.screen = Object.fromEntries(p.flags.map(key => [key, i.screen[key]]));
+  const numericPolicy = {...p};
+  delete numericPolicy.evidence;
+  return hash(["rotation.v1",numericPolicy,foods.filter(f=>!f.manualOnly).sort((a,b)=>a.id<b.id?-1:1),start,
     {...preferences,exclude:[...i.exclude].sort(),allergies:[...i.allergies].sort(),workouts:[...i.workouts].sort((a,b)=>a.day-b.day)}]);
 }
 function rotate(i,p,foods,start,limit=80000) {

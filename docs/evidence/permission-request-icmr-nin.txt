@@ -1,0 +1,11 @@
+Subject: Request for permission to use ICMR-NIN nutrition data in LiftRoster
+
+Dear ICMR-NIN permissions team,
+
+We are developing LiftRoster, offline gym management software for India. We request written permission to use selected IFCT 2017/2004 and applicable ICMR-NIN guideline/RDA data in a commercial diet-planning feature.
+
+Could you specify the permitted electronic storage, offline distribution to licensed customer PCs, derived recipe and nutrient calculations, update rights, attribution, and any restrictions or fees? We will keep source provenance and arrange dietitian review. Please also identify any third-party exclusions and the appropriate permission process.
+
+Thank you,
+Naveen
+SENOVA Digital Labs / LiftRoster

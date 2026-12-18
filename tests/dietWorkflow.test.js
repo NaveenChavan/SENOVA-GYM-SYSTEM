@@ -10,7 +10,7 @@ const {eraseMember}=require("../backend/memberPrivacy");
 const {readMemberExport}=require("../backend/memberExport");
 const a=assets(false,{SENOVA_DIET_SYNTHETIC:"1"});
 const today="2026-12-17";
-const intake={age:30,cm:175,kg:70,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(a.policy.flags.map(k=>[k,"no"]))};
+const intake={age:30,cm:175,kg:70,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(a.policy).map(k=>[k,"no"]))};
 function fixture(t){
   const {db,cleanup}=makeTempDb();t.after(cleanup);db.pragma("foreign_keys=ON");
   runMigrations(db,{migrations:DEFAULT_MIGRATIONS.slice(0,14)});

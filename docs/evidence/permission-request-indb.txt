@@ -1,0 +1,11 @@
+Subject: Clarification and permission request for INDB commercial software reuse
+
+Dear INDB authors,
+
+We are developing LiftRoster, offline gym management software for Indian gyms. We appreciate your work on the Indian Nutrient Databank and seek written clarification of the dataset's commercial reuse terms.
+
+May we store and distribute selected ingredient and recipe records to licensed customer PCs, normalize them and calculate derived nutrient estimates? Please confirm the dataset licence, required attribution, and any restrictions on redistribution or modification, particularly for upstream IFCT 2017/2004, CoFID, USDA and recipe sources. Please let us know whether additional permissions are needed and whether any commercially cleared subset is available.
+
+Thank you,
+Naveen
+SENOVA Digital Labs / LiftRoster

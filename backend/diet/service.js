@@ -2,6 +2,7 @@ const {check,targets,validate,rotate,rotationSeed,compatible} = require("./engin
 const {addDays,daysBetween} = require("../../shared/dates.js");
 const {appendAudit} = require("../audit");
 const {regionalFoods}=require("./prices");
+const {screenKeys,whySnapshot,whyHtml}=require("./evidence");
 const {escapeHtml} = require("../../shared/html");
 const notice="diet.v1";
 function date(s) {check(typeof s==="string" && /^20\d\d-\d\d-\d\d$/.test(s) && addDays(s,0)===s);}
@@ -31,7 +32,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
   if(op==="workspace") {
     const history=active?db.prepare("SELECT revision,state,edit_version,review_on FROM diet_plan_revisions WHERE member_id=? AND consent_version=? ORDER BY revision DESC").all(id,consent.version):[];
     const weight=active?db.prepare("SELECT takenOn,weightKg FROM measurements WHERE memberId=? AND takenOn BETWEEN ? AND ? AND weightKg IS NOT NULL ORDER BY takenOn DESC,id DESC LIMIT 1").get(id,addDays(today,-policy.weightDays),today):null;
-    return {active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:policy.flags};
+    return {active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:screenKeys(policy)};
   }
   check(active,"CONSENT_REQUIRED");
   let foods=[...assets.foods,...db.prepare("SELECT food_json FROM diet_supplements WHERE member_id=? AND consent_version=?").all(id,consent.version).map(r=>JSON.parse(r.food_json))];
@@ -77,6 +78,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
   check(row.policy_version===policy.version && row.catalog_version===assets.catalogVersion,"ASSETS_CHANGED");
   if(op==="export") {
     check(role==="owner" && x.confirm===true && ["finalized","superseded"].includes(row.state),"INVALID_STATE");
+    check(intake.age>=19 && screenKeys(policy).every(key=>intake.screen?.[key]==="no"),"REFERRAL_REQUIRED");
     return {member:member.name,row,schedule,calculated:JSON.parse(row.calculated_json)};
   }
   if(op==="finalize"){
@@ -108,7 +110,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
     const fibre=day.reduce((sum,e)=>sum+((foods.find(f=>f.id===e.id).naturalFibrePer100??0)*e.grams/100),0);
     return {estimatedPaise,fibreGuidance:fibre<policy.fibreG,distributionGuidance:day.length<3};
   });
-  const calculated={days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
+  const calculated={why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
   return db.transaction(()=>{
     if(op==="finalize"){
       db.prepare("UPDATE diet_plan_revisions SET state='superseded' WHERE plan_id=? AND state='finalized'").run(plan.id);
@@ -121,7 +123,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
 }
 function dietHtml({member,row,schedule,calculated}) {
   const title="Diet plan · "+escapeHtml(member)+" · Revision "+row.revision;
-  return '<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'"+'"><style>body{font:11pt sans-serif}section{break-before:page}tr{break-inside:avoid}td,th{padding:4px;text-align:left}table{width:100%}</style></head><body><h1>'+title+'</h1><p>'+row.state+' · Next review '+escapeHtml(row.review_on)+'</p><p>Calories and nutrients are estimates. Actual values vary with ingredients, preparation and portion size.</p>'+schedule.map((day,d)=>{
+  return '<html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src '+ "'none'; style-src 'unsafe-inline'"+'"><style>body{font:11pt sans-serif}section{break-before:page}tr{break-inside:avoid}td,th{padding:4px;text-align:left}table{width:100%}</style></head><body><h1>'+title+'</h1><p>'+row.state+' · Next review '+escapeHtml(row.review_on)+'</p><p>Calories and nutrients are estimates. Actual values vary with ingredients, preparation and portion size.</p>'+whyHtml(calculated)+schedule.map((day,d)=>{
     const [kcal,protein,carbs,fat,fibre]=calculated.totals[d];
     const dayDate=addDays(row.start_on,d);
     const weekDay=(new Date(dayDate+"T12:00:00Z").getUTCDay()+6)%7+1;

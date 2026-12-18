@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {targets, total, compatible, rotate} = require("../backend/diet/engine");
 const policy = require("../backend/diet/policy.json");
-const intake = {age:30,kg:70,cm:175,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(policy.flags.map(k=>[k,"no"]))};
+const intake = {age:30,kg:70,cm:175,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",allergies:[],exclude:[],screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(policy).map(k=>[k,"no"]))};
 test("eligibility is fail closed",()=>{
   for(const answer of ["unknown","yes",null]) assert.throws(()=>targets({...intake,screen:{...intake.screen,kidney:answer}},policy));
   assert.throws(()=>targets({...intake,age:18},policy));

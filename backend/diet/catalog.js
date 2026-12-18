@@ -51,6 +51,6 @@ function assets(packaged,env) {
   if(!manifest.enabled)return null;
   const policy=require("./approved-policy.json"), catalog=require("./approved-catalog.json");
   if(policy.content?.status!=="approved" || !approved(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
-  return {policy:policy.content,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
+  return {policy:policy.content,policyApproval:policy.approval,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
 }
 module.exports={compileCatalog,approved,assets};
