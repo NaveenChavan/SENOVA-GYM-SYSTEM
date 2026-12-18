@@ -1,11 +1,33 @@
-# Catalog availability
+# Indian vegetarian and egg catalog — review candidate
 
-The review-only FDC seed contains raw/prepared ingredients from USDA SR Legacy April 2018 and three explicitly weighed assemblies (plain dal-rice, chana salad and boiled egg-rice). Nutrients are sourced from exact FDC IDs. Recipe quantities describe this product's reproducible assemblies and do not claim regional household recipes. No automatic production activation; release.json remains off. Unknown allergens, cooking times, prices and raw-to-cooked yields are left unknown.
+200 records are exact USDA SR Legacy (April 2018) nutrient records. Their exact descriptions, FDC IDs and CC0 provenance remain intact. Generic wheat flour, millet and yogurt retain their USDA names. The 100 g reference and weighed gram options are gram quantities, never measured katori sizes. Raw cooking ingredients, spices, oils and water are recipe inputs only. No IFCT, ICMR-NIN or INDB content is included.
 
-Omitted pending measurement and provenance: chapati/roti, poha, upma, idli, dosa, sambar, paneer curry, rajma masala, biryani, khichdi, regional dal tadka, and other preparations varying in water, oil and yield. Also missing reviewed katori gram measurements and regional prices. No IFCT, ICMR-NIN or INDB food content was imported. A food requiring unknown yield or retention must be excluded until reviewed.
+## Needs label or measurement
 
-Reproduce the seed from the official USDA SR Legacy JSON using scripts/import-fdc-catalog.js with backend/diet/seeds/fdc-selection.json; each nutrient field carries source ID and release provenance. Source: https://fdc.nal.usda.gov/download-datasets/. Permission status is tracked in data-licences.md.
+| Ingredient or preparation | Missing requirement |
+|---|---|
+| Paneer (including low-fat or homemade) | Exact product label or measured recipe with sourced milk and actual yield |
+| Soya chunks / textured soy product sold locally | Exact package label and preparation measurement |
+| Chakki atta, multigrain atta, specific branded flours | Exact product label; generic USDA whole wheat flour is a distinct record |
+| Bajra, ragi, flour blends, regional millets | Exact variety and processing label; generic millet is not a substitute |
+| Poha, local flattened rice, puffed rice, local rice varieties | Exact product or label; USDA rice descriptions remain unchanged |
+| Split and dehulled dal variants, urad dal, chana dal | Exact source for the specific form; whole pigeon pea or chickpea is not an equivalent |
+| Jaggery / gur, palm jaggery | Exact label; granulated or brown sugar is not an equivalent |
+| Dahi, chaas, lassi, regional milk products | Exact label or measured recipe; USDA yogurt and cultured buttermilk retain source names |
+| Regional masala blends, chutneys, commercially prepared pickles | Exact labels and portions |
+| Local branded protein foods, fortified products | Staff-entered label |
+| Katori sizes, cooked batch yields, edible fractions, retention, regional prices | Actual recorded values and applicable review |
 
-Additional permission-reviewed data may be normalized using the offline adapter and the approved catalog manifest's sourceRights records (exact source, version, licence, offline commercial distribution grant and permission reference). Restricted source identity is refused even if a row claims CC0. An approved signed-off catalog bundle remains necessary for release.
+The template from `node scripts/export-measurement-sheet.js measurements.csv` lists 60 dishes awaiting Owner measurement, including roti, dal tadka, paneer sabzi, idli, dosa, poha, egg bhurji and omelette. All measurement fields start blank. The earlier example dal-rice, chana salad and egg-rice assemblies have also been removed from the new seed pending real measurement.
 
-Downloaded official SR Legacy JSON ZIP SHA-256: `0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef`. The full dataset is intentionally outside the repository.
+## Recording workflow
+
+Duplicate dish rows for each weighed ingredient in the same batch. Repeat the batch metadata on every row. Enter exact catalog IDs in the ingredient column. Enter raw grams for raw inputs or prepared grams for cooked inputs; oil and ghee use the separate oil column. Include measured water as its own exact sourced ingredient. Record actual cooked batch grams, serving name and weighed serving grams, cook, ISO date, cooking method, edible fraction and five explicit retention factors. Never infer retention or household measures. Optional meal slots use semicolon-separated breakfast, lunch, dinner or snack. Remove unused blank dish rows before import; incomplete entries are rejected. To import: `node scripts/import-measured-recipes.js filled.csv candidate.json [source-catalog.json]`. The resulting candidate is computed with exact nutrient arithmetic and remains pending catalog review. In-app staff entries are consent-scoped and available for manual plans; edits create a new record. Production catalog activation still requires an approved bundle.
+
+## Reproducibility and limits
+
+Source: https://fdc.nal.usda.gov/download-datasets/
+Archive SHA-256: `0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef`.
+Rebuild using `scripts/import-fdc-catalog.js` with the official SR Legacy JSON and `backend/diet/seeds/fdc-selection.json`. No runtime downloads. The production feature flag and all clinical values remain untouched. A small or restricted meal pool can fail generation until more balanced measured dishes are approved. Exact nutrient data alone cannot establish a cooked dish yield or suitable complete meal.
+
+The selection has 101 directly selectable weighed food records and 99 recipe-only ingredients. A three-meal, 28-day review profile (30 years, 70 kg, 175 cm, seated, maintenance) returned `CATALOG_TOO_SMALL` for vegetarian, egg-eating and vegan diets with the seed alone. This is a catalog coverage gap awaiting measured balanced dishes. The deterministic scheduler's three-day slot repeat window was exercised with sufficient sourced-shape synthetic fixtures.

@@ -109,7 +109,13 @@ test("consent-scoped labels, recipe entries, optional tracking and trainer suppl
   const call=(op,x)=>dietService(db,a,op,{memberId:id,...x},"staff",today);
   const label=call("add-label",{label:"Fixture package",servingG:50,nutrients:[100,5,20,2,1],diet:"vegetarian",ingredients:["fixture"]});
   assert.ok(call("catalog",{includeManual:true}).some(f=>f.id===label.id&&/label entered by staff/.test(f.label)));
-  call("add-recipe",{label:"Test assembled meal",method:"Combine measured food",yieldG:100,servingG:100,servingLabel:"bowl",cookMinutes:0,recipe:[{id:"fixture-1",basis:"cooked",purchasedG:100,edibleFraction:1,retention:[1,1,1,1,1]}]});
+  const measurement={label:"Test assembled meal",cookedBy:"Fixture Owner",date:"2026-12-17",method:"Combine measured food",yieldG:100,servingG:100,servingLabel:"bowl",cookMinutes:0,recipe:[{id:"fixture-1",basis:"cooked",purchasedG:100,edibleFraction:1,retention:[1,1,1,1,1]}]};
+  const recipe=call("add-recipe",measurement);
+  const edit=call("add-recipe",{...measurement,editId:recipe.id,servingG:75});
+  const recorded=call("catalog",{includeManual:true});
+  assert.equal(recorded.find(f=>f.id===recipe.id).superseded,true);
+  assert.equal(recorded.find(f=>f.id===edit.id).servingG,75);
+  assert.throws(()=>call("add-recipe",{...measurement,editId:recipe.id}),/INVALID_INPUT/);
   const progress=call("save-progress",{date:today,waist:80,adherence:80,strength:"Fixture effort"});
   assert.equal(progress.records.length,1);
   assert.equal(progress.trend.length,0);
@@ -124,7 +130,7 @@ test("consent-scoped labels, recipe entries, optional tracking and trainer suppl
   const html=dietHtml(go("export",{revision:1,confirm:true,language:"hi"}));
   assert.match(html,/trainer text/);assert.match(html,/General diet guidance, not medical advice/);
   assert.match(html,/आहार योजना/);
-  assert.equal(readMemberExport(db,id).diet.localEntries.length,3);
+  assert.equal(readMemberExport(db,id).diet.localEntries.length,4);
   eraseMember(db,id,"owner");
   assert.equal(db.prepare("SELECT count(*) FROM diet_progress").pluck().get(),0);
   assert.equal(db.prepare("SELECT count(*) FROM diet_local_entries").pluck().get(),0);

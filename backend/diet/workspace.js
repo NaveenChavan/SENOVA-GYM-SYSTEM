@@ -1,6 +1,6 @@
 const {randomUUID}=require("node:crypto");
 const {check,targets}=require("./engine");
-const {compileCatalog}=require("./catalog");
+const {buildMeasuredRecipe}=require("./measuredRecipes");
 const E=require("./exact");
 const {addDays,daysBetween}=require("../../shared/dates");
 const supplementNames=["creatine","protein powder","multivitamin","fish oil","zinc","other"];
@@ -42,16 +42,13 @@ function localLabel(db,id,consent,x){
   check(Array.isArray(x.nutrients)&&x.nutrients.length===5&&x.nutrients.every(n=>Number.isFinite(n)&&n>=0&&n<=3000));
   check(["vegan","vegetarian","eggetarian","non_vegetarian"].includes(x.diet)&&Array.isArray(x.ingredients)&&x.ingredients.length&&x.ingredients.every(v=>typeof v==="string"&&/^[a-z0-9._-]{1,64}$/.test(v)));
   const exactPer100=x.nutrients.map(n=>E.serialize(E.div(E.mul(E.q(n),E.q(100)),E.q(x.servingG))));
-  return addEntry(db,id,consent,"label",{label:x.label.trim()+" (label entered by staff)",source:"member-supplied product label",provenance:{kind:"label",recordId:x.label.trim()},manualOnly:true,basis:"raw",diet:x.diet,ingredients:x.ingredients,allergens:{},servingG:x.servingG,per100:exactPer100.map(v=>E.number(E.q(v))),exactPer100});
+  return addEntry(db,id,consent,"label",{label:x.label.trim()+" (label entered by staff)",source:"member-supplied product label",sourceVersion:"staff-label-v1",license:"STAFF-LABEL",provenance:{kind:"label",recordId:x.label.trim()},manualOnly:true,basis:"raw",diet:x.diet,ingredients:x.ingredients,allergens:{},servingG:x.servingG,per100:exactPer100.map(v=>E.number(E.q(v))),exactPer100});
 }
 function localRecipe(db,id,consent,x,foods){
-  check(typeof x.label==="string"&&x.label.trim()&&x.label.length<=80&&typeof x.method==="string"&&x.method.trim()&&x.method.length<=150&&typeof x.servingLabel==="string"&&x.servingLabel.length<=60);
-  check(Array.isArray(x.recipe)&&x.recipe.length>0&&x.recipe.length<=20);
-  const ingredients=x.recipe.map(part=>{const f=foods.find(v=>v.id===part.id&&!v.manualOnly&&!v.recipe);check(f,"INVALID_INPUT");return f;});
-  const diet=["vegan","vegetarian","eggetarian","non_vegetarian"].findLast(k=>ingredients.some(f=>f.diet===k));
-  const keys=[...new Set(ingredients.flatMap(f=>[f.id,...f.ingredients]))];
-  const compiled=compileCatalog({version:"local",rows:[...[...new Map(ingredients.map(f=>[f.id,f])).values()].map(f=>({...f,license:"synthetic"})),{id:"recipe-local",label:x.label,basis:"cooked",diet,ingredients:keys,allergens:{},source:"staff recipe",sourceVersion:"local",license:"synthetic",recipe:x.recipe,yieldG:x.yieldG,servingG:x.servingG,cookMinutes:x.cookMinutes}]},true).at(-1);
-  return addEntry(db,id,consent,"recipe",{...compiled,manualOnly:true,method:x.method,servingLabel:x.servingLabel,provenance:{kind:"staff recipe",recordId:x.label,ingredients:ingredients.map(f=>({id:f.id,source:f.source,provenance:f.provenance}))}});
+  const local=readLocal(db,id,consent);
+  if(x.editId!=null)check(local.some(r=>r.id===x.editId&&r.kind==="recipe")&&!local.some(r=>r.data.supersedes===x.editId),"INVALID_INPUT");
+  const measured=buildMeasuredRecipe(x,[...foods,...local.filter(r=>r.kind==="label").map(r=>r.data)]);
+  return addEntry(db,id,consent,"recipe",{...measured,manualOnly:true,supersedes:x.editId??null});
 }
 function pickSupplement(db,id,consent,x,policy,today){
   const plan=db.prepare("SELECT intake_json FROM diet_plan_revisions WHERE member_id=? AND consent_version=? AND revision=? AND state='draft'").get(id,consent,x.revision);

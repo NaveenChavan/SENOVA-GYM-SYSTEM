@@ -1,21 +1,24 @@
 const E = require("./exact");
 const {check,hash} = require("./engine");
 const key = s => typeof s==="string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(s);
-function permittedSource(c,row,synthetic){
+function permittedSource(row,synthetic){
   const identity=JSON.stringify([row.source,row.provenance]);
   if(/\bIFCT\b|ICMR|National Institute of Nutrition|\bINDB\b|nin\.res\.in|Indian Food Composition Tables/i.test(identity))return false;
-  if(row.license==="CC0-1.0" || synthetic&&row.license==="synthetic")return true;
-  return (c.sourceRights??[]).some(r=>r.source===row.source&&r.sourceVersion===row.sourceVersion&&r.license===row.license&&r.offlineCommercialDistribution===true&&typeof r.permissionReference==="string"&&r.permissionReference.trim());
+  if(synthetic && row.license==="synthetic")return true;
+  if(row.source==="USDA FoodData Central")return row.license==="CC0-1.0" && row.sourceVersion==="sr-legacy-2018-04" && row.provenance?.kind==="USDA SR Legacy" && row.id==="fdc-"+row.provenance.recordId && row.label===row.provenance.description && !row.recipe;
+  if(row.source==="Owner measured")return row.license==="OWNER-MEASURED" && row.provenance?.kind==="Owner measured" && !!row.recipe && !!row.provenance.cookedBy && !!row.provenance.date;
+  return row.source==="member-supplied product label" && row.license==="STAFF-LABEL" && row.provenance?.kind==="label" && !row.recipe;
 }
 function compileCatalog(c, synthetic=false) {
   check(key(c.version)&&Array.isArray(c.rows)&&c.rows.length>0&&c.rows.length<=10000,"CATALOG_UNAVAILABLE");
   const foods=[];
   for(const row of c.rows) {
-    check(key(row.id)&&!foods.some(f=>f.id===row.id)&&typeof row.label==="string"&&row.label.trim()&&row.label.length<=100);
-    check(typeof row.source==="string"&&row.source.trim() && key(row.sourceVersion) && permittedSource(c,row,synthetic));
+    check(key(row.id)&&!foods.some(f=>f.id===row.id)&&typeof row.label==="string"&&row.label.trim()&&row.label.length<=200);
+    check(typeof row.source==="string"&&row.source.trim() && key(row.sourceVersion) && permittedSource(row,synthetic));
     check(["raw","cooked"].includes(row.basis)&&["vegan","vegetarian","eggetarian","non_vegetarian"].includes(row.diet));
     check(Array.isArray(row.ingredients)&&row.ingredients.every(key)&&row.allergens && Object.values(row.allergens).every(v=>["absent","contains","may_contain","unknown"].includes(v)));
     check(Number.isSafeInteger(row.servingG)&&row.servingG>0&&row.servingG<=3000 && (row.paisePer100==null||Number.isSafeInteger(row.paisePer100)&&row.paisePer100>=0));
+    if(row.slots)check(Array.isArray(row.slots)&&row.slots.length>0&&new Set(row.slots).size===row.slots.length&&row.slots.every(v=>["breakfast","lunch","dinner","snack"].includes(v)));
     if(row.portionsG) check(Array.isArray(row.portionsG) && row.portionsG.length>0 && row.portionsG.length<=24 && row.portionsG.every(n=>Number.isSafeInteger(n)&&n>0&&n<=3000));
     check(require("./prices").validPrices(row.prices??[]));
     if(!synthetic) check(row.provenance && typeof row.provenance==="object" && typeof row.provenance.recordId==="string" && row.provenance.recordId.trim());
@@ -29,7 +32,7 @@ function compileCatalog(c, synthetic=false) {
       let naturalFibre=E.q(0);
       for(const part of row.recipe) {
         const f=foods.find(x=>x.id===part.id);
-        check(f && !f.manualOnly && f.basis===part.basis && Number.isFinite(part.purchasedG)&&part.purchasedG>0
+        check(f && (!f.manualOnly||f.provenance?.kind==="label") && f.basis===part.basis && Number.isFinite(part.purchasedG)&&part.purchasedG>0
           && part.edibleFraction>0 && part.edibleFraction<=1 && Array.isArray(part.retention)&&part.retention.length===5
           && part.retention.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
         check(f.ingredients.every(k=>row.ingredients.includes(k))&&row.ingredients.includes(f.id));

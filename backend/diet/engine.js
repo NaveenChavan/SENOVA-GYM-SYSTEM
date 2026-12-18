@@ -49,8 +49,19 @@ function targets(i,p) {
   return {kcal:E.number(kcal),energy:energy.map(E.number),protein:protein.map(E.number),fibre:p.fibreG,exact:{kcal:E.serialize(kcal),energy:energy.map(E.serialize),protein:protein.map(E.serialize)}};
 }
 const dietLevels=["vegan","vegetarian","eggetarian","non_vegetarian"];
+function generationReason(f){
+  if(f.recipe&&(!Number.isFinite(f.yieldG)||f.yieldG<=0))return "Missing measured cooked yield";
+  if(f.ingredientOnly)return "Ingredient only — measure a prepared recipe";
+  if(f.manualOnly)return "Manual entry — catalog review required";
+  return null;
+}
+function slotKind(time){
+  const h=Number(time.split(":")[0]);
+  return h>=6&&h<11?"breakfast":h>=11&&h<15?"lunch":h>=18&&h<22?"dinner":"snack";
+}
+function slotAllows(f,i,p,j){return !f.slots||f.slots.includes(slotKind((i.mealTimes??p.mealTimes)[j]));}
 function compatible(f,i) {
-  return dietLevels.includes(f.diet) && dietLevels.indexOf(f.diet)<=dietLevels.indexOf(i.diet)
+  return !(f.recipe&&(!Number.isFinite(f.yieldG)||f.yieldG<=0))&&!f.ingredientOnly&&dietLevels.includes(f.diet) && dietLevels.indexOf(f.diet)<=dietLevels.indexOf(i.diet)
     && ![f.id,...f.ingredients].some(k=>i.exclude.includes(k)) && i.allergies.every(k=>f.allergens[k]==="absent")
     && (i.maxCookMinutes==null || Number.isFinite(f.cookMinutes)&&f.cookMinutes<=i.maxCookMinutes);
 }
@@ -122,7 +133,7 @@ function rotationSeed(i,p,foods,start) {
 }
 function rotate(i,p,foods,start,limit=80000) {
   const target=targets(i,p), count=slotCount(i,p), slot=slotTarget(target,count);
-  const pool=foods.filter(f=>!f.manualOnly&&compatible(f,i)&&(i.weeklyCap==null||f.paisePer100!=null)).sort((a,b)=>a.id<b.id?-1:1);
+  const pool=foods.filter(f=>!generationReason(f)&&compatible(f,i)&&(i.weeklyCap==null||f.paisePer100!=null)).sort((a,b)=>a.id<b.id?-1:1);
   const seed=rotationSeed(i,p,foods,start);
   const candidates=[];
   let trials=0,truncated=false;
@@ -132,7 +143,10 @@ function rotate(i,p,foods,start,limit=80000) {
     const exact=exactTotal([entry],pool);
     if(slotFits(exact,slot))candidates.push({entry,exact,numbers:exact.map(E.number),cost:E.div(E.mul(E.q(grams),E.q(food.paisePer100??0)),E.q(100))});
   }
-  check(candidates.length,"NO_FIT");
+  const slotSpecific=foods.some(f=>f.slots);
+  check(candidates.length,slotSpecific?"CATALOG_TOO_SMALL":"NO_FIT");
+  const byId=new Map(pool.map(f=>[f.id,f]));
+  if(slotSpecific)for(let j=0;j<count;j++)check(new Set(candidates.filter(c=>slotAllows(byId.get(c.entry.id),i,p,j)).map(c=>c.entry.id)).size>=3,"CATALOG_TOO_SMALL");
   const compare=(a,b)=>a.score-b.score||(a.key<b.key?-1:a.key>b.key?1:0);
   const optionsByType=new Map();
   function options(training,date){
@@ -140,10 +154,13 @@ function rotate(i,p,foods,start,limit=80000) {
     const preferred=dayTarget(i,p,date);
     const rankedAll=candidates.map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,training,c.entry])})).sort(compare);
     if(rankedAll.length>48)truncated=true;
-    const ranked=rankedAll.slice(0,48);
+
     let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),cost:E.q(0),score:0,key:""}];
     for(let slotIndex=0;slotIndex<count;slotIndex++){
       const next=[];
+      const matching=rankedAll.filter(c=>slotAllows(byId.get(c.entry.id),i,p,slotIndex));
+      const distinct=[...new Map(matching.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
+      const ranked=(slotSpecific?[...distinct,...matching.filter(c=>!distinct.includes(c))]:matching).slice(0,48);
       for(const b of beam)for(const c of ranked){
         if(++trials>limit)throw new Error("SEARCH_LIMIT");
         const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
@@ -152,7 +169,7 @@ function rotate(i,p,foods,start,limit=80000) {
       }
       const unique=new Map();
       for(const candidate of next.sort(compare)){
-        const composition=candidate.entries.map(e=>e.id+":"+e.grams).sort().join("|");
+        const composition=(slotSpecific?candidate.entries.map(e=>e.id+":"+e.grams):candidate.entries.map(e=>e.id+":"+e.grams).sort()).join("|");
         if(!unique.has(composition))unique.set(composition,candidate);
         if(unique.size>64){truncated=true;break;}
       }
@@ -176,12 +193,13 @@ function rotate(i,p,foods,start,limit=80000) {
         const cost=i.weeklyCap==null?E.q(0):E.add(spent,c.cost);
         if(i.weeklyCap!=null&&E.cmp(E.add(cost,future),E.q(i.weeklyCap))>0)continue;
         budgetFit=true;
-        if(plan.recent.some(day=>day.signature===c.signature))continue;
+        if(plan.recent.slice(slotSpecific?-2:-6).some(day=>day.signature===c.signature))continue;
+        if(slotSpecific&&plan.recent.slice(-2).some(day=>c.entries.some((e,j)=>day.entries[j]?.id===e.id)))continue;
         const repeated=plan.recent.reduce((n,r)=>n+c.entries.filter((e,j)=>r.entries[j]?.id===e.id).length,0);
         next.push({days:[...plan.days,c.entries],recent:[...plan.recent,c].slice(-6),spent:cost,score:plan.score+c.score,repeats:plan.repeats+repeated,key:plan.key+c.tie});
       }
     }
-    check(next.length,truncated?"SEARCH_LIMIT":budgetFit?"VARIETY_UNAVAILABLE":"NO_FIT");
+    check(next.length,slotSpecific&&budgetFit?"CATALOG_TOO_SMALL":truncated?"SEARCH_LIMIT":budgetFit?"VARIETY_UNAVAILABLE":"NO_FIT");
     next.sort((a,b)=>a.repeats-b.repeats||a.score-b.score||(a.key<b.key?-1:a.key>b.key?1:0));
     if(next.length>8)truncated=true;
     plans=next.slice(0,8);
@@ -190,4 +208,4 @@ function rotate(i,p,foods,start,limit=80000) {
   validate(result,i,p,foods,true,start);
   return result;
 }
-module.exports={rotationSeed,check,hash,targets,total,exactTotal,compatible,validate,rotate,slotTarget,slotFits,dayTarget,slotCount};
+module.exports={generationReason,slotAllows,rotationSeed,check,hash,targets,total,exactTotal,compatible,validate,rotate,slotTarget,slotFits,dayTarget,slotCount};

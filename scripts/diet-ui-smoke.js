@@ -56,12 +56,19 @@ async function run(){
   await click("Supplements");await wait("Trainer-entered dose / instructions");await field("Product label","Synthetic label");await field("Trainer-entered dose / instructions","Fixture text");await click("Record selection");await wait("Synthetic label · Fixture text");await snapshot("12-supplements");
   await click("Food catalog");await wait("Available foods");await snapshot("13-catalog");
   await field("Entry type","recipe");await snapshot("17-recipe-builder");
+  await field("Product or recipe name","Synthetic measured dish");await field("Cooking method","Measured assembly");
+  await field("Cooked yield (g)",100);await field("Serving grams",100);await field("Serving / katori name","katori");
+  await field("Cooked by / Owner measurement recorded by","Synthetic owner");await field("Measurement date (YYYY-MM-DD)",localDateStr());
+  await click("Add ingredient");await field("Measured ingredient grams",100);await field("Edible fraction",1);await field("Five retention factors (0–1)","1,1,1,1,1");
+  await click("Save catalog entry");await wait("Edit recipe / katori");
+  await click("Edit recipe / katori");await field("Serving grams",75);await click("Save catalog entry");
+  await wait("75 g · cooked");await snapshot("20-measured-recipe-edit");
   await field("Entry type","label");await click("Save catalog entry");await wait("Enter all five values explicitly");await snapshot("18-validation-error");
   await click("Plan editor");await wait("Reviewed saved plan");
   await js("document.querySelector('.dp-review input').click()");await click("Finalize plan");await wait("Revision 1 · finalized");await snapshot("19-finalized",".dp-review");
   await click("Food catalog");await js("document.documentElement.classList.add('dark')");await snapshot("14-dark");
   readOnly=true;await js("window.setDietSmokeState({licenseState:{readOnly:true}})");await wait("Read-only licence");await snapshot("15-read-only");
   mode=null;await js("window.setDietSmokeState({role:null})");await wait("Unlock the workspace");await snapshot("16-locked");
-  console.log("Electron UI smoke: 19 screenshots, consent, intake, generation, swaps, progress, supplement, catalog, read-only and lock.");
+  console.log("Electron UI smoke: 20 screenshots, consent, intake, generation, swaps, progress, supplement, catalog, measured recipe create/edit, read-only and lock.");
 }
 app.whenReady().then(run).then(()=>app.exit(0)).catch(e=>{console.error(e.message);app.exit(1);}).finally(()=>{win?.destroy();fixture?.cleanup();server?.close();fs.rmSync(profile,{recursive:true,force:true});});

@@ -1,6 +1,6 @@
 const {check} = require("./engine");
 const fields={
-  workspace:[], progress:[], "save-progress":["date","weight","waist","chest","hips","adherence","notes","strength"], "add-label":["label","servingG","nutrients","diet","ingredients"], "add-recipe":["label","recipe","method","yieldG","servingG","servingLabel","cookMinutes"], "pick-supplement":["revision","name","label","dose","labelValues"], read:["revision"], catalog:["includeManual"], calculate:["intake"],
+  workspace:[], progress:[], "save-progress":["date","weight","waist","chest","hips","adherence","notes","strength"], "add-label":["label","servingG","nutrients","diet","ingredients"], "add-recipe":["label","recipe","method","yieldG","servingG","servingLabel","cookMinutes","cookedBy","date","editId","slots"], "pick-supplement":["revision","name","label","dose","labelValues"], read:["revision"], catalog:["includeManual"], calculate:["intake"],
   grant:["expectedConsentVersion","notice","confirm"], withdraw:["expectedConsentVersion"],
   start:["start","weeks","intake","sourceRevision"], save:["revision","version","schedule","intake"],
   finalize:["revision","version","requestId","confirm"], generate:["revision","version","confirm"],

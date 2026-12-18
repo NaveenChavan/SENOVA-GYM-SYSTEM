@@ -53,15 +53,15 @@ test("verified FDC seed uses sourced nutrients and recipe provenance",()=>{
   const {compileCatalog}=require("../backend/diet/catalog");
   const catalog=require("../backend/diet/seeds/fdc-indian-seed.json");
   const food=compileCatalog(catalog);
-  assert.equal(food.length,10);
+  assert.equal(food.length,200);
   assert.ok(food.every(f=>f.provenance?.recordId && f.license==="CC0-1.0"));
-  assert.ok(food.find(f=>f.id==="dal-rice").exactPer100);
+  assert.ok(food.every(f=>f.label===f.provenance.description&&!f.recipe));
 });
-test("catalog rejects restricted provenance and requires an explicit rights record for other licences",()=>{
+test("catalog rejects restricted provenance and rejects additional source families",()=>{
   const {compileCatalog}=require("../backend/diet/catalog");
   const base=require("../backend/diet/seeds/fdc-indian-seed.json").rows[0];
   assert.throws(()=>compileCatalog({version:"fixture",rows:[{...base,source:"IFCT 2017"}]}));
   const row={...base,source:"Fixture licensed source",license:"custom"};
   assert.throws(()=>compileCatalog({version:"fixture",rows:[row]}));
-  assert.ok(compileCatalog({version:"fixture",rows:[row],sourceRights:[{source:row.source,sourceVersion:row.sourceVersion,license:"custom",offlineCommercialDistribution:true,permissionReference:"fixture review"}]}));
+  assert.throws(()=>compileCatalog({version:"fixture",rows:[row],sourceRights:[{source:row.source,sourceVersion:row.sourceVersion,license:"custom",offlineCommercialDistribution:true,permissionReference:"fixture review"}]}));
 });

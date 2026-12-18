@@ -1,4 +1,4 @@
-const {check,targets,validate,rotate,rotationSeed,compatible,total,dayTarget,slotCount,slotTarget} = require("./engine");
+const {generationReason,slotAllows,check,targets,validate,rotate,rotationSeed,compatible,total,dayTarget,slotCount,slotTarget} = require("./engine");
 const {addDays,daysBetween} = require("../../shared/dates.js");
 const {appendAudit} = require("../audit");
 const {regionalFoods}=require("./prices");
@@ -50,7 +50,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
     const f={labelServingG:x.servingG,labelNutrients:[...x.nutrients],source:"owner-entered label",provenance:{kind:"owner-entered unverified label",recordId:x.label.trim()},id:"label-"+require("node:crypto").randomUUID(),label:x.label.trim()+" (label values, unverified)",manualOnly:true,ingredients:x.ingredients,diet:"non_vegetarian",allergens:{},basis:"raw",servingG:x.servingG,per100:x.nutrients.map(v=>E.number(E.div(E.mul(E.q(v),E.q(100)),E.q(x.servingG)))),exactPer100:x.nutrients.map(v=>E.serialize(E.div(E.mul(E.q(v),E.q(100)),E.q(x.servingG)))),paisePer100:null};
     db.prepare("INSERT INTO diet_supplements VALUES (?,?,?,?)").run(f.id,id,consent.version,JSON.stringify(f));return {id:f.id};
   }
-  if(op==="catalog")return foods.filter(f=>!f.manualOnly || x.includeManual===true).map(({id,label,servingG,basis,per100,manualOnly})=>({id,label,servingG,basis,per100,manualOnly:!!manualOnly}));
+  if(op==="catalog")return foods.filter(f=>!f.manualOnly || x.includeManual===true).map(f=>({id:f.id,label:f.label,servingG:f.servingG,basis:f.basis,per100:f.per100,manualOnly:!!f.manualOnly,ingredientOnly:!!f.ingredientOnly,recipe:!!f.recipe,oil:!!f.oil,source:f.source,generationReason:generationReason(f),superseded:local.some(r=>r.data.supersedes===f.id),labelEntry:f.provenance?.kind==="label"}));
   if(x.intake) {
     const exclusions=new Set(foods.flatMap(f=>[f.id,...f.ingredients]));
     check(Array.isArray(x.intake.exclude) && x.intake.exclude.every(k=>exclusions.has(k)), "EXCLUSION_UNKNOWN");
@@ -101,14 +101,15 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
   if(op==="swaps" || op==="swap"){
     check(Number.isInteger(x.day)&&schedule[x.day] && Number.isInteger(x.entry)&&schedule[x.day][x.entry]);
     const original=schedule[x.day][x.entry];
-    const options=foods.filter(f=>!f.manualOnly && f.id!==original.id && compatible(f,intake)).flatMap(f=>(f.portionsG??[f.servingG]).map(grams=>({id:f.id,label:f.label,grams,...(original.slot==null?{}:{slot:original.slot})}))).filter(f=>{
+    const options=foods.filter(f=>!generationReason(f) && slotAllows(f,intake,policy,original.slot??x.entry) && f.id!==original.id && compatible(f,intake)).flatMap(f=>(f.portionsG??[f.servingG]).map(grams=>({id:f.id,label:f.label,grams,...(original.slot==null?{}:{slot:original.slot})}))).filter(f=>{
       const copy=structuredClone(schedule);const {label:_label,...entry}=f;copy[x.day][x.entry]=entry;
       try {
         validate(copy,intake,policy,foods,true);
-        if(row.algorithm_version==="v2"){
+        if(["v2","v3"].includes(row.algorithm_version)){
           const signature=items=>items.map(e=>e.id).sort().join("|");
           const current=signature(copy[x.day]);
-          if(copy.some((items,j)=>j!==x.day&&Math.abs(j-x.day)<7&&signature(items)===current))return false;
+          if(copy.some((items,j)=>j!==x.day&&Math.abs(j-x.day)<(row.algorithm_version==="v3"?3:7)&&signature(items)===current))return false;
+          if(row.algorithm_version==="v3"&&copy.some((items,j)=>j!==x.day&&Math.abs(j-x.day)<3&&items.some((e,k)=>(e.slot??k)===(original.slot??x.entry)&&e.id===f.id)))return false;
         }
         return true;
       }catch{return false;}
@@ -143,7 +144,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule) {
       db.prepare("UPDATE diet_plan_revisions SET state='finalized',finalized_at=?,finalize_request_id=?,finalize_expected_version=? WHERE plan_id=? AND revision=?").run(now,x.requestId,x.version,plan.id,row.revision);
       appendAudit(db,{action:"diet.finalize",entityType:"dietPlan",entityId:plan.id,actorRole:role});
     }
-    db.prepare("UPDATE diet_plan_revisions SET schedule_json=?,intake_json=?,calculated_json=?,updated_at=?,review_on=?,edit_version=edit_version+1,algorithm_version=?,seed_hex=? WHERE plan_id=? AND revision=?").run(JSON.stringify(schedule),JSON.stringify(confirmed),JSON.stringify(calculated),now,addDays(row.start_on,schedule.length),op==="generate"?"v2":row.algorithm_version,op==="generate"?rotationSeed(confirmed,policy,foods,row.start_on):row.seed_hex,plan.id,row.revision);
+    db.prepare("UPDATE diet_plan_revisions SET schedule_json=?,intake_json=?,calculated_json=?,updated_at=?,review_on=?,edit_version=edit_version+1,algorithm_version=?,seed_hex=? WHERE plan_id=? AND revision=?").run(JSON.stringify(schedule),JSON.stringify(confirmed),JSON.stringify(calculated),now,addDays(row.start_on,schedule.length),op==="generate"?(foods.some(f=>f.slots)?"v3":"v2"):row.algorithm_version,op==="generate"?rotationSeed(confirmed,policy,foods,row.start_on):row.seed_hex,plan.id,row.revision);
     return op==="finalize"?{finalizedAt:now}:{revision:row.revision,version:row.edit_version+1};
   }).immediate();
 }

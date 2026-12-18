@@ -1,300 +1,3460 @@
 {
-  "version": "fdc-indian-seed-v1",
+  "version": "fdc-indian-seed-v2",
+  "release": {
+    "source": "USDA SR Legacy April 2018",
+    "license": "CC0-1.0",
+    "archiveSha256": "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef"
+  },
   "foods": [
     {
-      "fdcId": 168409,
-      "basis": "raw",
+      "fdcId": 168871,
+      "expectedDescription": "Millet, cooked",
+      "basis": "cooked",
       "diet": "vegan",
       "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168872,
+      "expectedDescription": "Oat bran, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168873,
+      "expectedDescription": "Oat bran, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168874,
+      "expectedDescription": "Quinoa, uncooked",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168917,
+      "expectedDescription": "Quinoa, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168875,
+      "expectedDescription": "Rice, brown, medium-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168877,
+      "expectedDescription": "Rice, white, long-grain, regular, raw, enriched",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168878,
+      "expectedDescription": "Rice, white, long-grain, regular, enriched, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168879,
+      "expectedDescription": "Rice, white, medium-grain, raw, enriched",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168880,
+      "expectedDescription": "Rice, white, medium-grain, enriched, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168881,
+      "expectedDescription": "Rice, white, short-grain, enriched, uncooked",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168883,
+      "expectedDescription": "Rice, white, glutinous, unenriched, uncooked",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168889,
+      "expectedDescription": "Wheat, hard red spring",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 168890,
+      "expectedDescription": "Wheat, hard red winter",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 168891,
+      "expectedDescription": "Wheat, soft red winter",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 168893,
+      "expectedDescription": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 168898,
+      "expectedDescription": "Rice flour, brown",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169714,
+      "expectedDescription": "Rice flour, white, unenriched",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168933,
+      "expectedDescription": "Semolina, unenriched",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 169715,
+      "expectedDescription": "Semolina, enriched",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "wheat": "contains"
+      }
+    },
+    {
+      "fdcId": 169697,
+      "expectedDescription": "Cornmeal, whole-grain, yellow",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169750,
+      "expectedDescription": "Cornmeal, whole-grain, white",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169702,
+      "expectedDescription": "Millet, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169703,
+      "expectedDescription": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169704,
+      "expectedDescription": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169706,
+      "expectedDescription": "Rice, brown, medium-grain, raw (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
     },
     {
       "fdcId": 168935,
+      "expectedDescription": "Rice, white, long-grain, regular, cooked, unenriched, with salt",
       "basis": "cooked",
       "diet": "vegan",
       "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
     },
     {
-      "fdcId": 170000,
+      "fdcId": 169716,
+      "expectedDescription": "Sorghum grain",
       "basis": "raw",
       "diet": "vegan",
       "servingG": 100,
-      "portionsG": [
-        50,
-        100,
-        150,
-        200,
-        250,
-        300
-      ]
+      "ingredientOnly": true,
+      "allergens": {}
     },
     {
-      "fdcId": 170457,
+      "fdcId": 170283,
+      "expectedDescription": "Barley, hulled",
       "basis": "raw",
       "diet": "vegan",
       "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170284,
+      "expectedDescription": "Barley, pearled, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170285,
+      "expectedDescription": "Barley, pearled, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170286,
+      "expectedDescription": "Buckwheat",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170685,
+      "expectedDescription": "Buckwheat groats, roasted, dry",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170686,
+      "expectedDescription": "Buckwheat groats, roasted, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170687,
+      "expectedDescription": "Buckwheat flour, whole-groat",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170682,
+      "expectedDescription": "Amaranth grain, uncooked",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170683,
+      "expectedDescription": "Amaranth grain, cooked",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173904,
+      "expectedDescription": "Cereals, oats, regular and quick, not fortified, dry",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 173905,
+      "expectedDescription": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 172420,
+      "expectedDescription": "Lentils, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
     },
     {
       "fdcId": 172421,
+      "expectedDescription": "Lentils, mature seeds, cooked, boiled, without salt",
       "basis": "cooked",
       "diet": "vegan",
       "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
     },
     {
-      "fdcId": 173424,
+      "fdcId": 174284,
+      "expectedDescription": "Lentils, pink or red, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172428,
+      "expectedDescription": "Peas, green, split, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172429,
+      "expectedDescription": "Peas, split, mature seeds, cooked, boiled, without salt",
       "basis": "cooked",
-      "diet": "eggetarian",
+      "diet": "vegan",
       "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 172436,
+      "expectedDescription": "Pigeon peas (red gram), mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172437,
+      "expectedDescription": "Pigeon peas (red gram), mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173756,
+      "expectedDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
     },
     {
       "fdcId": 173757,
+      "expectedDescription": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
       "basis": "cooked",
       "diet": "vegan",
       "servingG": 100,
       "portionsG": [
+        25,
         50,
+        75,
         100,
         150,
         200,
         250,
-        300
-      ]
-    }
-  ],
-  "recipes": [
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
     {
-      "id": "dal-rice",
-      "label": "Plain dal and rice bowl",
+      "fdcId": 175193,
+      "expectedDescription": "Beans, kidney, all types, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 173740,
+      "expectedDescription": "Beans, kidney, all types, mature seeds, cooked, boiled, without salt",
       "basis": "cooked",
       "diet": "vegan",
-      "ingredients": [
-        "fdc-172421",
-        "fdc-168935"
-      ],
-      "allergens": {},
-      "servingG": 300,
+      "servingG": 100,
       "portionsG": [
+        25,
+        50,
+        75,
+        100,
         150,
+        200,
+        250,
         300,
-        600
+        400,
+        500
       ],
-      "source": "SENOVA weighed assembly of USDA prepared ingredients",
-      "sourceVersion": "assembly-v1",
-      "license": "CC0-1.0",
-      "yieldG": 300,
-      "method": "Weigh prepared components and combine without further cooking",
-      "servingLabel": "Weighed bowl",
-      "recipe": [
-        {
-          "id": "fdc-172421",
-          "basis": "cooked",
-          "purchasedG": 150,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        },
-        {
-          "id": "fdc-168935",
-          "basis": "cooked",
-          "purchasedG": 150,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        }
+      "slots": [
+        "lunch",
+        "dinner"
       ],
-      "provenance": {
-        "recordId": "dal-rice",
-        "kind": "weighed assembly",
-        "ingredientIds": [
-          "fdc-172421",
-          "fdc-168935"
-        ],
-        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      "allergens": {}
+    },
+    {
+      "fdcId": 173744,
+      "expectedDescription": "Beans, kidney, red, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 175194,
+      "expectedDescription": "Beans, kidney, red, mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174256,
+      "expectedDescription": "Mung beans, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 174257,
+      "expectedDescription": "Mung beans, mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169137,
+      "expectedDescription": "Mung beans, mature seeds, sprouted, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173758,
+      "expectedDescription": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 173759,
+      "expectedDescription": "Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173734,
+      "expectedDescription": "Beans, black, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 173735,
+      "expectedDescription": "Beans, black, mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 175199,
+      "expectedDescription": "Beans, pinto, mature seeds, raw (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 175200,
+      "expectedDescription": "Beans, pinto, mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174270,
+      "expectedDescription": "Soybeans, mature seeds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
       }
     },
     {
-      "id": "chana-salad",
-      "label": "Chana cucumber tomato salad",
+      "fdcId": 174271,
+      "expectedDescription": "Soybeans, mature cooked, boiled, without salt",
       "basis": "cooked",
       "diet": "vegan",
-      "ingredients": [
-        "fdc-173757",
-        "fdc-168409",
-        "fdc-170457"
-      ],
-      "allergens": {},
-      "servingG": 300,
+      "servingG": 100,
       "portionsG": [
+        25,
+        50,
+        75,
+        100,
         150,
+        200,
+        250,
         300,
-        600
+        400,
+        500
       ],
-      "source": "SENOVA weighed assembly of USDA prepared ingredients",
-      "sourceVersion": "assembly-v1",
-      "license": "CC0-1.0",
-      "yieldG": 300,
-      "method": "Weigh prepared components and combine without further cooking",
-      "servingLabel": "Weighed bowl",
-      "recipe": [
-        {
-          "id": "fdc-173757",
-          "basis": "cooked",
-          "purchasedG": 150,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        },
-        {
-          "id": "fdc-168409",
-          "basis": "raw",
-          "purchasedG": 75,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        },
-        {
-          "id": "fdc-170457",
-          "basis": "raw",
-          "purchasedG": 75,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        }
+      "slots": [
+        "lunch",
+        "dinner"
       ],
-      "provenance": {
-        "recordId": "chana-salad",
-        "kind": "weighed assembly",
-        "ingredientIds": [
-          "fdc-173757",
-          "fdc-168409",
-          "fdc-170457"
-        ],
-        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      "allergens": {
+        "soy": "contains"
       }
     },
     {
-      "id": "egg-rice",
-      "label": "Boiled egg and rice bowl",
+      "fdcId": 169282,
+      "expectedDescription": "Soybeans, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 169283,
+      "expectedDescription": "Soybeans, green, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 169284,
+      "expectedDescription": "Soybeans, mature seeds, sprouted, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 168460,
+      "expectedDescription": "Soybeans, mature seeds, sprouted, cooked, steamed",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 174273,
+      "expectedDescription": "Soy flour, full-fat, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 174274,
+      "expectedDescription": "Soy flour, full-fat, roasted",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 174275,
+      "expectedDescription": "Soy flour, defatted",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 172444,
+      "expectedDescription": "Soy flour, low-fat",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 172475,
+      "expectedDescription": "Tofu, raw, firm, prepared with calcium sulfate",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 172476,
+      "expectedDescription": "Tofu, raw, regular, prepared with calcium sulfate",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 174288,
+      "expectedDescription": "Chickpea flour (besan)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 171280,
+      "expectedDescription": "Milk, indian buffalo, fluid",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 171284,
+      "expectedDescription": "Yogurt, plain, whole milk",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 170886,
+      "expectedDescription": "Yogurt, plain, low fat",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 170887,
+      "expectedDescription": "Yogurt, plain, skim milk",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 172217,
+      "expectedDescription": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 172205,
+      "expectedDescription": "Milk, reduced fat, fluid, 2% milkfat, without added vitamin A and vitamin D",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 173432,
+      "expectedDescription": "Milk, nonfat, fluid, without added vitamin A and vitamin D (fat free or skim)",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 173441,
+      "expectedDescription": "Milk, fluid, 1% fat, without added vitamin A and vitamin D",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 172225,
+      "expectedDescription": "Milk, buttermilk, fluid, whole",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 170874,
+      "expectedDescription": "Milk, buttermilk, fluid, cultured, lowfat",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 167697,
+      "expectedDescription": "Milk, buttermilk, fluid, cultured, reduced fat",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 171314,
+      "expectedDescription": "Butter, Clarified butter (ghee)",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 173430,
+      "expectedDescription": "Butter, without salt",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 173410,
+      "expectedDescription": "Butter, salted",
+      "basis": "raw",
+      "diet": "vegetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "milk": "contains"
+      }
+    },
+    {
+      "fdcId": 171287,
+      "expectedDescription": "Egg, whole, raw, fresh",
+      "basis": "raw",
+      "diet": "eggetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "egg": "contains"
+      }
+    },
+    {
+      "fdcId": 172183,
+      "expectedDescription": "Egg, white, raw, fresh",
+      "basis": "raw",
+      "diet": "eggetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "egg": "contains"
+      }
+    },
+    {
+      "fdcId": 172184,
+      "expectedDescription": "Egg, yolk, raw, fresh",
+      "basis": "raw",
+      "diet": "eggetarian",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {
+        "egg": "contains"
+      }
+    },
+    {
+      "fdcId": 173424,
+      "expectedDescription": "Egg, whole, cooked, hard-boiled",
       "basis": "cooked",
       "diet": "eggetarian",
-      "ingredients": [
-        "fdc-173424",
-        "fdc-168935"
-      ],
-      "allergens": {},
-      "servingG": 300,
+      "servingG": 100,
       "portionsG": [
+        25,
+        50,
+        75,
+        100,
         150,
+        200,
+        250,
         300,
-        600
+        400,
+        500
       ],
-      "source": "SENOVA weighed assembly of USDA prepared ingredients",
-      "sourceVersion": "assembly-v1",
-      "license": "CC0-1.0",
-      "yieldG": 300,
-      "method": "Weigh prepared components and combine without further cooking",
-      "servingLabel": "Weighed bowl",
-      "recipe": [
-        {
-          "id": "fdc-173424",
-          "basis": "cooked",
-          "purchasedG": 100,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        },
-        {
-          "id": "fdc-168935",
-          "basis": "cooked",
-          "purchasedG": 200,
-          "edibleFraction": 1,
-          "retention": [
-            1,
-            1,
-            1,
-            1,
-            1
-          ]
-        }
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
       ],
-      "provenance": {
-        "recordId": "egg-rice",
-        "kind": "weighed assembly",
-        "ingredientIds": [
-          "fdc-173424",
-          "fdc-168935"
-        ],
-        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      "allergens": {
+        "egg": "contains"
       }
+    },
+    {
+      "fdcId": 172186,
+      "expectedDescription": "Egg, whole, cooked, poached",
+      "basis": "cooked",
+      "diet": "eggetarian",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "allergens": {
+        "egg": "contains"
+      }
+    },
+    {
+      "fdcId": 168409,
+      "expectedDescription": "Cucumber, with peel, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169225,
+      "expectedDescription": "Cucumber, peeled, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170000,
+      "expectedDescription": "Onions, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170457,
+      "expectedDescription": "Tomatoes, red, ripe, raw, year round average",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170456,
+      "expectedDescription": "Tomatoes, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169975,
+      "expectedDescription": "Cabbage, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169986,
+      "expectedDescription": "Cauliflower, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170397,
+      "expectedDescription": "Cauliflower, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170393,
+      "expectedDescription": "Carrots, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170394,
+      "expectedDescription": "Carrots, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168462,
+      "expectedDescription": "Spinach, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168463,
+      "expectedDescription": "Spinach, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169145,
+      "expectedDescription": "Beets, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169146,
+      "expectedDescription": "Beets, cooked, boiled, drained",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169228,
+      "expectedDescription": "Eggplant, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169229,
+      "expectedDescription": "Eggplant, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169260,
+      "expectedDescription": "Okra, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169261,
+      "expectedDescription": "Okra, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169232,
+      "expectedDescription": "Gourd, white-flowered (calabash), raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169233,
+      "expectedDescription": "Gourd, white-flowered (calabash), cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168393,
+      "expectedDescription": "Balsam-pear (bitter gourd), pods, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168394,
+      "expectedDescription": "Balsam-pear (bitter gourd), pods, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168414,
+      "expectedDescription": "Gourd, dishcloth (towelgourd), raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168415,
+      "expectedDescription": "Gourd, dishcloth (towelgourd), cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168416,
+      "expectedDescription": "Drumstick leaves, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168417,
+      "expectedDescription": "Drumstick leaves, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170483,
+      "expectedDescription": "Drumstick pods, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170484,
+      "expectedDescription": "Drumstick pods, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170419,
+      "expectedDescription": "Peas, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170420,
+      "expectedDescription": "Peas, green, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169961,
+      "expectedDescription": "Beans, snap, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169141,
+      "expectedDescription": "Beans, snap, green, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170026,
+      "expectedDescription": "Potatoes, flesh and skin, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170438,
+      "expectedDescription": "Potatoes, boiled, cooked in skin, flesh, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170440,
+      "expectedDescription": "Potatoes, boiled, cooked without skin, flesh, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168482,
+      "expectedDescription": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168484,
+      "expectedDescription": "Sweet potato, cooked, boiled, without skin",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168448,
+      "expectedDescription": "Pumpkin, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168449,
+      "expectedDescription": "Pumpkin, cooked, boiled, drained, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170379,
+      "expectedDescription": "Broccoli, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169276,
+      "expectedDescription": "Radishes, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168451,
+      "expectedDescription": "Radishes, oriental, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170427,
+      "expectedDescription": "Peppers, sweet, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170108,
+      "expectedDescription": "Peppers, sweet, red, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170497,
+      "expectedDescription": "Peppers, hot chili, green, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170106,
+      "expectedDescription": "Peppers, hot chili, red, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169230,
+      "expectedDescription": "Garlic, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 169231,
+      "expectedDescription": "Ginger root, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 167746,
+      "expectedDescription": "Lemons, raw, without peel",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 167763,
+      "expectedDescription": "Tamarinds, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 167762,
+      "expectedDescription": "Strawberries, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 167765,
+      "expectedDescription": "Watermelon, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168155,
+      "expectedDescription": "Limes, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168191,
+      "expectedDescription": "Dates, medjool",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169097,
+      "expectedDescription": "Oranges, raw, all commercial varieties",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169105,
+      "expectedDescription": "Tangerines, (mandarin oranges), raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169118,
+      "expectedDescription": "Pears, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169124,
+      "expectedDescription": "Pineapple, raw, all varieties",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169134,
+      "expectedDescription": "Pomegranates, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169910,
+      "expectedDescription": "Mangos, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169926,
+      "expectedDescription": "Papayas, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 171688,
+      "expectedDescription": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173944,
+      "expectedDescription": "Bananas, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174682,
+      "expectedDescription": "Grapes, american type (slip skin), raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174683,
+      "expectedDescription": "Grapes, red or green (European type, such as Thompson seedless), raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173044,
+      "expectedDescription": "Guavas, common, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 173021,
+      "expectedDescription": "Figs, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174665,
+      "expectedDescription": "Figs, dried, uncooked",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 174687,
+      "expectedDescription": "Jackfruit, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 167759,
+      "expectedDescription": "Sapodilla, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168164,
+      "expectedDescription": "Raisins, golden, seedless",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 168165,
+      "expectedDescription": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170567,
+      "expectedDescription": "Nuts, almonds",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170162,
+      "expectedDescription": "Nuts, cashew nuts, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170571,
+      "expectedDescription": "Nuts, cashew nuts, dry roasted, without salt added",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170184,
+      "expectedDescription": "Nuts, pistachio nuts, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170185,
+      "expectedDescription": "Nuts, pistachio nuts, dry roasted, without salt added",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170187,
+      "expectedDescription": "Nuts, walnuts, english",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170169,
+      "expectedDescription": "Nuts, coconut meat, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170170,
+      "expectedDescription": "Nuts, coconut meat, dried (desiccated), not sweetened",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "tree_nut": "contains"
+      }
+    },
+    {
+      "fdcId": 170150,
+      "expectedDescription": "Seeds, sesame seeds, whole, dried",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170151,
+      "expectedDescription": "Seeds, sesame seeds, whole, roasted and toasted",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 169414,
+      "expectedDescription": "Seeds, flaxseed",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170554,
+      "expectedDescription": "Seeds, chia seeds, dried",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170556,
+      "expectedDescription": "Seeds, pumpkin and squash seed kernels, dried",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 170557,
+      "expectedDescription": "Seeds, pumpkin and squash seed kernels, roasted, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {}
+    },
+    {
+      "fdcId": 172430,
+      "expectedDescription": "Peanuts, all types, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "peanut": "contains"
+      }
+    },
+    {
+      "fdcId": 173806,
+      "expectedDescription": "Peanuts, all types, dry-roasted, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        25,
+        50,
+        75,
+        100,
+        150,
+        200,
+        250,
+        300,
+        400,
+        500
+      ],
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": {
+        "peanut": "contains"
+      }
+    },
+    {
+      "fdcId": 171013,
+      "expectedDescription": "Oil, rice bran",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 171016,
+      "expectedDescription": "Oil, sesame, salad or cooking",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 171017,
+      "expectedDescription": "Oil, sunflower, linoleic (less than 60%)",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 171410,
+      "expectedDescription": "Oil, peanut, salad or cooking",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {
+        "peanut": "contains"
+      }
+    },
+    {
+      "fdcId": 171412,
+      "expectedDescription": "Oil, coconut",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 171413,
+      "expectedDescription": "Oil, olive, salad or cooking",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172336,
+      "expectedDescription": "Oil, canola",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172337,
+      "expectedDescription": "Oil, mustard",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172370,
+      "expectedDescription": "Oil, vegetable, soybean, refined",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "oil": true,
+      "allergens": {
+        "soy": "contains"
+      }
+    },
+    {
+      "fdcId": 169655,
+      "expectedDescription": "Sugars, granulated",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 168833,
+      "expectedDescription": "Sugars, brown",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170919,
+      "expectedDescription": "Spices, cardamom",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170922,
+      "expectedDescription": "Spices, coriander seed",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170923,
+      "expectedDescription": "Spices, cumin seed",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170929,
+      "expectedDescription": "Spices, mustard seed, ground",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 170931,
+      "expectedDescription": "Spices, pepper, black",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 174158,
+      "expectedDescription": "Water, bottled, generic",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 172231,
+      "expectedDescription": "Spices, turmeric, ground",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
+    },
+    {
+      "fdcId": 173468,
+      "expectedDescription": "Salt, table",
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "ingredientOnly": true,
+      "allergens": {}
     }
-  ]
+  ],
+  "recipes": []
 }
