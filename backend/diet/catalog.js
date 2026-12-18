@@ -6,6 +6,7 @@ function permittedSource(row,synthetic){
   if(/\bIFCT\b|ICMR|National Institute of Nutrition|\bINDB\b|nin\.res\.in|Indian Food Composition Tables/i.test(identity))return false;
   if(synthetic && row.license==="synthetic")return true;
   if(row.source==="USDA FoodData Central")return row.license==="CC0-1.0" && row.sourceVersion==="sr-legacy-2018-04" && row.provenance?.kind==="USDA SR Legacy" && row.id==="fdc-"+row.provenance.recordId && row.label===row.provenance.description && !row.recipe;
+  if(row.source==="SENOVA standard recipe")return row.license==="SENOVA-STANDARD" && row.provenance?.kind==="SENOVA standard recipe" && row.provenance?.recordId===row.id && row.standardPortion?.approximate===true && !!row.recipe;
   if(row.source==="Owner measured")return row.license==="OWNER-MEASURED" && row.provenance?.kind==="Owner measured" && !!row.recipe && !!row.provenance.cookedBy && !!row.provenance.date;
   return row.source==="member-supplied product label" && row.license==="STAFF-LABEL" && row.provenance?.kind==="label" && !row.recipe;
 }
@@ -28,10 +29,12 @@ function compileCatalog(c, synthetic=false) {
     delete food.exactNaturalFibrePer100;
     if(row.recipe) {
       check(row.basis==="cooked" && Number.isFinite(row.yieldG)&&row.yieldG>0 && row.recipe.length>0);
+      if(row.source==="SENOVA standard recipe")check(row.recipe.every(part=>part.edibleFraction===1&&part.retention.every(n=>n===1))&&row.recipe.reduce((sum,part)=>sum+part.purchasedG,0)===row.yieldG);
       const nutrients=Array.from({length:5},()=>E.q(0));
       let naturalFibre=E.q(0);
       for(const part of row.recipe) {
         const f=foods.find(x=>x.id===part.id);
+        if(row.source==="SENOVA standard recipe")check(f?.source==="USDA FoodData Central"&&!f.recipe&&(!f.ingredientOnly||f.oil),"SOURCE_MISMATCH");
         check(f && (!f.manualOnly||f.provenance?.kind==="label") && f.basis===part.basis && Number.isFinite(part.purchasedG)&&part.purchasedG>0
           && part.edibleFraction>0 && part.edibleFraction<=1 && Array.isArray(part.retention)&&part.retention.length===5
           && part.retention.every(n=>Number.isFinite(n)&&n>=0&&n<=1));

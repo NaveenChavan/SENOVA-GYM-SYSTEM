@@ -1,0 +1,2165 @@
+{
+  "version": "senova-standard-recipes-v1",
+  "reviewStatus": "pending",
+  "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
+  "recipes": [
+    {
+      "id": "std-mung-millet",
+      "label": "Mung bean, millet and peanut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174257",
+          "grams": 220
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-millet",
+      "label": "Chickpea, millet and coconut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 200
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170169",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-soy-oats",
+      "label": "Soybean and savoury oats bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 160
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 160
+        },
+        {
+          "id": "fdc-170457",
+          "grams": 50
+        }
+      ]
+    },
+    {
+      "id": "std-lentil-oats",
+      "label": "Lentil, oats and peanut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172421",
+          "grams": 240
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 150
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-cowpea-millet",
+      "label": "Cowpea, millet and sesame bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173759",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-pigeon-amaranth",
+      "label": "Pigeon pea, amaranth and peanut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172437",
+          "grams": 220
+        },
+        {
+          "id": "fdc-170683",
+          "grams": 120
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-soy-amaranth",
+      "label": "Soybean, amaranth and carrot bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170683",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170394",
+          "grams": 50
+        }
+      ]
+    },
+    {
+      "id": "std-mung-buckwheat",
+      "label": "Mung bean, buckwheat and pumpkin seed bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174257",
+          "grams": 220
+        },
+        {
+          "id": "fdc-170686",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170556",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-oats",
+      "label": "Chickpea, oats and sesame bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 220
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-lentil-millet",
+      "label": "Lentil, millet and cashew bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172421",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170571",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-split-pea-quinoa",
+      "label": "Split pea, quinoa and almond bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172429",
+          "grams": 210
+        },
+        {
+          "id": "fdc-168917",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-soy-quinoa",
+      "label": "Soybean, quinoa and cucumber bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 160
+        },
+        {
+          "id": "fdc-168917",
+          "grams": 140
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 50
+        }
+      ]
+    },
+    {
+      "id": "std-kidney-barley",
+      "label": "Kidney bean, barley and peanut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175194",
+          "grams": 220
+        },
+        {
+          "id": "fdc-170285",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-cowpea-oats",
+      "label": "Cowpea, savoury oats and pumpkin seeds",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173759",
+          "grams": 230
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170556",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-green-soy-millet",
+      "label": "Green soybean, millet and sesame bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-169283",
+          "grams": 220
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 115
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-black-bean-amaranth",
+      "label": "Black bean, amaranth and almond bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173735",
+          "grams": 220
+        },
+        {
+          "id": "fdc-170683",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-pinto-buckwheat",
+      "label": "Pinto bean, buckwheat and walnut bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175200",
+          "grams": 210
+        },
+        {
+          "id": "fdc-170686",
+          "grams": 130
+        },
+        {
+          "id": "fdc-170187",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-mung-sprout-soy",
+      "label": "Cooked mung sprouts, soybean and peanuts",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-169137",
+          "grams": 150
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 180
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-salad",
+      "label": "Chickpea, cucumber and peanut salad",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 65
+        },
+        {
+          "id": "fdc-170457",
+          "grams": 60
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-soy-fruit",
+      "label": "Soybean, banana and almond breakfast plate",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 180
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-lentil-white-rice",
+      "label": "Lentil, white rice and groundnut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172421",
+          "grams": 220
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 140
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        },
+        {
+          "id": "fdc-171410",
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": "std-pigeon-rice",
+      "label": "Pigeon pea, rice and sesame bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172437",
+          "grams": 240
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 130
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 30
+        },
+        {
+          "id": "fdc-171016",
+          "grams": 5
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-rice",
+      "label": "Chickpea, rice and tomato bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 110
+        },
+        {
+          "id": "fdc-170457",
+          "grams": 60
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-rajma-rice",
+      "label": "Red kidney bean, rice and peanut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175194",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 140
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        },
+        {
+          "id": "fdc-171410",
+          "grams": 5
+        }
+      ]
+    },
+    {
+      "id": "std-mung-brown-rice",
+      "label": "Mung bean, brown rice and cashew bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174257",
+          "grams": 230
+        },
+        {
+          "id": "fdc-169704",
+          "grams": 125
+        },
+        {
+          "id": "fdc-170571",
+          "grams": 35
+        }
+      ]
+    },
+    {
+      "id": "std-cowpea-rice",
+      "label": "Cowpea, rice and coconut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173759",
+          "grams": 250
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 130
+        },
+        {
+          "id": "fdc-170169",
+          "grams": 35
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-soy-rice",
+      "label": "Soybean, rice and spinach bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 170
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 130
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 70
+        }
+      ]
+    },
+    {
+      "id": "std-soy-potato",
+      "label": "Soybean, potato and green pepper plate",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 185
+        },
+        {
+          "id": "fdc-170438",
+          "grams": 180
+        },
+        {
+          "id": "fdc-170427",
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": "std-lentil-spinach",
+      "label": "Lentil, spinach, rice and peanut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172421",
+          "grams": 220
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 100
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-kidney-cauliflower",
+      "label": "Kidney bean, cauliflower and rice bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175194",
+          "grams": 240
+        },
+        {
+          "id": "fdc-170397",
+          "grams": 85
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 110
+        },
+        {
+          "id": "fdc-170556",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-mung-gourd",
+      "label": "Mung bean, bottle gourd and millet bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174257",
+          "grams": 245
+        },
+        {
+          "id": "fdc-169233",
+          "grams": 90
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 110
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-carrot",
+      "label": "Chickpea, carrot, barley and cashew bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 210
+        },
+        {
+          "id": "fdc-170394",
+          "grams": 75
+        },
+        {
+          "id": "fdc-170285",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170571",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-soy-okra",
+      "label": "Soybean, okra and rice bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 180
+        },
+        {
+          "id": "fdc-169261",
+          "grams": 95
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 145
+        }
+      ]
+    },
+    {
+      "id": "std-split-pea-pumpkin",
+      "label": "Split pea, pumpkin, millet and sesame bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172429",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168449",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 125
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-pigeon-drumstick",
+      "label": "Pigeon pea, drumstick leaves and rice bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172437",
+          "grams": 250
+        },
+        {
+          "id": "fdc-168417",
+          "grams": 70
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 115
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-cowpea-beet",
+      "label": "Cowpea, beetroot, rice and sesame bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173759",
+          "grams": 240
+        },
+        {
+          "id": "fdc-169146",
+          "grams": 75
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 110
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-lentil-sweet-potato",
+      "label": "Lentil, sweet potato and groundnut plate",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172421",
+          "grams": 250
+        },
+        {
+          "id": "fdc-168484",
+          "grams": 125
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 35
+        }
+      ]
+    },
+    {
+      "id": "std-black-bean-rice",
+      "label": "Black bean, brown rice and walnut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173735",
+          "grams": 230
+        },
+        {
+          "id": "fdc-169704",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170187",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-pinto-spinach",
+      "label": "Pinto bean, spinach, rice and pumpkin seeds",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175200",
+          "grams": 220
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 75
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170556",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-green-soy-rice",
+      "label": "Green soybean, rice and peanut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-169283",
+          "grams": 230
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 135
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-mung-cauliflower",
+      "label": "Mung bean, cauliflower, rice and peanuts",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174257",
+          "grams": 260
+        },
+        {
+          "id": "fdc-170397",
+          "grams": 75
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-chickpea-eggplant",
+      "label": "Chickpea, eggplant and millet bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173757",
+          "grams": 240
+        },
+        {
+          "id": "fdc-169229",
+          "grams": 70
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 25
+        }
+      ]
+    },
+    {
+      "id": "std-soy-peas",
+      "label": "Soybean, green pea and brown rice bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-174271",
+          "grams": 155
+        },
+        {
+          "id": "fdc-170420",
+          "grams": 100
+        },
+        {
+          "id": "fdc-169704",
+          "grams": 115
+        }
+      ]
+    },
+    {
+      "id": "std-pigeon-bitter-gourd",
+      "label": "Pigeon pea, bitter gourd, rice and peanuts",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172437",
+          "grams": 240
+        },
+        {
+          "id": "fdc-168394",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 120
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-kidney-carrot",
+      "label": "Red kidney bean, carrot, millet and almond bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-175194",
+          "grams": 230
+        },
+        {
+          "id": "fdc-170394",
+          "grams": 75
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 120
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-yogurt-oats",
+      "label": "Plain yogurt, oats, banana and almonds",
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-170886",
+          "grams": 250
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 150
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 30
+        }
+      ]
+    },
+    {
+      "id": "std-yogurt-mung",
+      "label": "Plain yogurt, mung bean and millet bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-170887",
+          "grams": 200
+        },
+        {
+          "id": "fdc-174257",
+          "grams": 180
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 110
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-yogurt-chickpea",
+      "label": "Plain yogurt, chickpea and cucumber bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-170886",
+          "grams": 220
+        },
+        {
+          "id": "fdc-173757",
+          "grams": 200
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 90
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-milk-oats",
+      "label": "Milk, oats, peanut and banana bowl",
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172205",
+          "grams": 250
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 200
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 40
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 80
+        }
+      ]
+    },
+    {
+      "id": "std-yogurt-lentil",
+      "label": "Plain yogurt, lentil, rice and peanut bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-170886",
+          "grams": 180
+        },
+        {
+          "id": "fdc-172421",
+          "grams": 210
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 120
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-yogurt-rice-soy",
+      "label": "Plain yogurt, rice and soybean bowl",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-171284",
+          "grams": 160
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 130
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "std-buttermilk-millet",
+      "label": "Cultured buttermilk with millet and chickpeas",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-170874",
+          "grams": 240
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 130
+        },
+        {
+          "id": "fdc-173757",
+          "grams": 200
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-egg-rice",
+      "label": "Hard-boiled egg, rice and spinach plate",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 190
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 75
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-egg-mung",
+      "label": "Hard-boiled egg, mung bean and millet plate",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173424",
+          "grams": 100
+        },
+        {
+          "id": "fdc-174257",
+          "grams": 170
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 130
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-poached-egg-oats",
+      "label": "Poached egg, oats and peanut bowl",
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172186",
+          "grams": 150
+        },
+        {
+          "id": "fdc-173905",
+          "grams": 180
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 35
+        }
+      ]
+    },
+    {
+      "id": "std-egg-chickpea",
+      "label": "Hard-boiled egg, chickpea and cucumber salad",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173424",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173757",
+          "grams": 200
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 100
+        },
+        {
+          "id": "fdc-170457",
+          "grams": 60
+        }
+      ]
+    },
+    {
+      "id": "std-egg-potato",
+      "label": "Hard-boiled egg, potato and green peas plate",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170438",
+          "grams": 180
+        },
+        {
+          "id": "fdc-170420",
+          "grams": 100
+        }
+      ]
+    },
+    {
+      "id": "std-egg-lentil",
+      "label": "Poached egg, lentil and rice bowl",
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172186",
+          "grams": 100
+        },
+        {
+          "id": "fdc-172421",
+          "grams": 180
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 150
+        },
+        {
+          "id": "fdc-171410",
+          "grams": 8
+        }
+      ]
+    },
+    {
+      "id": "std-egg-cowpea",
+      "label": "Hard-boiled egg, cowpea and millet plate",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-173424",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173759",
+          "grams": 180
+        },
+        {
+          "id": "fdc-168871",
+          "grams": 130
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "std-egg-soy",
+      "label": "Poached egg, soybean and spinach plate",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "standardPortion": {
+        "unit": "katori",
+        "grams": 150,
+        "approximate": true
+      },
+      "parts": [
+        {
+          "id": "fdc-172186",
+          "grams": 100
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 150
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 100
+        }
+      ]
+    }
+  ]
+}

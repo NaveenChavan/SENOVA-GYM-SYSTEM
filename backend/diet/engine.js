@@ -148,6 +148,35 @@ function rotate(i,p,foods,start,limit=80000) {
   const byId=new Map(pool.map(f=>[f.id,f]));
   if(slotSpecific)for(let j=0;j<count;j++)check(new Set(candidates.filter(c=>slotAllows(byId.get(c.entry.id),i,p,j)).map(c=>c.entry.id)).size>=3,"CATALOG_TOO_SMALL");
   const compare=(a,b)=>a.score-b.score||(a.key<b.key?-1:a.key>b.key?1:0);
+  // With a larger curated catalog, construct each day after excluding the
+  // previous two days' slot choices. A fixed pool of best days can otherwise
+  // prune all alternatives for an early slot.
+  if(i.weeklyCap==null&&pool.some(f=>f.source==="SENOVA standard recipe")){
+    const days=[];
+    for(let d=0;d<28;d++){
+      const preferred=dayTarget(i,p,addDays(start,d));
+      let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),score:0,key:""}];
+      for(let j=0;j<count;j++){
+        const blocked=new Set(days.slice(-2).map(day=>day[j].id));
+        const ranked=candidates.filter(c=>!blocked.has(c.entry.id)&&slotAllows(byId.get(c.entry.id),i,p,j))
+          .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,d,j,c.entry])})).sort(compare);
+        const distinct=[...new Map(ranked.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
+        const choices=[...distinct,...ranked.filter(c=>!distinct.includes(c))].slice(0,24);
+        const next=[];
+        for(const b of beam)for(const c of choices){
+          if(++trials>limit)throw Error("SEARCH_LIMIT");
+          const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
+          if(j===count-1&&!fits(sums,target,p))continue;
+          next.push({entries,sums,score:b.score+c.score,key:hash([seed,d,entries])});
+        }
+        beam=next.sort(compare).slice(0,24);
+        check(beam.length,"CATALOG_TOO_SMALL");
+      }
+      days.push(beam[0].entries);
+    }
+    validate(days,i,p,foods,true,start);
+    return days;
+  }
   const optionsByType=new Map();
   function options(training,date){
     if(optionsByType.has(training))return optionsByType.get(training);
