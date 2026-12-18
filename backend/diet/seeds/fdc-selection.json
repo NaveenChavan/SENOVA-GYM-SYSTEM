@@ -1,0 +1,300 @@
+{
+  "version": "fdc-indian-seed-v1",
+  "foods": [
+    {
+      "fdcId": 168409,
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 168935,
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 170000,
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 170457,
+      "basis": "raw",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 172421,
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 173424,
+      "basis": "cooked",
+      "diet": "eggetarian",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    },
+    {
+      "fdcId": 173757,
+      "basis": "cooked",
+      "diet": "vegan",
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "dal-rice",
+      "label": "Plain dal and rice bowl",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-172421",
+        "fdc-168935"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-172421",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168935",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "dal-rice",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-172421",
+          "fdc-168935"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    },
+    {
+      "id": "chana-salad",
+      "label": "Chana cucumber tomato salad",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-173757",
+        "fdc-168409",
+        "fdc-170457"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-173757",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168409",
+          "basis": "raw",
+          "purchasedG": 75,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-170457",
+          "basis": "raw",
+          "purchasedG": 75,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "chana-salad",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-173757",
+          "fdc-168409",
+          "fdc-170457"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    },
+    {
+      "id": "egg-rice",
+      "label": "Boiled egg and rice bowl",
+      "basis": "cooked",
+      "diet": "eggetarian",
+      "ingredients": [
+        "fdc-173424",
+        "fdc-168935"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-173424",
+          "basis": "cooked",
+          "purchasedG": 100,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168935",
+          "basis": "cooked",
+          "purchasedG": 200,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "egg-rice",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-173424",
+          "fdc-168935"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    }
+  ]
+}

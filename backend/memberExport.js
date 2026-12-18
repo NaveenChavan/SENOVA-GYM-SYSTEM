@@ -14,6 +14,8 @@ function readMemberExport(db, memberId, now = new Date()) {
       reminders: db.prepare("SELECT * FROM reminder_log WHERE memberId = ? ORDER BY id").all(memberId),
       enquiries: db.prepare("SELECT * FROM enquiries WHERE convertedMemberId = ? ORDER BY id").all(memberId),
       diet: {
+        localEntries: db.prepare("SELECT * FROM diet_local_entries WHERE member_id=?").all(memberId),
+        progress: db.prepare("SELECT * FROM diet_progress WHERE member_id=? ORDER BY taken_on,id").all(memberId),
         supplements: db.prepare("SELECT * FROM diet_supplements WHERE member_id=?").all(memberId),
         receipts: db.prepare("SELECT * FROM diet_consent_receipts WHERE member_id=? ORDER BY version").all(memberId),
         revisions: db.prepare("SELECT * FROM diet_plan_revisions WHERE member_id=? ORDER BY plan_id, revision").all(memberId),

@@ -1,11 +1,11 @@
 const {check} = require("./engine");
 const fields={
-  workspace:[], read:["revision"], catalog:["includeManual"], calculate:["intake"],
+  workspace:[], progress:[], "save-progress":["date","weight","waist","chest","hips","adherence","notes","strength"], "add-label":["label","servingG","nutrients","diet","ingredients"], "add-recipe":["label","recipe","method","yieldG","servingG","servingLabel","cookMinutes"], "pick-supplement":["revision","name","label","dose","labelValues"], read:["revision"], catalog:["includeManual"], calculate:["intake"],
   grant:["expectedConsentVersion","notice","confirm"], withdraw:["expectedConsentVersion"],
   start:["start","weeks","intake","sourceRevision"], save:["revision","version","schedule","intake"],
   finalize:["revision","version","requestId","confirm"], generate:["revision","version","confirm"],
-  swaps:["revision","version","day","entry"], swap:["revision","version","day","entry","id"],
-  close:["revision","version"], export:["revision","version","confirm"],
+  swaps:["revision","version","day","entry"], swap:["revision","version","day","entry","id","grams"],
+  close:["revision","version"], export:["revision","version","confirm","language"],
   supplement:["label","ingredients","servingG","nutrients","confirm"],
 };
 function validateRequest(op,x){

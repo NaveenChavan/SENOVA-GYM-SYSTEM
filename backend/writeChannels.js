@@ -12,6 +12,10 @@
  * its guard.
  */
 const GUARDED_CHANNELS = Object.freeze({
+  "diet-save-progress": "diet.progress",
+  "diet-add-label": "diet.label",
+  "diet-add-recipe": "diet.recipe",
+  "diet-pick-supplement": "diet.pickSupplement",
   "diet-calculate-targets": "diet.calculate",
   "diet-set-consent": "diet.grant",
   "diet-withdraw-consent": "diet.withdraw",
@@ -87,6 +91,7 @@ const GUARDED_CHANNELS = Object.freeze({
 });
 
 const UNGUARDED_CHANNELS = Object.freeze([
+  "diet-get-progress",
   "diet-status",
   "diet-get-workspace",
   "diet-get-revision",

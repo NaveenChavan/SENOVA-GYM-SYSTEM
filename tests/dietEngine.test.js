@@ -21,7 +21,8 @@ test("portion calculation uses catalog numbers",()=>{
 test("empty search returns no-fit",()=>assert.throws(()=>rotate(intake,policy,[],"2026-12-17"),/NO_FIT/));
 test("rotation explores reviewed portion sizes when standard servings cannot meet targets",()=>{
   const f={id:"fixture",label:"Fixture",ingredients:[],diet:"vegetarian",allergens:{},per100:[260,13,34,8,4],servingG:100,portionsG:[100,250]};
-  const out=rotate(intake,policy,[f],"2026-12-17");
+  assert.throws(()=>rotate(intake,policy,[f],"2026-12-17"),/VARIETY_UNAVAILABLE/);
+  const out=rotate(intake,policy,[f,{...f,id:"other"},{...f,id:"third"}],"2026-12-17");
   assert.equal(out.length,28);
   assert.ok(out.every(day=>day.every(e=>e.grams===250)));
 });

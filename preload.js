@@ -139,6 +139,11 @@ const RECEIVE_CHANNELS = new Set([
 
 const INVOKE_CHANNELS = new Set([
   "diet-status",
+  "diet-get-progress",
+  "diet-save-progress",
+  "diet-add-label",
+  "diet-add-recipe",
+  "diet-pick-supplement",
   "diet-get-workspace",
   "diet-get-revision",
   "diet-find-catalog-items",

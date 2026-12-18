@@ -39,7 +39,7 @@ test("bounded generator and swaps respect exclusions, price uncertainty and stab
   assert.throws(()=>rotate({...intake,weeklyCap:1},a.policy,a.foods,today),/NO_FIT/);
   assert.throws(()=>validate(s,{...intake,weeklyCap:100000},a.policy,a.foods.map(f=>({...f,paisePer100:null})),true),/PRICE_UNKNOWN/);
   assert.ok(targets({...intake,kg:95},{...a.policy,adjustedWeightEnabled:true}).protein[1]<95*1.4);
-  assert.equal(hash(s),"f48339c01ca91b938663f7f577896bcb1390528342dea851b88eab45922fc154");
+  assert.equal(hash(s),"cba00d7db751f41ace1662e6227919417fa447486e85a42cb497d464dfa74e86");
 });
 for(const erase of [false,true])test("all revision states and receipts purge, erase="+erase,t=>{
   const {db,id,go}=fixture(t);
@@ -103,4 +103,41 @@ test("dated regional prices expire and missing price cannot satisfy a cap",()=>{
     assert.equal(foods[0].paisePer100,null);
     assert.throws(()=>rotate({...intake,weeklyCap:10000},a.policy,foods,on),/NO_FIT/);
   }
+});
+test("consent-scoped labels, recipe entries, optional tracking and trainer supplement selections",t=>{
+  const {db,id,go}=fixture(t);go("grant",{expectedConsentVersion:0,notice:"diet.v1",confirm:true});
+  const call=(op,x)=>dietService(db,a,op,{memberId:id,...x},"staff",today);
+  const label=call("add-label",{label:"Fixture package",servingG:50,nutrients:[100,5,20,2,1],diet:"vegetarian",ingredients:["fixture"]});
+  assert.ok(call("catalog",{includeManual:true}).some(f=>f.id===label.id&&/label entered by staff/.test(f.label)));
+  call("add-recipe",{label:"Test assembled meal",method:"Combine measured food",yieldG:100,servingG:100,servingLabel:"bowl",cookMinutes:0,recipe:[{id:"fixture-1",basis:"cooked",purchasedG:100,edibleFraction:1,retention:[1,1,1,1,1]}]});
+  const progress=call("save-progress",{date:today,waist:80,adherence:80,strength:"Fixture effort"});
+  assert.equal(progress.records.length,1);
+  assert.equal(progress.trend.length,0);
+  call("save-progress",{date:"2026-12-10",weight:70});
+  const trend=call("save-progress",{date:today,weight:69});
+  assert.match(trend.reason,/fell/);
+  assert.equal(trend.trend.at(-1).average,69);
+  go("start",{start:today,weeks:1,intake});
+  call("pick-supplement",{revision:1,name:"creatine",label:"Fixture label",dose:"trainer text"});
+  go("generate",{revision:1,version:1,confirm:true});
+  go("finalize",{revision:1,version:2,confirm:true,requestId:randomUUID()});
+  const html=dietHtml(go("export",{revision:1,confirm:true,language:"hi"}));
+  assert.match(html,/trainer text/);assert.match(html,/General diet guidance, not medical advice/);
+  assert.match(html,/आहार योजना/);
+  assert.equal(readMemberExport(db,id).diet.localEntries.length,3);
+  eraseMember(db,id,"owner");
+  assert.equal(db.prepare("SELECT count(*) FROM diet_progress").pluck().get(),0);
+  assert.equal(db.prepare("SELECT count(*) FROM diet_local_entries").pluck().get(),0);
+});
+
+test("migration 016 preserves existing consent on upgrade",t=>{
+  const {db,cleanup}=makeTempDb();t.after(cleanup);
+  runMigrations(db,{migrations:DEFAULT_MIGRATIONS.slice(0,15)});
+  const member=insertMember(db);
+  db.prepare("INSERT INTO diet_consent_receipts VALUES (?,1,'diet.v1','granted','fixture','owner')").run(member.id);
+  assert.throws(()=>runMigrations(db,{snapshot(){throw Error("snapshot failed");}}));
+  assert.equal(db.pragma("user_version",{simple:true}),15);
+  runMigrations(db);
+  assert.equal(db.pragma("user_version",{simple:true}),16);
+  assert.equal(db.prepare("SELECT decision FROM diet_consent_receipts WHERE member_id=?").pluck().get(member.id),"granted");
 });

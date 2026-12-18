@@ -25,7 +25,7 @@ app.whenReady().then(async()=>{
     go("start",{start:"2026-12-17",weeks:4,intake});
     go("generate",{revision:1,version:1,confirm:true});
     go("finalize",{revision:1,version:2,requestId:randomUUID(),confirm:true});
-    const html=dietHtml(go("export",{revision:1,confirm:true}));
+    const html=dietHtml(go("export",{revision:1,confirm:true,language:process.argv[3]??"en"}));
     const window=new BrowserWindow({show:false,webPreferences:{nodeIntegration:false,contextIsolation:true,javascript:false}});
     try{
       await window.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent(html));

@@ -2454,7 +2454,7 @@ async function dietRequest(event, operation, payload) {
     writeDocumentExport(saved.filePath,pdf,app.getPath("userData"));
     return {success:true,data:{revision:payload.revision}};
   } catch (err) {
-    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","SEARCH_LIMIT","PRICE_UNKNOWN"];
+    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","VARIETY_UNAVAILABLE","SEARCH_LIMIT","PRICE_UNKNOWN"];
     const code = allowed.includes(err.message) ? err.message : "DIET_OPERATION_FAILED";
     return {success:false,error:code,code};
   }
@@ -2462,6 +2462,35 @@ async function dietRequest(event, operation, payload) {
 
 ipcMain.handle("diet-status", (event, payload) => {
   return dietRequest(event,"status",payload);
+});
+
+
+ipcMain.handle("diet-get-progress", (event, payload) => {
+  return dietRequest(event,"progress",payload);
+});
+
+ipcMain.handle("diet-save-progress", (event, payload) => {
+  const denied = guardWrite("diet.progress");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"save-progress",payload);
+});
+
+ipcMain.handle("diet-add-label", (event, payload) => {
+  const denied = guardWrite("diet.label");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"add-label",payload);
+});
+
+ipcMain.handle("diet-add-recipe", (event, payload) => {
+  const denied = guardWrite("diet.recipe");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"add-recipe",payload);
+});
+
+ipcMain.handle("diet-pick-supplement", (event, payload) => {
+  const denied = guardWrite("diet.pickSupplement");
+  if (denied) return { success:false,error:denied.error };
+  return dietRequest(event,"pick-supplement",payload);
 });
 
 ipcMain.handle("diet-get-workspace", (event, payload) => {

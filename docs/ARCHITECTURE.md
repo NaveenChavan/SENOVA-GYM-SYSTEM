@@ -528,3 +528,5 @@ RISKS / FOLLOW-UPS: ...
 ## Diet Plans
 
 Migration 015 introduces local consent receipts, plans and revisions with member-delete cascades. See [Diet Plans specification](diet-plans-spec.md). The production entry point requires approved nutrition policy and catalog assets.
+
+Migration 016 (Owner approved) adds consent-scoped diet progress and local catalog/selection entries. Member deletion and privacy erasure cascade; backups and privacy exports preserve the records. Catalog labels and recipes are manual member-specific entries. The Owner's existing supplement-nutrient authority is retained; Staff can record a member-selected supplement's label name and dose separately. No runtime data import or automatic trend-based calorie adjustment.

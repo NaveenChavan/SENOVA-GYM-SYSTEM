@@ -8,7 +8,7 @@ const {isWindowMainFrame}=require("../backend/attendance");
 const src=fs.readFileSync(require.resolve("../main.js"),"utf8");
 const blocks=splitHandlers(src).filter(b=>b.channel.startsWith("diet-"));
 const requestCode=src.slice(src.indexOf("async function dietRequest("),src.indexOf('ipcMain.handle("diet-status"'));
-const readOnlyOK=new Set(["diet-get-workspace","diet-get-revision","diet-find-catalog-items","diet-status","diet-export-pdf"]);
+const readOnlyOK=new Set(["diet-get-progress","diet-get-workspace","diet-get-revision","diet-find-catalog-items","diet-status","diet-export-pdf"]);
 const ownerOnly=new Set(["diet-export-pdf","diet-finalize","diet-withdraw-consent","diet-add-supplement"]);
 function harness(role,readOnly,extra={}){
   const frame={},webContents={mainFrame:frame},mainWindow={webContents,isDestroyed:()=>false};

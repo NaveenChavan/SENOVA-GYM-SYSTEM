@@ -1,0 +1,501 @@
+{
+  "version": "fdc-indian-seed-v1",
+  "rows": [
+    {
+      "id": "fdc-168409",
+      "label": "Cucumber, with peel, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-168409"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        15,
+        0.65,
+        3.63,
+        0.11,
+        0.5
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "168409",
+        "description": "Cucumber, with peel, raw",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/168409/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-168935",
+      "label": "Rice, white, long-grain, regular, cooked, unenriched, with salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-168935"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        130,
+        2.69,
+        28.2,
+        0.28,
+        0.4
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "168935",
+        "description": "Rice, white, long-grain, regular, cooked, unenriched, with salt",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/168935/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-170000",
+      "label": "Onions, raw",
+      "basis": "raw",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-170000"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        40,
+        1.1,
+        9.34,
+        0.1,
+        1.7
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "170000",
+        "description": "Onions, raw",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/170000/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-170457",
+      "label": "Tomatoes, red, ripe, raw, year round average",
+      "basis": "raw",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-170457"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        18,
+        0.88,
+        3.89,
+        0.2,
+        1.2
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "170457",
+        "description": "Tomatoes, red, ripe, raw, year round average",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/170457/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-172421",
+      "label": "Lentils, mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-172421"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        116,
+        9.02,
+        20.1,
+        0.38,
+        7.9
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "172421",
+        "description": "Lentils, mature seeds, cooked, boiled, without salt",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/172421/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-173424",
+      "label": "Egg, whole, cooked, hard-boiled",
+      "basis": "cooked",
+      "diet": "eggetarian",
+      "ingredients": [
+        "fdc-173424"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        155,
+        12.6,
+        1.12,
+        10.6,
+        0
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "173424",
+        "description": "Egg, whole, cooked, hard-boiled",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/173424/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "fdc-173757",
+      "label": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-173757"
+      ],
+      "allergens": {},
+      "servingG": 100,
+      "portionsG": [
+        50,
+        100,
+        150,
+        200,
+        250,
+        300
+      ],
+      "source": "USDA FoodData Central",
+      "sourceVersion": "sr-legacy-2018-04",
+      "license": "CC0-1.0",
+      "per100": [
+        164,
+        8.86,
+        27.4,
+        2.59,
+        7.6
+      ],
+      "provenance": {
+        "kind": "USDA SR Legacy",
+        "recordId": "173757",
+        "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+        "nutrientIds": [
+          1008,
+          1003,
+          1005,
+          1004,
+          1079
+        ],
+        "sourceUrl": "https://fdc.nal.usda.gov/food-details/173757/nutrients",
+        "releaseUrl": "https://fdc.nal.usda.gov/download-datasets/"
+      }
+    },
+    {
+      "id": "dal-rice",
+      "label": "Plain dal and rice bowl",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-172421",
+        "fdc-168935"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-172421",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168935",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "dal-rice",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-172421",
+          "fdc-168935"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    },
+    {
+      "id": "chana-salad",
+      "label": "Chana cucumber tomato salad",
+      "basis": "cooked",
+      "diet": "vegan",
+      "ingredients": [
+        "fdc-173757",
+        "fdc-168409",
+        "fdc-170457"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-173757",
+          "basis": "cooked",
+          "purchasedG": 150,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168409",
+          "basis": "raw",
+          "purchasedG": 75,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-170457",
+          "basis": "raw",
+          "purchasedG": 75,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "chana-salad",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-173757",
+          "fdc-168409",
+          "fdc-170457"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    },
+    {
+      "id": "egg-rice",
+      "label": "Boiled egg and rice bowl",
+      "basis": "cooked",
+      "diet": "eggetarian",
+      "ingredients": [
+        "fdc-173424",
+        "fdc-168935"
+      ],
+      "allergens": {},
+      "servingG": 300,
+      "portionsG": [
+        150,
+        300,
+        600
+      ],
+      "source": "SENOVA weighed assembly of USDA prepared ingredients",
+      "sourceVersion": "assembly-v1",
+      "license": "CC0-1.0",
+      "yieldG": 300,
+      "method": "Weigh prepared components and combine without further cooking",
+      "servingLabel": "Weighed bowl",
+      "recipe": [
+        {
+          "id": "fdc-173424",
+          "basis": "cooked",
+          "purchasedG": 100,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "fdc-168935",
+          "basis": "cooked",
+          "purchasedG": 200,
+          "edibleFraction": 1,
+          "retention": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ],
+      "provenance": {
+        "recordId": "egg-rice",
+        "kind": "weighed assembly",
+        "ingredientIds": [
+          "fdc-173424",
+          "fdc-168935"
+        ],
+        "method": "No further heat or mass loss; sum prepared amounts. No inferred cooking yields."
+      }
+    }
+  ]
+}

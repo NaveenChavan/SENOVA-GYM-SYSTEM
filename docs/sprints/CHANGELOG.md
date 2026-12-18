@@ -6,6 +6,8 @@ All notable changes to SENOVA Gym Management System.
 
 ## Unreleased — Diet Plans
 
+- Added version-two bounded 1–6 slot meal rotation, exact nutrient comparisons, offline USDA seed adapter, consent-scoped tracking and local catalog, premium workspace, and compact bilingual-heading A4 PDF. Production remains approval-gated.
+
 - Added an offline member diet workspace with separate consent, versioned drafts, manual editing, bounded generation, swaps, Owner PDF export, member privacy export, and transactional removal. Production availability requires approved assets.
 - Documented the existing Staff payment-receipt permission under D-07.
 

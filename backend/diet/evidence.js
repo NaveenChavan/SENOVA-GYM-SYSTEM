@@ -33,7 +33,8 @@ function whySnapshot(policy, intake, approval) {
     deficitCapPercent: policy.deficitCap * 100,
   };
 }
-function whyHtml(calculated) {
+function whyHtml(calculated,language="en") {
+  const hindi=language==="hi";
   const why = calculated.why;
   const target = calculated.target;
   const line = (name, value, records) => {
@@ -45,8 +46,8 @@ function whyHtml(calculated) {
   const kcal = target ? Math.round(target.kcal)+" estimated kcal/day" : "Target unavailable";
   const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g/day" : "Target unavailable";
   const deficit = why ? why.deficitPercent+"% nominal deficit; "+why.deficitCapPercent+"% policy cap" : "Target provenance unavailable";
-  return '<section><h1>Why this plan</h1><p>'+ (why?.approved ? "research-informed, dietitian-approved" : "Research-informed draft; pending dietitian approval")+"</p>"+
-    line("Calories",kcal,why?.calories)+line("Protein",protein,why?.protein)+line("Deficit",deficit,why?.deficit)+
+  return '<section><h1>'+(hindi?'यह योजना क्यों · Why this plan':'Why this plan')+'</h1><p>'+ (why?.approved ? "research-informed, dietitian-approved" : "Research-informed draft; pending dietitian approval")+"</p>"+
+    line(hindi?"कैलोरी · Calories":"Calories",kcal,why?.calories)+line(hindi?"प्रोटीन · Protein":"Protein",protein,why?.protein)+line(hindi?"ऊर्जा घाटा · Deficit":"Deficit",deficit,why?.deficit)+
     "<p>Targets are deterministic estimates. Practice-based settings need professional review and do not guarantee outcomes.</p></section>";
 }
 module.exports = { screenKeys, whySnapshot, whyHtml };
