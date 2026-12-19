@@ -10,16 +10,28 @@ const {localDateStr}=require("../shared/dates");
 const {languages}=require("../backend/diet/translations");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
-const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive");
+const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan");
 const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","save-draft":"save","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
-  assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
+  assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");assert.ok(!showPlan||interactive,"Example plan requires interactive demo");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
   for(const c of ["A","B","C"])insertMember(fixture.db,{name:"Review member "+c});
   const a=previewAssets(),actor={role:"owner",session:"smoke"};
   const context={actor,demo};
+  if(showPlan){
+    const memberId=1,today=localDateStr();
+    const sampleForm={age:30,kg:70.5,cm:175,sex:"male",goal:"maintain",days:[],time:"07:00",minutes:30,intensity:"moderate",screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(a.policy).map(key=>[key,"no"]))};
+    const sampleQuiz={diet:"vegan",meals:3,foodSource:"home",cuisine:"mixed",activity:"seated",budget:"flexible",avoid:[],supplements:[]};
+    const sample=(op,payload)=>dietService(fixture.db,a,op,{memberId,...payload},"owner",today,undefined,context);
+    sample("grant",{expectedConsentVersion:0,notice:"diet.v1",confirm:true});
+    sample("checkpoint",{payload:{form:sampleForm,quiz:sampleQuiz,step:0,view:"plan"}});
+    const started=sample("start",{start:today,weeks:4,fast:{form:sampleForm,quiz:sampleQuiz}});
+    sample("generate",{revision:started.revision,version:1,confirm:true});
+  }
+  let failNextGeneration=!interactive;
   ipcMain.handle("diet-ui-smoke",(_event,ch,payload)=>{
     try{
+      if(ch==="diet-generate-rotation"&&failNextGeneration){failNextGeneration=false;return {success:false,error:"NO_FIT"};}
       if(ch==="diet-batch")return {success:true,data:F.batchRows(fixture.db,actor,localDateStr())};
       if(ch==="diet-bulk-approve"){const data=fixture.db.transaction(()=>payload.items.map(item=>dietService(fixture.db,a,"finalize",{...item,confirm:true},"owner",localDateStr(),undefined,context)))();return {success:true,data};}
       return {success:true,data:dietService(fixture.db,a,ops[ch.slice(5)],payload,"owner",localDateStr(),undefined,context)};
@@ -28,7 +40,7 @@ async function run(){
   const {createServer}=await import("vite");
   server=await createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"error"});await server.listen();
   win=new BrowserWindow({width:1440,height:1050,show:interactive,webPreferences:{offscreen:!interactive,preload:path.join(__dirname,"diet-ui-smoke-preload.js"),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
-  await win.loadURL("http://127.0.0.1:"+server.httpServer.address().port+"/scripts/diet-ui-smoke.html"+(demo?"?demo":""));
+  await win.loadURL("http://127.0.0.1:"+server.httpServer.address().port+"/scripts/diet-ui-smoke.html"+(demo?"?demo"+(showPlan?"&plan":""):""));
   if(interactive){win.show();win.focus();await new Promise(resolve=>win.once("closed",resolve));return;}
   const js=code=>win.webContents.executeJavaScript(code);
   const wait=async text=>{for(let j=0;j<150;j++){if(await js("document.body.innerText.includes("+JSON.stringify(text)+")"))return;await new Promise(r=>setTimeout(r,80));}throw Error("UI text missing: "+text+" | "+await js("document.body.innerText.slice(0,650)"));};
@@ -55,6 +67,17 @@ async function run(){
     await field(t("age"),18);await wait(t("referral"));await snapshot(lang+"-03a-hard-stop");
     await field(t("age"),30);await field(t("sex"),"male");await field(t("height"),175);await field(t("weight"),70.5);await click(t("noHealthConcerns"));
     await field(t("diet"),"vegan");
+    if(i===0){
+      // Exercise the actual excessive weekly-load profile, without changing the policy.
+      await js("document.querySelectorAll('.fast-week')[0].querySelectorAll('button')[0].click()");
+      await js("document.querySelectorAll('.fast-week')[0].querySelectorAll('button')[1].click()");
+      await field(t("duration"),240);await field(t("intensity"),"vigorous");
+      await wait(t("workoutRange"));await snapshot(lang+"-workout-limit",".fast-error");
+      assert.ok(await js("document.querySelector('.simple-generate').disabled"));
+      await field(t("duration"),30);await field(t("intensity"),"moderate");
+      await js("document.querySelectorAll('.fast-week')[0].querySelectorAll('button')[0].click()");
+      await js("document.querySelectorAll('.fast-week')[0].querySelectorAll('button')[1].click()");
+    }
     if(i!==0){
       const expanded=await js("(()=>{const e=[...document.querySelectorAll('summary')].find(x=>x.textContent.includes("+JSON.stringify(t("addSupplements"))+"));if(!e)return false;e.click();return true})()");
       assert.ok(expanded,"Expand optional supplement choices");
@@ -64,8 +87,21 @@ async function run(){
       await snapshot(lang+"-04-supplements",".supplement-section");
     }
     await snapshot(lang+"-03-intake");await snapshot(lang+"-05-generate",".simple-generate");
-    const formActions=taps;taps=0;await click(t("generatePlan"));
-    await wait(t("household"));await wait(t("regenerate"));if(i!==0){await wait(t("supp.whey_protein"));await wait(t("supp.creatine"));}await snapshot(lang+"-12-review");
+    const formActions=taps;taps=0;
+    if(i===0){
+      await click(t("generatePlan"));await wait(t("noFit"));
+      assert.ok(await js("document.querySelector('.general-diet-form') && !document.querySelector('.generated-plan')"),"Failed generation stays on intake");
+      assert.ok(await js("(()=>{const r=document.querySelector('.general-diet-form [role=alert]').getBoundingClientRect();return r.top>=0&&r.top<innerHeight})()"),"Generation error visible");
+      await snapshot(lang+"-failed-generation",".general-diet-form [role=alert]");
+      // The next click retries from the same saved intake; the one-shot error is gone.
+      taps=0;
+    }
+    await click(t("generatePlan"));
+    await wait(t("household"));await wait(t("regenerate"));
+    assert.ok(await js("document.querySelectorAll('.fast-meal').length === 3"),"Generated meals visible");
+    assert.ok(await js("(()=>{const r=document.querySelector('.fast-meal').getBoundingClientRect();return r.top>=0&&r.top<innerHeight&&r.bottom>0})()"),"First meal is in the viewport after generation");
+    assert.ok(await js("document.querySelector('.fast-meal h3').textContent.trim().length > 0"),"Actual dish name");
+    await field(t("day"),28);assert.ok(await js("document.querySelectorAll('.fast-meal').length === 3 && document.querySelector('.fast-day select').value==='28'"));await field(t("day"),1);if(i!==0){await wait(t("supp.whey_protein"));await wait(t("supp.creatine"));}await snapshot(lang+"-12-review",".generated-plan");
     const standardTaps=taps;
     if(i===0){
       assert.ok(await js("(()=>{const d=document.querySelector('.supplement-section');if(!d)return false;d.open=true;return true})()"));

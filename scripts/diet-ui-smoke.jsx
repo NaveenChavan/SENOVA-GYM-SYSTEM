@@ -13,7 +13,7 @@ const demo=new URLSearchParams(location.search).has("demo");
 
 export function DemoWorkspace(){
   const [tab,setTab]=useState("dietPlans");
-  const [memberId,setMemberId]=useState(null);
+  const [memberId,setMemberId]=useState(new URLSearchParams(location.search).has("plan")?1:null);
   return <div className="workspace-shell">
     <Sidebar demoOnly activeTab={tab} setActiveTab={setTab} role="owner" gymName="SENOVA Gym" ownerIdentity="Demo workspace"/>
     <main className="workspace-main">

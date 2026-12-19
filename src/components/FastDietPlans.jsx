@@ -13,7 +13,7 @@ import GeneralDietForm,{SupplementPicker} from "./GeneralDietForm";
 const resources={en,hi,kn};
 const defaults={age:"",kg:"",cm:"",sex:"",goal:"maintain",days:[],time:"07:00",minutes:30,intensity:"moderate",screen:{}};
 const baseQuiz={diet:"vegetarian",meals:3,foodSource:"home",cuisine:"mixed",activity:"seated",budget:"flexible",avoid:[],supplements:[]};
-const errors={REFERRAL_REQUIRED:"referral",OUTSIDE_POLICY:"referral",CATALOG_TOO_SMALL:"noFit",NO_FIT:"noFit",SEARCH_LIMIT:"noFit",DRAFT_EXISTS:"draftExists",TRANSLATION_REVIEW_REQUIRED:"translationOverride",DISABLED:"preview"};
+const errors={REFERRAL_REQUIRED:"referral",OUTSIDE_POLICY:"outsidePolicy",CATALOG_TOO_SMALL:"noFit",NO_FIT:"noFit",SEARCH_LIMIT:"noFit",DRAFT_EXISTS:"draftExists",TRANSLATION_REVIEW_REQUIRED:"translationOverride",DISABLED:"preview"};
 const ipc=(op,data)=>window.electron.ipcRenderer.invoke("diet-"+op,data);
 const Button=({children,primary=false,...props})=><button className={"dp-button"+(primary?" primary":"")} type="button" {...props}>{children}</button>;
 const Field=({label,children})=><label className="dp-field"><span>{label}</span>{children}</label>;
@@ -24,14 +24,18 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
   const [view,setView]=useState("intake"),[draft,setDraft]=useState(null),[day,setDay]=useState(0),[swap,setSwap]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[batch,setBatch]=useState([]),[override,setOverride]=useState(false),[confirmWithdraw,setConfirmWithdraw]=useState(false);
   const [planSupplements,setPlanSupplements]=useState([]);
   const [checkin,setCheckin]=useState({weightMode:"",weight:"",hunger:"",energy:""}),[checkStep,setCheckStep]=useState(0);
-  const running=useRef(false),selected=useRef(id);
+  const running=useRef(false),selected=useRef(id),planHeading=useRef(null),errorNotice=useRef(null);
   selected.current=id;
   const t=k=>resources[lang][String(k)]?.text??en[String(k)]?.text??String(k);
   const invoke=async(op,data={},memberId=id)=>{const r=await ipc(op,{memberId:Number(memberId),...data});if(!r.success)throw Error(r.code??r.error??"INVALID_INPUT");return r.data;};
   async function act(fn){if(running.current)return;running.current=true;setBusy(true);setError("");try{await fn();}catch(e){setError(e.message);}finally{running.current=false;setBusy(false);}}
   async function openRevision(revision,member=id,recordReview=true){
     const r=await invoke("get-revision",{revision},member);
-    if(r.state==="draft"&&r.schedule.every(d=>d.length)&&recordReview&&!readOnly&&!demo)await invoke("mark-review",{revision:r.revision,version:r.version},member);
+    if(selected.current!==member)return;
+    if(!r.schedule.length||!r.schedule.every(d=>d.length)){
+      setDraft(null);setView("intake");setError("NO_FIT");return;
+    }
+    if(r.state==="draft"&&recordReview&&!readOnly&&!demo)await invoke("mark-review",{revision:r.revision,version:r.version},member);
     if(selected.current!==member)return;
     setDraft(r);setPlanSupplements(r.calculated.selectedSupplements??[]);setDay(0);setSwap(null);setOverride(false);setView("plan");
   }
@@ -50,12 +54,27 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
   useEffect(()=>{if(!id||!enabled)return;setWs(null);setError("");setDraft(null);load(id).catch(e=>{if(selected.current===id)setError(e.message);});},[id,enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   const stopped=Number(form.age)>0&&Number(form.age)<19||["pregnancy_lactation","eating_disorder","kidney"].some(k=>form.screen?.[k]==="yes");
   const referral=stopped||Object.values(form.screen??{}).some(v=>["yes","unknown"].includes(v));
-  const ready=!!ws?.active&&!referral&&Number.isInteger(Number(form.age))&&Number(form.age)>=19&&Number(form.kg)>0&&Number(form.cm)>0&&["male","female"].includes(form.sex)&&ws.flags.every(k=>form.screen[k]==="no");
+  const workoutLimits=ws?.workoutLimits;
+  const workoutLoad=form.days.length*Number(form.minutes)*workoutLimits?.points[form.intensity];
+  const workoutOutOfRange=!!workoutLimits&&workoutLoad>workoutLimits.maxLoad;
+  const ready=!!ws?.active&&!workoutOutOfRange&&!referral&&Number.isInteger(Number(form.age))&&Number(form.age)>=19&&Number(form.kg)>0&&Number(form.cm)>0&&["male","female"].includes(form.sex)&&ws.flags.every(k=>form.screen[k]==="no");
   useEffect(()=>{
     if(!enabled||!id||!ws?.active||readOnly||busy||view!=="intake")return;
     const timer=setTimeout(()=>invoke("save-checkpoint",{payload:{form,quiz,step:0,view:"intake"}}).catch(()=>{}),500);
     return ()=>clearTimeout(timer);
   },[enabled,id,ws?.active,readOnly,busy,view,form,quiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if(view==="plan"&&draft){
+      planHeading.current?.scrollIntoView({block:"start"});
+      planHeading.current?.focus({preventScroll:true});
+    }
+  },[view,draft?.revision]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if(error&&!busy){
+      errorNotice.current?.scrollIntoView({block:"center"});
+      errorNotice.current?.focus({preventScroll:true});
+    }
+  },[error,busy]);
   async function generate(q){
     const checkpoint={form:{...form,age:Number(form.age),kg:Number(form.kg),cm:Number(form.cm),minutes:Number(form.minutes)},quiz:q,step:0,view:"plan"};
     // The main process validates and normalizes the form/quiz and starts the draft.
@@ -64,12 +83,12 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
     const pending=current.history.find(r=>r.state==="draft");
     if(pending){
       const saved=await invoke("get-revision",{revision:pending.revision});
+      if(saved.schedule.every(d=>d.length)&&saved.schedule.length){await openRevision(saved.revision);return;}
       if(saved.schedule.some(d=>d.length))throw Error("DRAFT_EXISTS");
       await invoke("close-draft",{revision:saved.revision,version:saved.version});
     }
     const started=await invoke("start-draft",{start:localDateStr(),weeks:4,fast:{form:checkpoint.form,quiz:q}});
-    try{await invoke("generate-rotation",{revision:started.revision,version:1,confirm:true});}
-    catch(e){await openRevision(started.revision);throw e;}
+    await invoke("generate-rotation",{revision:started.revision,version:1,confirm:true});
     await openRevision(started.revision);
   }
   async function showBatch(){const r=await ipc("batch");if(!r.success)throw Error(r.error);setBatch(r.data);setView("batch");}
@@ -97,7 +116,7 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
     {demo&&<div className="fast-demo" role="status">{lang==="en"?"DEMO DATA":t("demo")+" · DEMO DATA"}</div>}
     {ws?.policyStatus!=="approved"&&<div className="dp-notice">{t("preview")}</div>}
     {readOnly&&<p className="dp-notice">{t("readonly")}</p>}
-    {errorText&&<div className="dp-notice fast-error" role="alert">{errorText}</div>}
+    {errorText&&!(view==="intake"&&ws?.active)&&<div ref={errorNotice} tabIndex={-1} className="dp-notice fast-error" role="alert">{errorText}</div>}
     {!role?<div className="dp-panel">Unlock the workspace.</div>:!enabled?<div className="dp-panel"><h2>{t("preview")}</h2><p>260 sourced catalog records · 60 standard dishes. {t("pending")}</p><p>{t("household")}</p></div>:<>
       <div className="simple-utility">
         {draft&&view!=="plan"&&<Button disabled={busy} onClick={()=>setView("plan")}>{t("plan")}</Button>}
@@ -111,8 +130,8 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
       <Field label={t("member")}><select disabled={busy} value={id} onChange={e=>chooseMember(e.target.value)}><option value="">{t("selectMember")}</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
       {view==="batch"?<section className="dp-panel"><h2>{t("batch")}</h2><Button primary disabled={busy||readOnly||demo||!batch.some(r=>r.status==="review"&&r.reviewed)} onClick={()=>act(async()=>{const r=await ipc("bulk-approve",{confirm:true,items:batch.filter(r=>r.status==="review"&&r.reviewed).map(r=>({memberId:r.id,revision:r.revision,version:r.version,requestId:crypto.randomUUID()}))});if(!r.success)throw Error(r.error);await showBatch();})}>{t("approveAll")}</Button><div className="fast-queue">{batch.map(r=><button key={r.id} className="fast-row" disabled={busy} onClick={()=>{if(id===r.id&&r.revision)act(()=>openRevision(r.revision));else {setId(r.id);setView("intake");}}}><strong>{r.name}</strong><span>{t(r.status)} {r.reviewed&&"✓"}</span><IconChevronRight/></button>)}</div></section>:!id?<section className="dp-panel dp-empty fast-member-picker"><h2>{t("selectMember")}</h2>{members.length?<div className="fast-queue">{members.map(m=><button className="fast-row" key={m.id} onClick={()=>chooseMember(m.id)}><strong>{m.name}</strong><IconChevronRight/></button>)}</div>:<p>{t("noMembers")}</p>}</section>:!ws?<p>{t("loading")}</p>:!ws.active?<section className="dp-panel"><h2>{t("consent")}</h2><p>{t("consentText")}</p><Button primary disabled={busy||readOnly} onClick={()=>act(async()=>{await invoke("set-consent",{expectedConsentVersion:ws.consentVersion,notice:ws.notice,confirm:true});await load(id);})}>{t("consent")}</Button></section>:<>
         {confirmWithdraw&&<div className="fast-toolbar"><Button onClick={()=>setConfirmWithdraw(false)}>{t("back")}</Button><Button primary disabled={readOnly||busy} onClick={()=>act(async()=>{await invoke("withdraw-consent",{expectedConsentVersion:ws.consentVersion});setConfirmWithdraw(false);setDraft(null);setView("intake");await load(id);})}>{t("withdraw")} · {t("yes")}</Button></div>}
-        {view==="intake"&&<GeneralDietForm key={id} form={form} setForm={setForm} preferences={quiz} setPreferences={setQuiz} flags={ws.flags} ready={ready} referral={referral} busy={busy} readOnly={readOnly} lang={lang} t={t} onGenerate={()=>act(()=>generate(quiz))}/>}
-        {view==="plan"&&draft&&<section className="dp-panel"><h2>{t("plan")}</h2><div className="simple-plan-summary"><strong>{num(draft.calculated.totals?.[day]?.[0])} kcal</strong><span>{t("protein")} {num(draft.calculated.totals?.[day]?.[1],1)} g</span><span>{draft.schedule[day]?.length} {t("meals")}</span></div><p>{t("household")} · {draft.calculated.days?.[day]?.estimatedPaise==null?t("priceUnknown"):"₹"+(draft.calculated.days[day].estimatedPaise/100).toFixed(0)}</p>{draft.calculated.varietyLimited&&<p role="status" className="dp-notice">{t("varietyLimited")}</p>}<div className="fast-day"><Button disabled={day===0} onClick={()=>{setDay(d=>d-1);setSwap(null);}}><IconChevronLeft/></Button><span>{t("day")} {day+1} / {draft.schedule.length}</span><Button disabled={day===draft.schedule.length-1} onClick={()=>{setDay(d=>d+1);setSwap(null);}}><IconChevronRight/></Button></div>{draft.schedule[day]?.map((e,j)=><article key={j} className="fast-meal"><div className="fast-meal-icon"><IconGrid size={22}/></div><div><small>{draft.calculated.mealTimes?.[e.slot??j]}</small><h3>{labelFor(e)}</h3><p>{draft.calculated.standardPortions?.[e.id]?(e.grams/draft.calculated.standardPortions[e.id].grams).toFixed(2)+" "+t("katori")+" · "+t("standard"):e.grams+" g"}</p><details><summary>{t("details")}</summary>{e.grams} g · {num(draft.calculated.mealDetails?.[day]?.entries?.[j]?.[1],1)} g {t("protein")}</details></div>{draft.state==="draft"&&<Button disabled={busy||readOnly} onClick={()=>act(async()=>setSwap({j,options:await invoke("preview-swaps",{revision:draft.revision,version:draft.version,day,entry:j})}))}>{t("swap")}</Button>}</article>)}{swap&&<div className="dp-drawer"><h3>{t("swap")}</h3><Button onClick={()=>setSwap(null)}>{t("back")}</Button>{swap.options.length===0&&<p>{t("noFit")}</p>}{swap.options.map(o=><Button key={o.id+o.grams} onClick={()=>act(async()=>{await invoke("apply-swap",{revision:draft.revision,version:draft.version,day,entry:swap.j,id:o.id,grams:o.grams});await openRevision(draft.revision);})}>{resources[lang]["dish."+o.id]?.text??o.label}</Button>)}</div>}
+        {view==="intake"&&<GeneralDietForm key={id} form={form} setForm={setForm} preferences={quiz} setPreferences={setQuiz} flags={ws.flags} ready={ready} referral={referral} workoutOutOfRange={workoutOutOfRange} errorText={errorText} errorNotice={errorNotice} busy={busy} readOnly={readOnly} lang={lang} t={t} onGenerate={()=>act(()=>generate(quiz))}/>}
+        {view==="plan"&&draft&&<section className="dp-panel generated-plan"><h2 ref={planHeading} tabIndex={-1}>{t("generatedPlan")}</h2><div className="simple-plan-summary"><strong>{num(draft.calculated.totals?.[day]?.[0])} kcal</strong><span>{t("protein")} {num(draft.calculated.totals?.[day]?.[1],1)} g</span><span>{draft.schedule[day]?.length} {t("meals")}</span></div><p>{t("household")} · {draft.calculated.days?.[day]?.estimatedPaise==null?t("priceUnknown"):"₹"+(draft.calculated.days[day].estimatedPaise/100).toFixed(0)}</p>{draft.calculated.varietyLimited&&<p role="status" className="dp-notice">{t("varietyLimited")}</p>}<div className="fast-day"><Button aria-label={t("previousDay")} disabled={day===0} onClick={()=>{setDay(d=>d-1);setSwap(null);}}><IconChevronLeft/></Button><Field label={t("day")}><select value={day+1} onChange={e=>{setDay(Number(e.target.value)-1);setSwap(null);}}>{draft.schedule.map((_,index)=><option key={index} value={index+1}>{t("day")} {index+1} / {draft.schedule.length}</option>)}</select></Field><Button aria-label={t("nextDay")} disabled={day===draft.schedule.length-1} onClick={()=>{setDay(d=>d+1);setSwap(null);}}><IconChevronRight/></Button></div>{draft.schedule[day]?.map((e,j)=><article key={j} className="fast-meal"><div className="fast-meal-icon"><IconGrid size={22}/></div><div><small>{draft.calculated.mealTimes?.[e.slot??j]}</small><h3>{labelFor(e)}</h3><p>{draft.calculated.standardPortions?.[e.id]?(e.grams/draft.calculated.standardPortions[e.id].grams).toFixed(2)+" "+t("katori")+" · "+t("standard"):e.grams+" g"}</p><details><summary>{t("details")}</summary>{e.grams} g · {num(draft.calculated.mealDetails?.[day]?.entries?.[j]?.[1],1)} g {t("protein")}</details></div>{draft.state==="draft"&&<Button disabled={busy||readOnly} onClick={()=>act(async()=>setSwap({j,options:await invoke("preview-swaps",{revision:draft.revision,version:draft.version,day,entry:j})}))}>{t("swap")}</Button>}</article>)}{swap&&<div className="dp-drawer"><h3>{t("swap")}</h3><Button onClick={()=>setSwap(null)}>{t("back")}</Button>{swap.options.length===0&&<p>{t("noFit")}</p>}{swap.options.map(o=><Button key={o.id+o.grams} onClick={()=>act(async()=>{await invoke("apply-swap",{revision:draft.revision,version:draft.version,day,entry:swap.j,id:o.id,grams:o.grams});await openRevision(draft.revision);})}>{resources[lang]["dish."+o.id]?.text??o.label}</Button>)}</div>}
           {!!draft.calculated.selectedSupplements?.length&&<div className="simple-section"><h3>{t("supplements")}</h3><ul className="simple-supplement-list">{draft.calculated.selectedSupplements.map(item=><li key={item.id}>{t("supp."+item.id)}{item.name?" · "+item.name:""}{item.instructions?" · "+item.instructions:""}</li>)}</ul></div>}
           {draft.state==="draft"&&draft.intake.preferences&&draft.schedule.every(d=>d.length)&&<SupplementPicker selections={planSupplements} onChange={setPlanSupplements} t={t} disabled={busy||readOnly} dirty={supplementsDirty} onSave={()=>act(async()=>{
             await invoke("save-draft",{revision:draft.revision,version:draft.version,supplementSelections:planSupplements});

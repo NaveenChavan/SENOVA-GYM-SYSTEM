@@ -40,7 +40,7 @@ export function SupplementPicker({selections,onChange,t,disabled=false,onSave,di
   </details>;
 }
 
-export default function GeneralDietForm({form,setForm,preferences,setPreferences,flags,ready,referral,busy,readOnly,lang,t,onGenerate}){
+export default function GeneralDietForm({form,setForm,preferences,setPreferences,flags,ready,referral,workoutOutOfRange,errorText,errorNotice,busy,readOnly,lang,t,onGenerate}){
   const [showMedical,setShowMedical]=useState(Object.values(form.screen??{}).some(answer=>answer==="yes"||answer==="unknown"));
   const change=(key,value)=>setForm(previous=>({...previous,[key]:value}));
   const choose=(key,value)=>setPreferences(previous=>({...previous,[key]:value}));
@@ -76,6 +76,7 @@ export default function GeneralDietForm({form,setForm,preferences,setPreferences
             <NumberField label={t("duration")} step="1" value={form.minutes} onChange={value=>change("minutes",value)}/>
             <Choice label={t("intensity")} values={["light","moderate","vigorous"]} value={form.intensity} onChange={value=>change("intensity",value)} t={t}/>
           </div>}
+          {workoutOutOfRange&&<p className="fast-error" role="alert">{t("workoutRange")}</p>}
         </div>
         <div className="simple-section">
           <h3>{t("foodPreferences")}</h3>
@@ -107,7 +108,8 @@ export default function GeneralDietForm({form,setForm,preferences,setPreferences
             <div className="dp-form-grid">{flags.map(key=><Choice key={key} label={t(key)} values={["no","yes","unknown"]} value={form.screen[key]} placeholder="—" onChange={value=>change("screen",{...form.screen,[key]:value})} t={t}/>)}</div>
           </details>
         </div>
-        {!ready&&!referral&&!readOnly&&!busy&&<p className="dp-muted" role="status">{t("completeDetails")}</p>}
+        {!ready&&!referral&&!readOnly&&!busy&&<p className="dp-muted" role="status">{t(workoutOutOfRange?"checkWorkout":"completeDetails")}</p>}
+        {errorText&&<div ref={errorNotice} tabIndex={-1} className="dp-notice fast-error" role="alert">{errorText}</div>}
         <button className="dp-button primary simple-generate" type="submit" disabled={!ready||busy||readOnly}>{busy?t("generating"):t("generatePlan")}</button>
       </fieldset>
     </form>

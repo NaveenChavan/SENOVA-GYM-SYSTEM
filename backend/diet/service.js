@@ -38,7 +38,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     const history=active?db.prepare("SELECT revision,state,edit_version,review_on FROM diet_plan_revisions WHERE member_id=? AND consent_version=? ORDER BY revision DESC").all(id,consent.version):[];
     const weight=active?db.prepare("SELECT takenOn,weightKg FROM measurements WHERE memberId=? AND takenOn BETWEEN ? AND ? AND weightKg IS NOT NULL ORDER BY takenOn DESC,id DESC LIMIT 1").get(id,addDays(today,-policy.weightDays),today):null;
     const saved=active?db.prepare("SELECT payload FROM diet_intake_checkpoints WHERE member_id=? AND consent_version=?").pluck().get(id,consent.version):null;
-    return {checkpoint:saved?JSON.parse(saved):null,active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:screenKeys(policy),policyStatus:policy.status,progress:active?W.readProgress(db,id,consent.version):null,local:active?W.readLocal(db,id,consent.version):[]};
+    return {checkpoint:saved?JSON.parse(saved):null,active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:screenKeys(policy),policyStatus:policy.status,workoutLimits:{maxLoad:policy.loadUpper.at(-1),points:policy.loadPoints},progress:active?W.readProgress(db,id,consent.version):null,local:active?W.readLocal(db,id,consent.version):[]};
   }
   check(active,"CONSENT_REQUIRED");
   if(op==="checkpoint")return F.checkpoint(db,id,consent.version,x.payload,now);

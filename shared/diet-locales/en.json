@@ -990,5 +990,29 @@
   "saveSupplements": {
     "text": "Save supplements",
     "review_status": "reviewed"
+  },
+  "workoutRange": {
+    "text": "This workout schedule exceeds the draft policy's supported weekly load. Verify the actual workout days, duration and intensity. A plan for this schedule needs dietitian review.",
+    "review_status": "reviewed"
+  },
+  "checkWorkout": {
+    "text": "Review the workout schedule above before generating a plan.",
+    "review_status": "reviewed"
+  },
+  "outsidePolicy": {
+    "text": "A plan could not be generated within the current draft policy. Verify the age, height, weight, goal and workout details. If these are correct, seek dietitian review.",
+    "review_status": "reviewed"
+  },
+  "generatedPlan": {
+    "text": "Your 28-day meal plan",
+    "review_status": "reviewed"
+  },
+  "previousDay": {
+    "text": "Previous day",
+    "review_status": "reviewed"
+  },
+  "nextDay": {
+    "text": "Next day",
+    "review_status": "reviewed"
   }
 }

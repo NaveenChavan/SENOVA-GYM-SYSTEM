@@ -990,5 +990,29 @@
   "saveSupplements": {
     "text": "ಪೂರಕಗಳನ್ನು ಉಳಿಸಿ",
     "review_status": "machine"
+  },
+  "workoutRange": {
+    "text": "ಈ ವ್ಯಾಯಾಮ ವೇಳಾಪಟ್ಟಿ ಕರಡು ನೀತಿಯ ವಾರದ ಮಿತಿಯನ್ನು ಮೀರಿದೆ. ನಿಜವಾದ ದಿನಗಳು, ಅವಧಿ ಮತ್ತು ತೀವ್ರತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ. ಈ ವೇಳಾಪಟ್ಟಿಗೆ ಆಹಾರ ತಜ್ಞರ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.",
+    "review_status": "machine"
+  },
+  "checkWorkout": {
+    "text": "ಯೋಜನೆ ರಚಿಸುವ ಮೊದಲು ಮೇಲಿನ ವ್ಯಾಯಾಮ ವೇಳಾಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    "review_status": "machine"
+  },
+  "outsidePolicy": {
+    "text": "ಪ್ರಸ್ತುತ ಕರಡು ನೀತಿಯಡಿ ಯೋಜನೆಯನ್ನು ರಚಿಸಲಾಗಲಿಲ್ಲ. ವಯಸ್ಸು, ಎತ್ತರ, ತೂಕ, ಗುರಿ ಮತ್ತು ವ್ಯಾಯಾಮ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಅವು ಸರಿಯಾಗಿದ್ದರೆ ಆಹಾರ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "review_status": "machine"
+  },
+  "generatedPlan": {
+    "text": "ನಿಮ್ಮ 28 ದಿನಗಳ ಆಹಾರ ಯೋಜನೆ",
+    "review_status": "machine"
+  },
+  "previousDay": {
+    "text": "ಹಿಂದಿನ ದಿನ",
+    "review_status": "machine"
+  },
+  "nextDay": {
+    "text": "ಮುಂದಿನ ದಿನ",
+    "review_status": "machine"
   }
 }

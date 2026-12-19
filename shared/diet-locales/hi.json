@@ -990,5 +990,29 @@
   "saveSupplements": {
     "text": "सप्लीमेंट सहेजें",
     "review_status": "machine"
+  },
+  "workoutRange": {
+    "text": "यह वर्कआउट शेड्यूल ड्राफ्ट पॉलिसी की साप्ताहिक सीमा से अधिक है। वास्तविक दिन, अवधि और तीव्रता जाँचें। इस शेड्यूल के लिए डाइटिशियन की समीक्षा ज़रूरी है।",
+    "review_status": "machine"
+  },
+  "checkWorkout": {
+    "text": "प्लान बनाने से पहले ऊपर का वर्कआउट शेड्यूल जाँचें।",
+    "review_status": "machine"
+  },
+  "outsidePolicy": {
+    "text": "मौजूदा ड्राफ्ट पॉलिसी के तहत प्लान नहीं बन सका। उम्र, लंबाई, वजन, लक्ष्य और वर्कआउट की जानकारी जाँचें। सही होने पर डाइटिशियन से समीक्षा कराएँ।",
+    "review_status": "machine"
+  },
+  "generatedPlan": {
+    "text": "आपका 28 दिन का डाइट प्लान",
+    "review_status": "machine"
+  },
+  "previousDay": {
+    "text": "पिछला दिन",
+    "review_status": "machine"
+  },
+  "nextDay": {
+    "text": "अगला दिन",
+    "review_status": "machine"
   }
 }
