@@ -1,6 +1,7 @@
 const { createHash } = require("node:crypto");
 const { screenKeys } = require("./evidence");
 const E = require("./exact");
+const {validSelections}=require("./supplementSelections");
 const { addDays } = require("../../shared/dates.js");
 function check(ok, code = "INVALID_INPUT") { if (!ok) throw new Error(code); }
 function between(n, [lo, hi]) { return Number.isFinite(n) && n >= lo && n <= hi; }
@@ -12,7 +13,7 @@ function canonical(x) {
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
   check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes","flexibleTimes","maxCookMinutes","preferences"].includes(k)));
-  if(i.preferences!=null)check(Object.keys(i.preferences).every(k=>["foodSource","cuisine","budget","supplement","variant"].includes(k))&&["home","mess","hostel"].includes(i.preferences.foodSource)&&["south","north","mixed"].includes(i.preferences.cuisine)&&["economical","moderate","flexible"].includes(i.preferences.budget)&&["yes","no","later"].includes(i.preferences.supplement)&&(i.preferences.variant==null||Number.isSafeInteger(i.preferences.variant)&&i.preferences.variant>=0));
+  if(i.preferences!=null)check(Object.keys(i.preferences).every(k=>["foodSource","cuisine","budget","supplement","supplements","variant"].includes(k))&&["home","mess","hostel"].includes(i.preferences.foodSource)&&["south","north","mixed"].includes(i.preferences.cuisine)&&["economical","moderate","flexible"].includes(i.preferences.budget)&&["yes","no","later"].includes(i.preferences.supplement)&&(i.preferences.supplements==null||validSelections(i.preferences.supplements))&&(i.preferences.variant==null||Number.isSafeInteger(i.preferences.variant)&&i.preferences.variant>=0));
   check(i.screen && Object.keys(i.screen).every(k=>screenKeys(p).includes(k)));
   check(i && screenKeys(p).every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
   check(Number.isInteger(i.age) && i.age >= 19 && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
@@ -124,6 +125,10 @@ function validate(schedule,i,p,foods,complete) {
 function rotationSeed(i,p,foods,start) {
   const preferences={...i};
   delete preferences.screenedOn;
+  if(preferences.preferences){
+    const {supplement: _interest, supplements: _selections, ...mealPreferences}=preferences.preferences;
+    preferences.preferences=mealPreferences;
+  }
   // New required safety answers are checked before rotation. Preserve the
   // existing seed for an otherwise identical, eligible plan.
   preferences.screen = Object.fromEntries(p.flags.map(key => [key, i.screen[key]]));

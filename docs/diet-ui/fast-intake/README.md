@@ -28,3 +28,7 @@ For an interactive isolated demonstration:
 The demo uses a disposable database, cannot approve or export client plans, and does not open the gym database.
 
 The **Generate Diet Plan** item is directly below Members in the Daily sidebar group. In the demo, open it or select a member from the Members page; the intake landing also provides clickable member cards. The production feature remains off, so the real workspace opens its preview while the isolated demo runs the intake workflow. [Sidebar capture](demo-sidebar.png).
+
+### Latest simplified flow
+
+The Owner replaced the separate quiz screens with a single **General Diet Plan** form. The earlier screenshots document the previous workflow. Current captures: [one intake form](../general-diet-plan/single-form.png), [optional food exclusions](../general-diet-plan/no-food-exclusions.png), [multi-select supplements](../general-diet-plan/supplement-options.png) and [edit supplements in the plan](../general-diet-plan/edit-supplements.png).

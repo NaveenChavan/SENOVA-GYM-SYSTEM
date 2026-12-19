@@ -115,6 +115,17 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
   }
   check(row.state==="draft" && x.version===row.edit_version,"STALE_REVISION");
   if(op==="finalize"&&context)check(F.reviewed(db,row,actor),"REVIEW_REQUIRED");
+  if(op==="save"&&Object.hasOwn(x,"supplementSelections")){
+    check(x.schedule==null&&x.intake==null&&intake.preferences,"INVALID_INPUT");
+    check(daysBetween(intake.screenedOn,today)<=policy.screenDays,"SCREENING_EXPIRED");
+    const selected=require("./supplementSelections").selectionsForPlan(x.supplementSelections);
+    const updated={...intake,preferences:{...intake.preferences,supplement:selected.length?"yes":"no",supplements:selected}};
+    if(!isolatedTest)F.assertRealSchedule(schedule,foods);
+    validate(schedule,updated,policy,foods,true);
+    const calculated={...JSON.parse(row.calculated_json),selectedSupplements:selected};
+    db.prepare("UPDATE diet_plan_revisions SET intake_json=?,calculated_json=?,updated_at=?,edit_version=edit_version+1 WHERE plan_id=? AND revision=?").run(JSON.stringify(updated),JSON.stringify(calculated),now,plan.id,row.revision);
+    return {revision:row.revision,version:row.edit_version+1};
+  }
   if(op==="close"){db.prepare("UPDATE diet_plan_revisions SET state='abandoned',edit_version=edit_version+1 WHERE plan_id=? AND revision=?").run(plan.id,row.revision);return {};}
   if(op==="generate") {check(x.confirm===true);schedule=computedSchedule??rotate(intake,policy,foods,row.start_on);}
   if(op==="save")schedule=x.schedule;
@@ -160,7 +171,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     }else{const label=food.label+" ("+food.basis+")";shoppingMap.set(label,(shoppingMap.get(label)??0)+entry.grams);}
   }
   const varietyLimited=foods.some(f=>f.source==="SENOVA standard recipe")&&schedule.some((day,d)=>new Set(day.map(e=>e.id)).size!==day.length||day.some(e=>schedule.slice(Math.max(0,d-2),d).some(prev=>prev.some(old=>old.id===e.id))));
-  const calculated={varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
+  const calculated={selectedSupplements:confirmed.preferences?.supplements??[],varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
   return db.transaction(()=>{
     if(op==="finalize"){
       db.prepare("UPDATE diet_plan_revisions SET state='superseded' WHERE plan_id=? AND state='finalized'").run(plan.id);

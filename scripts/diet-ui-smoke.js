@@ -11,7 +11,7 @@ const {languages}=require("../backend/diet/translations");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
 const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive");
-const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
+const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","save-draft":"save","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
   assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
@@ -39,7 +39,7 @@ async function run(){
     assert.ok(await js(code),"Field: "+label);await new Promise(r=>setTimeout(r,45));
   };
   let count=0;
-  const snapshot=async(name)=>{if(demo)assert.ok(await js("document.body.innerText.includes(\"DEMO DATA\")"));await js("window.scrollTo(0,0)");await js("document.fonts.ready.then(()=>true)");fs.writeFileSync(path.join(out,name+".png"),(await win.webContents.capturePage()).toPNG());count++;};
+  const snapshot=async(name,anchor)=>{if(demo)assert.ok(await js("document.body.innerText.includes(\"DEMO DATA\")"));if(anchor)await js("document.querySelector("+JSON.stringify(anchor)+")?.scrollIntoView({block:\"start\"})");else await js("window.scrollTo(0,0)");await js("document.fonts.ready.then(()=>true)");fs.writeFileSync(path.join(out,name+".png"),(await win.webContents.capturePage()).toPNG());count++;};
   if(demo){
     await click("Members");
     await wait("Select member");
@@ -51,19 +51,35 @@ async function run(){
     const t=k=>languages[lang][k]?.text??String(k);
     await field("Language",lang);await wait(t("title"));await snapshot(lang+"-01-empty");
     if(i===0)await click("Review member A");else await field(t("member"),i+1);await wait(t("consent"));await snapshot(lang+"-02-consent");
-    await click(t("consent"));await wait(t("screening"));const started=Date.now();taps=0;
-    await field(t("age"),18);await wait(t("referral"));await snapshot(lang+"-03a-hard-stop");await field(t("age"),30);await field(t("height"),175);await field(t("weight"),70);await click(t("allNo"));await snapshot(lang+"-03-intake");
-    const formActions=taps;taps=0;await click(t("continue"));
-    for(const [j,[q,v]] of [["diet","vegan"],["meals",3],["foodSource","home"],["cuisine","mixed"],["activity","seated"],["budget","flexible"],["avoid","none"],["supplement","no"]].entries()){
-      await wait(t(q));await snapshot(lang+"-"+String(j+4).padStart(2,"0")+"-quiz-"+q);await click(t(v));
+    await click(t("consent"));await wait(t("memberDetails"));const started=Date.now();taps=0;
+    await field(t("age"),18);await wait(t("referral"));await snapshot(lang+"-03a-hard-stop");
+    await field(t("age"),30);await field(t("sex"),"male");await field(t("height"),175);await field(t("weight"),70.5);await click(t("noHealthConcerns"));
+    await field(t("diet"),"vegan");
+    if(i!==0){
+      const expanded=await js("(()=>{const e=[...document.querySelectorAll('summary')].find(x=>x.textContent.includes("+JSON.stringify(t("addSupplements"))+"));if(!e)return false;e.click();return true})()");
+      assert.ok(expanded,"Expand optional supplement choices");
+      for(const id of ["whey_protein","creatine"]){
+        assert.ok(await js("(()=>{const e=[...document.querySelectorAll('.simple-checks label')].find(x=>x.textContent.trim()==="+JSON.stringify(t("supp."+id))+" );if(!e)return false;e.querySelector('input').click();return true})()"));
+      }
+      await snapshot(lang+"-04-supplements",".supplement-section");
     }
-    await wait(t("household"));await wait(t("regenerate"));await snapshot(lang+"-12-review");
+    await snapshot(lang+"-03-intake");await snapshot(lang+"-05-generate",".simple-generate");
+    const formActions=taps;taps=0;await click(t("generatePlan"));
+    await wait(t("household"));await wait(t("regenerate"));if(i!==0){await wait(t("supp.whey_protein"));await wait(t("supp.creatine"));}await snapshot(lang+"-12-review");
     const standardTaps=taps;
+    if(i===0){
+      assert.ok(await js("(()=>{const d=document.querySelector('.supplement-section');if(!d)return false;d.open=true;return true})()"));
+      assert.ok(await js("(()=>{const e=[...document.querySelectorAll('.simple-checks label')].find(x=>x.textContent.trim()==='Creatine monohydrate');if(!e)return false;e.querySelector('input').click();return true})()"));
+      await click(t("saveSupplements"));
+      await wait(t("supp.creatine"));await snapshot(lang+"-12b-edit-supplements",".supplement-section");
+      assert.ok(await js("document.querySelector('.simple-supplement-list')?.textContent.includes('Creatine monohydrate')"));
+      taps=standardTaps;
+    }
     await click(t("swap"));await wait(t("swap"));await new Promise(r=>setTimeout(r,120));await snapshot(lang+"-12a-swap-drawer");
     const close=await js("(()=>{const b=document.querySelector('.dp-drawer button');if(!b)return false;b.click();return true})()");assert.ok(close,"Close swap drawer");taps=standardTaps;
     if(!demo){await click(t("approve"));await wait(t("export"));await snapshot(lang+"-13-approved");assert.ok(taps<=12,"Standard navigation taps");assert.ok(Date.now()-started<180000,"Intake time");console.log(lang+": "+taps+" navigation taps, "+formActions+" form action, "+((Date.now()-started)/1000).toFixed(2)+" seconds");}
-    await click(t("checkin"));await wait(t("skip"));await snapshot(lang+"-14-checkin-weight");await click(t("skip"));await wait(t("hunger"));await snapshot(lang+"-15-checkin-hunger");await click(t("comfortable"));await wait(t("energy"));await snapshot(lang+"-16-checkin-energy");await click(t("good"));await wait(t("reviewSuggestion"));await snapshot(lang+"-17-checkin-result");
-    await click(t("batch"));await wait(t("approveAll"));await snapshot(lang+"-18-batch");
+    await js("document.querySelector(\".simple-utility details\").open=true");await click(t("checkin"));await wait(t("skip"));await snapshot(lang+"-14-checkin-weight");await click(t("skip"));await wait(t("hunger"));await snapshot(lang+"-15-checkin-hunger");await click(t("comfortable"));await wait(t("energy"));await snapshot(lang+"-16-checkin-energy");await click(t("good"));await wait(t("reviewSuggestion"));await snapshot(lang+"-17-checkin-result");
+    await js("document.querySelector(\".simple-utility details\").open=true");await click(t("batch"));await wait(t("approveAll"));await snapshot(lang+"-18-batch");
     await js("window.setDietSmokeState({licenseState:{readOnly:true}})");await wait(t("readonly"));await snapshot(lang+"-19-read-only");await js("window.setDietSmokeState({licenseState:{readOnly:false}})");
     await field(t("member"),"");await new Promise(r=>setTimeout(r,120));
   }

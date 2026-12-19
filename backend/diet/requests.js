@@ -2,7 +2,7 @@ const {check} = require("./engine");
 const fields={
   workspace:[], checkpoint:["payload"], review:["revision","version"], progress:[], "save-progress":["date","weight","waist","chest","hips","adherence","notes","strength","hunger","energy"], "add-label":["label","servingG","nutrients","diet","ingredients"], "add-recipe":["label","recipe","method","yieldG","servingG","servingLabel","cookMinutes","cookedBy","date","editId","slots"], "pick-supplement":["revision","name","label","dose","labelValues"], read:["revision"], catalog:["includeManual"], calculate:["intake"],
   grant:["expectedConsentVersion","notice","confirm"], withdraw:["expectedConsentVersion"],
-  start:["start","weeks","intake","sourceRevision","fast"], save:["revision","version","schedule","intake"],
+  start:["start","weeks","intake","sourceRevision","fast"], save:["revision","version","schedule","intake","supplementSelections"],
   finalize:["revision","version","requestId","confirm"], generate:["revision","version","confirm","regenerate"],
   swaps:["revision","version","day","entry"], swap:["revision","version","day","entry","id","grams"],
   close:["revision","version"], export:["revision","version","confirm","language","translationOverride"],

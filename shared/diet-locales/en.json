@@ -1,10 +1,10 @@
 {
   "title": {
-    "text": "Diet Plans",
+    "text": "General Diet Plan",
     "review_status": "reviewed"
   },
   "subtitle": {
-    "text": "Quick intake · 28-day plans",
+    "text": "Member details and meal preferences",
     "review_status": "reviewed"
   },
   "preview": {
@@ -64,7 +64,7 @@
     "review_status": "reviewed"
   },
   "sex": {
-    "text": "Equation category",
+    "text": "Sex (for calculation)",
     "review_status": "reviewed"
   },
   "male": {
@@ -833,6 +833,162 @@
   },
   "noMembers": {
     "text": "No members available. Add a member from the Members page.",
+    "review_status": "reviewed"
+  },
+  "memberDetails": {
+    "text": "Member details",
+    "review_status": "reviewed"
+  },
+  "foodPreferences": {
+    "text": "Food preferences",
+    "review_status": "reviewed"
+  },
+  "selectOption": {
+    "text": "Select",
+    "review_status": "reviewed"
+  },
+  "optional": {
+    "text": "Optional",
+    "review_status": "reviewed"
+  },
+  "avoidHelp": {
+    "text": "Leave all unchecked if there are no foods to avoid.",
+    "review_status": "reviewed"
+  },
+  "addSupplements": {
+    "text": "Add supplements",
+    "review_status": "reviewed"
+  },
+  "productName": {
+    "text": "Product name (optional)",
+    "review_status": "reviewed"
+  },
+  "supplementInstructions": {
+    "text": "Trainer instructions (optional)",
+    "review_status": "reviewed"
+  },
+  "healthQuestion": {
+    "text": "Any health conditions or concerns?",
+    "review_status": "reviewed"
+  },
+  "healthHelp": {
+    "text": "Confirm the screening below, including pregnancy, kidney disease, eating disorders and other listed conditions.",
+    "review_status": "reviewed"
+  },
+  "noHealthConcerns": {
+    "text": "No listed conditions",
+    "review_status": "reviewed"
+  },
+  "healthYesUnsure": {
+    "text": "Yes / unsure",
+    "review_status": "reviewed"
+  },
+  "generatePlan": {
+    "text": "Generate plan",
+    "review_status": "reviewed"
+  },
+  "moreActions": {
+    "text": "More",
+    "review_status": "reviewed"
+  },
+  "supp.whey_protein": {
+    "text": "Whey protein",
+    "review_status": "reviewed"
+  },
+  "supp.plant_protein": {
+    "text": "Plant protein",
+    "review_status": "reviewed"
+  },
+  "supp.casein": {
+    "text": "Casein protein",
+    "review_status": "reviewed"
+  },
+  "supp.creatine": {
+    "text": "Creatine monohydrate",
+    "review_status": "reviewed"
+  },
+  "supp.mass_gainer": {
+    "text": "Mass gainer",
+    "review_status": "reviewed"
+  },
+  "supp.carbohydrate_powder": {
+    "text": "Carbohydrate powder",
+    "review_status": "reviewed"
+  },
+  "supp.bcaa": {
+    "text": "BCAA",
+    "review_status": "reviewed"
+  },
+  "supp.eaa": {
+    "text": "EAA",
+    "review_status": "reviewed"
+  },
+  "supp.electrolytes": {
+    "text": "Electrolytes",
+    "review_status": "reviewed"
+  },
+  "supp.pre_workout": {
+    "text": "Pre-workout",
+    "review_status": "reviewed"
+  },
+  "supp.caffeine": {
+    "text": "Caffeine",
+    "review_status": "reviewed"
+  },
+  "supp.multivitamin": {
+    "text": "Multivitamin",
+    "review_status": "reviewed"
+  },
+  "supp.fish_oil": {
+    "text": "Fish oil",
+    "review_status": "reviewed"
+  },
+  "supp.algae_omega3": {
+    "text": "Algae omega-3",
+    "review_status": "reviewed"
+  },
+  "supp.vitamin_d": {
+    "text": "Vitamin D",
+    "review_status": "reviewed"
+  },
+  "supp.vitamin_b12": {
+    "text": "Vitamin B12",
+    "review_status": "reviewed"
+  },
+  "supp.calcium": {
+    "text": "Calcium",
+    "review_status": "reviewed"
+  },
+  "supp.magnesium": {
+    "text": "Magnesium",
+    "review_status": "reviewed"
+  },
+  "supp.zinc": {
+    "text": "Zinc",
+    "review_status": "reviewed"
+  },
+  "supp.iron": {
+    "text": "Iron",
+    "review_status": "reviewed"
+  },
+  "supp.probiotic": {
+    "text": "Probiotic",
+    "review_status": "reviewed"
+  },
+  "supp.collagen": {
+    "text": "Collagen",
+    "review_status": "reviewed"
+  },
+  "supp.other": {
+    "text": "Other supplement",
+    "review_status": "reviewed"
+  },
+  "completeDetails": {
+    "text": "Fill the member details and confirm the health screening to generate the plan.",
+    "review_status": "reviewed"
+  },
+  "saveSupplements": {
+    "text": "Save supplements",
     "review_status": "reviewed"
   }
 }

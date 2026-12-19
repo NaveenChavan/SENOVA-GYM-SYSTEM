@@ -1,10 +1,10 @@
 {
   "title": {
-    "text": "ಆಹಾರ ಯೋಜನೆ",
+    "text": "ಸಾಮಾನ್ಯ ಆಹಾರ ಯೋಜನೆ",
     "review_status": "machine"
   },
   "subtitle": {
-    "text": "ತ್ವರಿತ ಮಾಹಿತಿ · 28 ದಿನಗಳ ಯೋಜನೆ",
+    "text": "ಸದಸ್ಯರ ಮಾಹಿತಿ ಮತ್ತು ಊಟದ ಆದ್ಯತೆಗಳು",
     "review_status": "machine"
   },
   "preview": {
@@ -64,7 +64,7 @@
     "review_status": "machine"
   },
   "sex": {
-    "text": "ಲೆಕ್ಕಾಚಾರದ ವರ್ಗ",
+    "text": "ಲಿಂಗ (ಲೆಕ್ಕಾಚಾರಕ್ಕೆ)",
     "review_status": "machine"
   },
   "male": {
@@ -833,6 +833,162 @@
   },
   "noMembers": {
     "text": "ಸದಸ್ಯರು ಲಭ್ಯವಿಲ್ಲ. ಸದಸ್ಯರ ಪುಟದಿಂದ ಹೊಸ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ.",
+    "review_status": "machine"
+  },
+  "memberDetails": {
+    "text": "ಸದಸ್ಯರ ಮಾಹಿತಿ",
+    "review_status": "machine"
+  },
+  "foodPreferences": {
+    "text": "ಆಹಾರ ಆದ್ಯತೆಗಳು",
+    "review_status": "machine"
+  },
+  "selectOption": {
+    "text": "ಆಯ್ಕೆಮಾಡಿ",
+    "review_status": "machine"
+  },
+  "optional": {
+    "text": "ಐಚ್ಛಿಕ",
+    "review_status": "machine"
+  },
+  "avoidHelp": {
+    "text": "ತಪ್ಪಿಸಬೇಕಾದ ಆಹಾರಗಳಿಲ್ಲದಿದ್ದರೆ ಯಾವುದನ್ನೂ ಆಯ್ಕೆ ಮಾಡಬೇಡಿ.",
+    "review_status": "machine"
+  },
+  "addSupplements": {
+    "text": "ಪೂರಕಗಳನ್ನು ಸೇರಿಸಿ",
+    "review_status": "machine"
+  },
+  "productName": {
+    "text": "ಉತ್ಪನ್ನದ ಹೆಸರು (ಐಚ್ಛಿಕ)",
+    "review_status": "machine"
+  },
+  "supplementInstructions": {
+    "text": "ತರಬೇತುದಾರರ ಸೂಚನೆಗಳು (ಐಚ್ಛಿಕ)",
+    "review_status": "machine"
+  },
+  "healthQuestion": {
+    "text": "ಯಾವುದೇ ಆರೋಗ್ಯ ಸಮಸ್ಯೆ ಅಥವಾ ಕಾಳಜಿ ಇದೆಯೇ?",
+    "review_status": "machine"
+  },
+  "healthHelp": {
+    "text": "ಗರ್ಭಧಾರಣೆ, ಮೂತ್ರಪಿಂಡ ರೋಗ, ತಿನ್ನುವ ಅಸ್ವಸ್ಥತೆ ಹಾಗೂ ಕೆಳಗಿನ ಇತರ ಸ್ಥಿತಿಗಳನ್ನು ದೃಢೀಕರಿಸಿ.",
+    "review_status": "machine"
+  },
+  "noHealthConcerns": {
+    "text": "ಪಟ್ಟಿಯ ಯಾವುದೇ ಸ್ಥಿತಿ ಇಲ್ಲ",
+    "review_status": "machine"
+  },
+  "healthYesUnsure": {
+    "text": "ಹೌದು / ಖಚಿತವಿಲ್ಲ",
+    "review_status": "machine"
+  },
+  "generatePlan": {
+    "text": "ಯೋಜನೆ ರಚಿಸಿ",
+    "review_status": "machine"
+  },
+  "moreActions": {
+    "text": "ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು",
+    "review_status": "machine"
+  },
+  "supp.whey_protein": {
+    "text": "ವೇ ಪ್ರೋಟೀನ್",
+    "review_status": "machine"
+  },
+  "supp.plant_protein": {
+    "text": "ಸಸ್ಯ ಪ್ರೋಟೀನ್",
+    "review_status": "machine"
+  },
+  "supp.casein": {
+    "text": "ಕೇಸಿನ್ ಪ್ರೋಟೀನ್",
+    "review_status": "machine"
+  },
+  "supp.creatine": {
+    "text": "ಕ್ರಿಯೇಟಿನ್ ಮೊನೊಹೈಡ್ರೇಟ್",
+    "review_status": "machine"
+  },
+  "supp.mass_gainer": {
+    "text": "ಮಾಸ್ ಗೇನರ್",
+    "review_status": "machine"
+  },
+  "supp.carbohydrate_powder": {
+    "text": "ಕಾರ್ಬೊಹೈಡ್ರೇಟ್ ಪುಡಿ",
+    "review_status": "machine"
+  },
+  "supp.bcaa": {
+    "text": "BCAA",
+    "review_status": "machine"
+  },
+  "supp.eaa": {
+    "text": "EAA",
+    "review_status": "machine"
+  },
+  "supp.electrolytes": {
+    "text": "ಎಲೆಕ್ಟ್ರೋಲೈಟ್‌ಗಳು",
+    "review_status": "machine"
+  },
+  "supp.pre_workout": {
+    "text": "ಪ್ರೀ-ವರ್ಕೌಟ್",
+    "review_status": "machine"
+  },
+  "supp.caffeine": {
+    "text": "ಕೆಫೀನ್",
+    "review_status": "machine"
+  },
+  "supp.multivitamin": {
+    "text": "ಮಲ್ಟಿವಿಟಮಿನ್",
+    "review_status": "machine"
+  },
+  "supp.fish_oil": {
+    "text": "ಮೀನು ಎಣ್ಣೆ",
+    "review_status": "machine"
+  },
+  "supp.algae_omega3": {
+    "text": "ಶೈವಲ ಒಮೆಗಾ-3",
+    "review_status": "machine"
+  },
+  "supp.vitamin_d": {
+    "text": "ವಿಟಮಿನ್ ಡಿ",
+    "review_status": "machine"
+  },
+  "supp.vitamin_b12": {
+    "text": "ವಿಟಮಿನ್ B12",
+    "review_status": "machine"
+  },
+  "supp.calcium": {
+    "text": "ಕ್ಯಾಲ್ಸಿಯಂ",
+    "review_status": "machine"
+  },
+  "supp.magnesium": {
+    "text": "ಮ್ಯಾಗ್ನೀಶಿಯಂ",
+    "review_status": "machine"
+  },
+  "supp.zinc": {
+    "text": "ಜಿಂಕ್",
+    "review_status": "machine"
+  },
+  "supp.iron": {
+    "text": "ಕಬ್ಬಿಣ",
+    "review_status": "machine"
+  },
+  "supp.probiotic": {
+    "text": "ಪ್ರೋಬಯಾಟಿಕ್",
+    "review_status": "machine"
+  },
+  "supp.collagen": {
+    "text": "ಕೊಲಾಜೆನ್",
+    "review_status": "machine"
+  },
+  "supp.other": {
+    "text": "ಇತರ ಪೂರಕ",
+    "review_status": "machine"
+  },
+  "completeDetails": {
+    "text": "ಯೋಜನೆ ರಚಿಸಲು ಸದಸ್ಯರ ಮಾಹಿತಿ ಮತ್ತು ಆರೋಗ್ಯ ತಪಾಸಣೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ.",
+    "review_status": "machine"
+  },
+  "saveSupplements": {
+    "text": "ಪೂರಕಗಳನ್ನು ಉಳಿಸಿ",
     "review_status": "machine"
   }
 }

@@ -1,5 +1,6 @@
 const {check,targets,hash}=require("./engine");
 const {screenKeys}=require("./evidence");
+const {selectionsForPlan}=require("./supplementSelections");
 const quizKeys=["diet","meals","foodSource","cuisine","activity","budget","avoid","supplement"];
 const choices={diet:["vegetarian","eggetarian","vegan"],meals:[2,3,4,5],foodSource:["home","mess","hostel"],cuisine:["south","north","mixed"],activity:["seated","mixed","active"],budget:["economical","moderate","flexible"],avoid:["milk","egg","soy","peanut","tree_nut","wheat"],supplement:["yes","no","later"]};
 function hardStop(form){
@@ -18,10 +19,12 @@ function derivedTimes(count,time,minutes,days){
 function deriveIntake(form,quiz,policy,foods){
   check(!hardStop(form),"REFERRAL_REQUIRED");
   check(screenKeys(policy).every(k=>form.screen?.[k]==="no"),"REFERRAL_REQUIRED");
+  const supplements=selectionsForPlan(quiz.supplements??[]);
+  quiz={...quiz,avoid:quiz.avoid??[],supplement:supplements.length?"yes":quiz.supplement??"no"};
   for(const k of quizKeys)check(k==="avoid"?Array.isArray(quiz[k])&&quiz[k].every(v=>choices.avoid.includes(v)):choices[k].includes(quiz[k]));
   check(Array.isArray(form.days)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(form.time)&&Number.isInteger(form.minutes));
   const exclude=foods.filter(f=>f.source==="USDA FoodData Central"&&quiz.avoid.some(a=>f.allergens?.[a]==="contains"||f.allergens?.[a]==="may_contain")).map(f=>f.id).sort();
-  const intake={age:form.age,kg:form.kg,cm:form.cm,sex:form.sex,goal:form.goal,workouts:form.days.map(day=>({day,minutes:form.minutes,intensity:form.intensity})),screen:form.screen,diet:quiz.diet,activity:quiz.activity,allergies:[],exclude,mealTimes:derivedTimes(quiz.meals,form.time,form.minutes,form.days),preferences:{foodSource:quiz.foodSource,cuisine:quiz.cuisine,budget:quiz.budget,supplement:quiz.supplement}};
+  const intake={age:form.age,kg:form.kg,cm:form.cm,sex:form.sex,goal:form.goal,workouts:form.days.map(day=>({day,minutes:form.minutes,intensity:form.intensity})),screen:form.screen,diet:quiz.diet,activity:quiz.activity,allergies:[],exclude,mealTimes:derivedTimes(quiz.meals,form.time,form.minutes,form.days),preferences:{foodSource:quiz.foodSource,cuisine:quiz.cuisine,budget:quiz.budget,supplement:quiz.supplement,supplements}};
   check(intake.mealTimes.length===quiz.meals);
   targets(intake,policy);
   return intake;

@@ -1,10 +1,10 @@
 {
   "title": {
-    "text": "आहार योजना",
+    "text": "सामान्य आहार योजना",
     "review_status": "machine"
   },
   "subtitle": {
-    "text": "त्वरित जानकारी · 28 दिन की योजना",
+    "text": "सदस्य की जानकारी और भोजन की पसंद",
     "review_status": "machine"
   },
   "preview": {
@@ -64,7 +64,7 @@
     "review_status": "machine"
   },
   "sex": {
-    "text": "गणना श्रेणी",
+    "text": "लिंग (गणना के लिए)",
     "review_status": "machine"
   },
   "male": {
@@ -833,6 +833,162 @@
   },
   "noMembers": {
     "text": "कोई सदस्य उपलब्ध नहीं है। सदस्य पेज से नया सदस्य जोड़ें।",
+    "review_status": "machine"
+  },
+  "memberDetails": {
+    "text": "सदस्य की जानकारी",
+    "review_status": "machine"
+  },
+  "foodPreferences": {
+    "text": "भोजन की पसंद",
+    "review_status": "machine"
+  },
+  "selectOption": {
+    "text": "चुनें",
+    "review_status": "machine"
+  },
+  "optional": {
+    "text": "वैकल्पिक",
+    "review_status": "machine"
+  },
+  "avoidHelp": {
+    "text": "यदि किसी खाद्य पदार्थ से बचना नहीं है तो सभी खाली छोड़ें।",
+    "review_status": "machine"
+  },
+  "addSupplements": {
+    "text": "सप्लीमेंट जोड़ें",
+    "review_status": "machine"
+  },
+  "productName": {
+    "text": "उत्पाद का नाम (वैकल्पिक)",
+    "review_status": "machine"
+  },
+  "supplementInstructions": {
+    "text": "ट्रेनर के निर्देश (वैकल्पिक)",
+    "review_status": "machine"
+  },
+  "healthQuestion": {
+    "text": "कोई स्वास्थ्य समस्या या चिंता है?",
+    "review_status": "machine"
+  },
+  "healthHelp": {
+    "text": "गर्भावस्था, गुर्दे की बीमारी, खान-पान विकार और नीचे दी गई अन्य स्थितियों की पुष्टि करें।",
+    "review_status": "machine"
+  },
+  "noHealthConcerns": {
+    "text": "सूची में कोई स्थिति नहीं",
+    "review_status": "machine"
+  },
+  "healthYesUnsure": {
+    "text": "हाँ / निश्चित नहीं",
+    "review_status": "machine"
+  },
+  "generatePlan": {
+    "text": "योजना बनाएं",
+    "review_status": "machine"
+  },
+  "moreActions": {
+    "text": "और विकल्प",
+    "review_status": "machine"
+  },
+  "supp.whey_protein": {
+    "text": "व्हे प्रोटीन",
+    "review_status": "machine"
+  },
+  "supp.plant_protein": {
+    "text": "प्लांट प्रोटीन",
+    "review_status": "machine"
+  },
+  "supp.casein": {
+    "text": "केसीन प्रोटीन",
+    "review_status": "machine"
+  },
+  "supp.creatine": {
+    "text": "क्रिएटिन मोनोहाइड्रेट",
+    "review_status": "machine"
+  },
+  "supp.mass_gainer": {
+    "text": "मास गेनर",
+    "review_status": "machine"
+  },
+  "supp.carbohydrate_powder": {
+    "text": "कार्बोहाइड्रेट पाउडर",
+    "review_status": "machine"
+  },
+  "supp.bcaa": {
+    "text": "बीसीएए",
+    "review_status": "machine"
+  },
+  "supp.eaa": {
+    "text": "ईएए",
+    "review_status": "machine"
+  },
+  "supp.electrolytes": {
+    "text": "इलेक्ट्रोलाइट्स",
+    "review_status": "machine"
+  },
+  "supp.pre_workout": {
+    "text": "प्री-वर्कआउट",
+    "review_status": "machine"
+  },
+  "supp.caffeine": {
+    "text": "कैफीन",
+    "review_status": "machine"
+  },
+  "supp.multivitamin": {
+    "text": "मल्टीविटामिन",
+    "review_status": "machine"
+  },
+  "supp.fish_oil": {
+    "text": "फिश ऑयल",
+    "review_status": "machine"
+  },
+  "supp.algae_omega3": {
+    "text": "शैवाल ओमेगा-3",
+    "review_status": "machine"
+  },
+  "supp.vitamin_d": {
+    "text": "विटामिन डी",
+    "review_status": "machine"
+  },
+  "supp.vitamin_b12": {
+    "text": "विटामिन बी12",
+    "review_status": "machine"
+  },
+  "supp.calcium": {
+    "text": "कैल्शियम",
+    "review_status": "machine"
+  },
+  "supp.magnesium": {
+    "text": "मैग्नीशियम",
+    "review_status": "machine"
+  },
+  "supp.zinc": {
+    "text": "जिंक",
+    "review_status": "machine"
+  },
+  "supp.iron": {
+    "text": "आयरन",
+    "review_status": "machine"
+  },
+  "supp.probiotic": {
+    "text": "प्रोबायोटिक",
+    "review_status": "machine"
+  },
+  "supp.collagen": {
+    "text": "कोलेजन",
+    "review_status": "machine"
+  },
+  "supp.other": {
+    "text": "अन्य सप्लीमेंट",
+    "review_status": "machine"
+  },
+  "completeDetails": {
+    "text": "योजना बनाने के लिए सदस्य की जानकारी और स्वास्थ्य जांच पूरी करें।",
+    "review_status": "machine"
+  },
+  "saveSupplements": {
+    "text": "सप्लीमेंट सहेजें",
     "review_status": "machine"
   }
 }
