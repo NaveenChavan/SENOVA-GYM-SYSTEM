@@ -124,9 +124,10 @@ export default function LockScreen({ status, reloadStatus }) {
     setBusy(true);
     try {
       const ipc = window.electron.ipcRenderer;
+      const trainerId=requestedRole.startsWith("trainer:")?Number(requestedRole.split(":")[1]):undefined;
       const result = needsSetup
         ? await ipc.invoke("setup-owner-pin", pin)
-        : await ipc.invoke("unlock-session", { role: requestedRole, pin });
+        : await ipc.invoke("unlock-session", { role: trainerId?"trainer":requestedRole, pin,trainerId });
       if (!result.success) setError(result.error);
       setPin("");
       setConfirmation("");
@@ -151,11 +152,11 @@ export default function LockScreen({ status, reloadStatus }) {
         <ProductBrand intro />
         <h1 className="text-2xl font-bold text-slate-900">{needsSetup ? "Set the Owner PIN" : "Unlock LiftRoster"}</h1>
         {needsSetup && <p className="text-sm text-slate-600">Choose a PIN with 6 to 8 digits. You can set a separate Staff PIN in Settings.</p>}
-        {!needsSetup && status?.hasStaff && (
+        {!needsSetup && (status?.hasStaff||status?.trainers?.length>0) && (
           <label className="block text-sm font-semibold text-slate-700">
             Role
             <select className={inputClass} value={requestedRole} onChange={(event) => setRequestedRole(event.target.value)}>
-              <option value="owner">Owner</option><option value="staff">Staff</option>
+              <option value="owner">Owner</option>{status.hasStaff&&<option value="staff">Staff (shared PIN)</option>}{status.trainers?.map(t=><option key={t.id} value={"trainer:"+t.id}>{t.name}</option>)}
             </select>
           </label>
         )}

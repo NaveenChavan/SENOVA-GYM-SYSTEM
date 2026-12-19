@@ -11,7 +11,8 @@ function canonical(x) {
 }
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
-  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes","flexibleTimes","maxCookMinutes"].includes(k)));
+  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes","flexibleTimes","maxCookMinutes","preferences"].includes(k)));
+  if(i.preferences!=null)check(Object.keys(i.preferences).every(k=>["foodSource","cuisine","budget","supplement","variant"].includes(k))&&["home","mess","hostel"].includes(i.preferences.foodSource)&&["south","north","mixed"].includes(i.preferences.cuisine)&&["economical","moderate","flexible"].includes(i.preferences.budget)&&["yes","no","later"].includes(i.preferences.supplement)&&(i.preferences.variant==null||Number.isSafeInteger(i.preferences.variant)&&i.preferences.variant>=0));
   check(i.screen && Object.keys(i.screen).every(k=>screenKeys(p).includes(k)));
   check(i && screenKeys(p).every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
   check(Number.isInteger(i.age) && i.age >= 19 && between(i.age,p.age) && between(i.kg,p.weightKg) && between(i.cm,p.heightCm),"OUTSIDE_POLICY");
@@ -109,7 +110,7 @@ function validate(schedule,i,p,foods,complete) {
       check(Number.isInteger(slotIndex)&&slotIndex>=0&&slotIndex<count,"PLAN_INVALID");
       groups[slotIndex].push(e);
       const f=foods.find(x=>x.id===e.id);
-      check(f && compatible(f,i),"UNSAFE_INGREDIENT");
+      check(f && compatible(f,i)&&(!i.preferences||f.source==="SENOVA standard recipe"),"UNSAFE_INGREDIENT");
       check(i.weeklyCap==null || f.paisePer100!=null,"PRICE_UNKNOWN");
       weekly=E.add(weekly,E.div(E.mul(E.q(e.grams),E.q(f.paisePer100??0)),E.q(100)));
     }
@@ -133,7 +134,7 @@ function rotationSeed(i,p,foods,start) {
 }
 function rotate(i,p,foods,start,limit=80000) {
   const target=targets(i,p), count=slotCount(i,p), slot=slotTarget(target,count);
-  const pool=foods.filter(f=>!generationReason(f)&&compatible(f,i)&&(i.weeklyCap==null||f.paisePer100!=null)).sort((a,b)=>a.id<b.id?-1:1);
+  const pool=foods.filter(f=>(!i.preferences||f.source==="SENOVA standard recipe")&&!generationReason(f)&&compatible(f,i)&&(i.weeklyCap==null||f.paisePer100!=null)).sort((a,b)=>a.id<b.id?-1:1);
   const seed=rotationSeed(i,p,foods,start);
   const candidates=[];
   let trials=0,truncated=false;
@@ -155,24 +156,31 @@ function rotate(i,p,foods,start,limit=80000) {
     const days=[];
     for(let d=0;d<28;d++){
       const preferred=dayTarget(i,p,addDays(start,d));
-      let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),score:0,key:""}];
-      for(let j=0;j<count;j++){
-        const blocked=new Set(days.slice(-2).map(day=>day[j].id));
-        const ranked=candidates.filter(c=>!blocked.has(c.entry.id)&&slotAllows(byId.get(c.entry.id),i,p,j))
-          .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,d,j,c.entry])})).sort(compare);
-        const distinct=[...new Map(ranked.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
-        const choices=[...distinct,...ranked.filter(c=>!distinct.includes(c))].slice(0,24);
-        const next=[];
-        for(const b of beam)for(const c of choices){
-          if(++trials>limit)throw Error("SEARCH_LIMIT");
-          const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
-          if(j===count-1&&!fits(sums,target,p))continue;
-          next.push({entries,sums,score:b.score+c.score,key:hash([seed,d,entries])});
+      const pricePreference=i.preferences?.budget!=="flexible"&&i.preferences&&pool.every(f=>Number.isFinite(f.paisePer100));
+      function construct(strict,distinctDay){
+        let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),score:0,key:""}];
+        for(let j=0;j<count;j++){
+          const blocked=new Set(strict?days.slice(-2).flatMap(day=>day.map(e=>e.id)):days.slice(-2).map(day=>day[j].id));
+          const ranked=candidates.filter(c=>!blocked.has(c.entry.id)&&slotAllows(byId.get(c.entry.id),i,p,j))
+            .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,d,j,c.entry]),variation:i.preferences?.variant?parseInt(hash([seed,d,j,c.entry]).slice(0,4),16)/65535*30:0,preference:(i.preferences&&i.preferences.cuisine!=="mixed"&&byId.get(c.entry.id).cuisine!==i.preferences.cuisine?1:0)+(i.preferences&&!byId.get(c.entry.id).foodSources?.includes(i.preferences.foodSource)?1:0),budgetRank:pricePreference?E.number(c.cost)/100*(i.preferences.budget==="economical"?1:.25):0})).sort((a,b)=>a.preference-b.preference||compare(a,b));
+          const distinct=[...new Map(ranked.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
+          const choices=[...distinct,...ranked.filter(c=>!distinct.includes(c))].slice(0,24);
+          const next=[];
+          for(const b of beam)for(const c of choices){
+            if(++trials>limit)throw Error("SEARCH_LIMIT");
+            if(distinctDay&&b.entries.some(e=>e.id===c.entry.id))continue;
+            const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
+            if(j===count-1&&!fits(sums,target,p))continue;
+            next.push({entries,sums,score:b.score+c.score+(i.preferences?c.preference*5:0)+c.variation+c.budgetRank,key:hash([seed,d,entries])});
+          }
+          beam=next.sort(compare).slice(0,24);
+          if(!beam.length)return null;
         }
-        beam=next.sort(compare).slice(0,24);
-        check(beam.length,"CATALOG_TOO_SMALL");
+        return beam[0].entries;
       }
-      days.push(beam[0].entries);
+      const chosen=construct(true,true)??construct(false,true)??construct(false,false);
+      check(chosen,"CATALOG_TOO_SMALL");
+      days.push(chosen);
     }
     validate(days,i,p,foods,true,start);
     return days;

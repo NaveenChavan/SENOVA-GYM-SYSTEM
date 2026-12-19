@@ -148,6 +148,7 @@ let payuCheckout;
 let cloudBackupService;
 let cloudBackupJob = false;
 let roleRevision = 0;
+const dietProcessSession = require("node:crypto").randomUUID();
 let cloudSignInPending = false;
 let appUpdater;
 let lastOperatorActivity = 0;
@@ -1434,7 +1435,7 @@ function startLicenseRefresh() {
 // Defined here but used by handlers registered earlier in this file: those
 // callbacks only run after startup, by which time this binding is initialized.
 // D-06: every guarded write handler starts with guardWrite(action).
-const checkWritePermission = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender });
+const checkWritePermission = createWriteGuard({ isReadOnly, getRole: roleSession.getRole, isKioskSender, canStaffDietExport:()=>staffDietExportEnabled() });
 function guardWrite(action, event) {
   if (!db?.open) return { error: "LiftRoster is restarting. Try again when it opens." };
   return checkWritePermission(action, event);
@@ -1447,10 +1448,10 @@ ipcMain.handle("setup-owner-pin", (_event, pin) => {
   return roleSession.setupOwner(pin);
 });
 
-ipcMain.handle("unlock-session", (_event, { role, pin } = {}) => {
+ipcMain.handle("unlock-session", (_event, { role, pin, trainerId } = {}) => {
   const denied = guardWrite("session.unlock");
   if (denied) return { success: false, error: denied.error };
-  return roleSession.unlock(role, pin);
+  return roleSession.unlock(role, pin, trainerId);
 });
 
 ipcMain.handle("lock-session", () => {
@@ -1522,6 +1523,13 @@ ipcMain.handle("set-staff-pin", (_event, pin) => {
   const denied = guardWrite("session.staffPin");
   if (denied) return { success: false, error: denied.error };
   return roleSession.setStaffPin(pin);
+});
+
+ipcMain.handle("set-trainer-pin", (event, payload) => {
+  const denied = guardWrite("session.trainerPin");
+  if (denied) return {success:false,error:denied.error};
+  if (!isWindowMainFrame(mainWindow,event)) return {success:false,error:LOCKED_MESSAGE};
+  return roleSession.setTrainerPin(payload?.trainerId,payload?.pin);
 });
 
 ipcMain.handle("get-license-status", () => {
@@ -2424,20 +2432,39 @@ ipcMain.handle("save-payment-receipt", async (_event, no) => {
 const { dietService, dietHtml } = require("./backend/diet/service");
 const { assets: loadDietAssets } = require("./backend/diet/catalog");
 let dietAssets;
-try { dietAssets = loadDietAssets(app.isPackaged, process.env); }
+try { dietAssets = loadDietAssets(app.isPackaged, {}); }
 catch { dietAssets = null; }
+function staffDietExportEnabled(){
+  return db?.open&&db.prepare("SELECT value FROM app_state WHERE key='dietStaffPdfExport'").pluck().get()==="true";
+}
 async function dietRequest(event, operation, payload) {
   const source = db, session = roleRevision;
   const authorized = () => db === source && db?.open && session === roleRevision
     && roleSession.getRole() && isWindowMainFrame(mainWindow,event) && !restoringDatabase && !erasingMember;
   if (!authorized()) return { success:false,error:LOCKED_MESSAGE };
-  if (operation === "status") return {success:true,data:{enabled:Boolean(dietAssets)}};
+  if (operation === "status") return {success:true,data:{enabled:Boolean(dietAssets),preview:!dietAssets,staffExport:staffDietExportEnabled()}};
+  if(operation==="export-permission")return {success:true,data:{enabled:staffDietExportEnabled()}};
+  if(operation==="set-export-permission"){
+    if(typeof payload?.enabled!=="boolean")return {success:false,error:"INVALID_INPUT"};
+    db.transaction(()=>{db.prepare("INSERT OR REPLACE INTO app_state(key,value) VALUES ('dietStaffPdfExport',?)").run(String(payload.enabled));require("./backend/audit").appendAudit(db,{action:"diet.staffPdfPermission",actorRole:"owner",after:{enabled:payload.enabled}});})();
+    return {success:true,data:{enabled:payload.enabled}};
+  }
+  const currentActor=()=>({...roleSession.getActor(),session:dietProcessSession+":"+String(session)});
+  const context=()=>({actor:currentActor(),staffExport:roleSession.getRole()==="staff"&&!isReadOnly()&&staffDietExportEnabled()});
+  if(!dietAssets)return {success:false,error:"DISABLED"};
   let computedSchedule;
-  const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr(),computedSchedule);
+  const read = () => dietService(db,dietAssets,operation,payload,roleSession.getRole(),localDateStr(),computedSchedule,context());
   try {
+    if(operation==="batch")return {success:true,data:require("./backend/diet/fastIntake").batchRows(db,currentActor(),localDateStr())};
+    if(operation==="bulk"){
+      if(payload?.confirm!==true||!Array.isArray(payload.items)||!payload.items.length||payload.items.length>100)throw Error("INVALID_INPUT");
+      const data=db.transaction(()=>payload.items.map(item=>dietService(db,dietAssets,"finalize",{...item,confirm:true},roleSession.getRole(),localDateStr(),undefined,context()))).immediate();
+      return {success:true,data};
+    }
     if (operation === "generate") {
-      const draft = dietService(db,dietAssets,"read",{memberId:payload.memberId,revision:payload.revision},roleSession.getRole(),localDateStr());
+      const draft = dietService(db,dietAssets,"read",{memberId:payload.memberId,revision:payload.revision},roleSession.getRole(),localDateStr(),undefined,context());
       if (draft.state !== "draft" || draft.version !== payload.version || payload.confirm !== true) throw new Error("STALE_REVISION");
+      if(payload.regenerate===true&&draft.intake.preferences)draft.intake.preferences.variant=(draft.intake.preferences.variant??0)+1;
       computedSchedule = await require("./backend/diet/rotationWorker").runRotation({
         intake:draft.intake,policy:dietAssets.policy,foods:require("./backend/diet/prices").regionalFoods(dietAssets.foods,draft.intake.region,draft.start,dietAssets.policy.priceDays),start:draft.start
       });
@@ -2447,14 +2474,17 @@ async function dietRequest(event, operation, payload) {
     if (operation !== "export") return {success:true,data};
     const saved = await dialog.showSaveDialog(mainWindow,{title:"Save diet plan outside the app",defaultPath:"diet-plan.pdf",filters:[{name:"PDF",extensions:["pdf"]}]});
     if (saved.canceled || !saved.filePath) return {success:false,canceled:true,error:"CANCELED"};
-    if (!authorized() || guardWrite("member.export")) return {success:false,error:LOCKED_MESSAGE};
+    if (!authorized() || guardWrite("diet.export")) return {success:false,error:LOCKED_MESSAGE};
     const pdf = await renderPdf(dietHtml(read()));
-    if (!authorized() || guardWrite("member.export")) return {success:false,error:LOCKED_MESSAGE};
-    read();
-    writeDocumentExport(saved.filePath,pdf,app.getPath("userData"));
+    if (!authorized() || guardWrite("diet.export")) return {success:false,error:LOCKED_MESSAGE};
+    const final=read();
+    db.transaction(()=>{
+      require("./backend/diet/fastIntake").recordPdfExport(db,final,currentActor(),payload.translationOverride,new Date().toISOString());
+      writeDocumentExport(saved.filePath,pdf,app.getPath("userData"));
+    })();
     return {success:true,data:{revision:payload.revision}};
   } catch (err) {
-    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","VARIETY_UNAVAILABLE","CATALOG_TOO_SMALL","MEASUREMENT_INCOMPLETE","MEASUREMENT_YIELD","MEASUREMENT_SOURCE","MEASUREMENT_OIL","SEARCH_LIMIT","PRICE_UNKNOWN"];
+    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","VARIETY_UNAVAILABLE","CATALOG_TOO_SMALL","MEASUREMENT_INCOMPLETE","MEASUREMENT_YIELD","MEASUREMENT_SOURCE","MEASUREMENT_OIL","SYNTHETIC_BLOCKED","REVIEW_REQUIRED","TRANSLATION_REVIEW_REQUIRED","SEARCH_LIMIT","PRICE_UNKNOWN"];
     const code = allowed.includes(err.message) ? err.message : "DIET_OPERATION_FAILED";
     return {success:false,error:code,code};
   }
@@ -2464,6 +2494,33 @@ ipcMain.handle("diet-status", (event, payload) => {
   return dietRequest(event,"status",payload);
 });
 
+
+ipcMain.handle("diet-save-checkpoint", (event,payload) => {
+  const denied = guardWrite("diet.checkpoint");
+  if (denied) return {success:false,error:denied.error};
+  return dietRequest(event,"checkpoint",payload);
+});
+ipcMain.handle("diet-mark-review", (event,payload) => {
+  const denied = guardWrite("diet.review");
+  if (denied) return {success:false,error:denied.error};
+  return dietRequest(event,"review",payload);
+});
+ipcMain.handle("diet-batch", event => {
+  return dietRequest(event,"batch");
+});
+ipcMain.handle("diet-bulk-approve", (event,payload) => {
+  const denied = guardWrite("diet.finalize");
+  if (denied) return {success:false,error:denied.error};
+  return dietRequest(event,"bulk",payload);
+});
+ipcMain.handle("diet-get-export-permission", event => {
+  return dietRequest(event,"export-permission");
+});
+ipcMain.handle("diet-set-export-permission", (event,payload) => {
+  const denied = guardWrite("diet.settings");
+  if (denied) return {success:false,error:denied.error};
+  return dietRequest(event,"set-export-permission",payload);
+});
 
 ipcMain.handle("diet-get-progress", (event, payload) => {
   return dietRequest(event,"progress",payload);
@@ -2572,7 +2629,7 @@ ipcMain.handle("diet-add-supplement", (event, payload) => {
 });
 
 ipcMain.handle("diet-export-pdf", (event, payload) => {
-  const denied = guardWrite("member.export");
+  const denied = guardWrite("diet.export");
   if (denied) return { success:false,error:denied.error };
   return dietRequest(event,"export",payload);
 });

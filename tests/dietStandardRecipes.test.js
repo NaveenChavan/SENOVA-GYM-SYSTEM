@@ -28,6 +28,6 @@ test("representative adult profiles generate exact valid diverse plans from real
     const plan=rotate(i,policy,foods,"2026-12-19");
     assert.equal(plan.length,28);validate(plan,i,policy,foods,true);
     assert.deepEqual(plan,rotate(i,policy,[...foods].reverse(),"2026-12-19"));
-    assert.ok(plan.every((day,d)=>day.every((e,j)=>plan.slice(Math.max(0,d-2),d).every(prev=>prev[j].id!==e.id))));
+    assert.ok(plan.every((day,d)=>new Set(day.map(e=>e.id)).size===day.length&&day.every(e=>plan.slice(Math.max(0,d-2),d).every(prev=>prev.every(previous=>previous.id!==e.id)))));
   }
 });

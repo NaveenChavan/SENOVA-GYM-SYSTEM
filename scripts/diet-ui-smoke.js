@@ -1,74 +1,65 @@
+// Isolated UI test with real USDA standard recipes and disposable member records.
 const {app,BrowserWindow,ipcMain}=require("electron");
-const fs=require("node:fs");
-const os=require("node:os");
-const path=require("node:path");
-const assert=require("node:assert/strict");
-const {assets}=require("../backend/diet/catalog");
+const fs=require("node:fs"),os=require("node:os"),path=require("node:path"),assert=require("node:assert/strict");
+const {previewAssets}=require("../backend/diet/catalog");
 const {dietService}=require("../backend/diet/service");
+const F=require("../backend/diet/fastIntake");
 const {makeTempDb,insertMember}=require("../tests/helpers");
 const {runMigrations}=require("../backend/migrations");
 const {localDateStr}=require("../shared/dates");
-const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-ui-smoke-"));
+const {languages}=require("../backend/diet/translations");
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
-const out=process.argv[2];
-const operations={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","find-catalog-items":"catalog","get-revision":"read","calculate-targets":"calculate","start-draft":"start","save-draft":"save","generate-rotation":"generate","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","close-draft":"close","get-progress":"progress","save-progress":"save-progress","pick-supplement":"pick-supplement","add-label":"add-label","add-recipe":"add-recipe","add-supplement":"supplement"};
+const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive");
+const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
-  assert.ok(out);
-  fs.mkdirSync(out,{recursive:true});
-  fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
-  const member=insertMember(fixture.db,{name:"Synthetic review member"});
-  assert.equal(member.id,1);
-  const a=assets(false,{SENOVA_DIET_SYNTHETIC:"1"});
-  let mode="owner",readOnly=false;
+  assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
+  for(const c of ["A","B","C"])insertMember(fixture.db,{name:"Review member "+c});
+  const a=previewAssets(),actor={role:"owner",session:"smoke"};
+  const context={actor,demo};
   ipcMain.handle("diet-ui-smoke",(_event,ch,payload)=>{
-    const operation=operations[ch.replace(/^diet-/,"")];
-    if(!mode||!operation||readOnly&&!["workspace","catalog","read","progress"].includes(operation))return {success:false,error:"READ_ONLY"};
-    try{return {success:true,data:dietService(fixture.db,a,operation,payload,mode,localDateStr())};}
-    catch(e){return {success:false,error:e.message};}
+    try{
+      if(ch==="diet-batch")return {success:true,data:F.batchRows(fixture.db,actor,localDateStr())};
+      if(ch==="diet-bulk-approve"){const data=fixture.db.transaction(()=>payload.items.map(item=>dietService(fixture.db,a,"finalize",{...item,confirm:true},"owner",localDateStr(),undefined,context)))();return {success:true,data};}
+      return {success:true,data:dietService(fixture.db,a,ops[ch.slice(5)],payload,"owner",localDateStr(),undefined,context)};
+    }catch(e){return {success:false,error:e.message};}
   });
-  const {createServer}=await import("vite");server=await createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"error"});await server.listen();
-  const port=server.httpServer.address().port;
-  win=new BrowserWindow({width:1440,height:1000,show:false,webPreferences:{offscreen:true,preload:path.join(__dirname,"diet-ui-smoke-preload.js"),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
-  await win.loadURL("http://127.0.0.1:"+port+"/scripts/diet-ui-smoke.html");
+  const {createServer}=await import("vite");
+  server=await createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"error"});await server.listen();
+  win=new BrowserWindow({width:1440,height:1050,show:interactive,webPreferences:{offscreen:true,preload:path.join(__dirname,"diet-ui-smoke-preload.js"),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+  await win.loadURL("http://127.0.0.1:"+server.httpServer.address().port+"/scripts/diet-ui-smoke.html"+(demo?"?demo":""));
+  if(interactive){await new Promise(resolve=>win.once("closed",resolve));return;}
   const js=code=>win.webContents.executeJavaScript(code);
-  const wait=async text=>{for(let j=0;j<100;j++){if(await js("document.body.innerText.includes("+JSON.stringify(text)+")"))return;await new Promise(r=>setTimeout(r,80));}throw Error("UI text missing: "+text+" | "+await js("document.body.innerText.slice(0,500)"));};
-  const click=async text=>{const ok=await js("(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.textContent.trim() === "+JSON.stringify(text)+");if(!b||b.disabled)return false;b.click();return true})()");assert.ok(ok,"Clickable: "+text);};
-  const field=async (label,value)=>{
+  const wait=async text=>{for(let j=0;j<150;j++){if(await js("document.body.innerText.includes("+JSON.stringify(text)+")"))return;await new Promise(r=>setTimeout(r,80));}throw Error("UI text missing: "+text+" | "+await js("document.body.innerText.slice(0,650)"));};
+  let taps=0;
+  const click=async text=>{const ok=await js("(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.textContent.trim() === "+JSON.stringify(text)+");if(!b||b.disabled)return false;b.click();return true})()");assert.ok(ok,"Clickable: "+text);taps++;await new Promise(r=>setTimeout(r,75));};
+  const field=async(label,value)=>{
     const code=`(()=>{const l=[...document.querySelectorAll('label')].find(e=>e.querySelector('span')?.textContent===${JSON.stringify(label)});const e=l?.querySelector('input,select');if(!e)return false;const setter=Object.getOwnPropertyDescriptor(e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype,'value').set;setter.call(e,${JSON.stringify(String(value))});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true})()`;
-    assert.ok(await js(code),"Field: "+label);
-    await new Promise(r=>setTimeout(r,25));
+    assert.ok(await js(code),"Field: "+label);await new Promise(r=>setTimeout(r,45));
   };
-  const snapshot=async (name,focus)=>{console.log("Capture "+name);if(focus)await js("document.querySelector("+JSON.stringify(focus)+")?.scrollIntoView({block:'center'})");else await js("window.scrollTo(0,0)");await new Promise(r=>setTimeout(r,120));await js("document.fonts.ready.then(()=>true)");fs.writeFileSync(path.join(out,name+".png"),(await win.webContents.capturePage()).toPNG());};
-  await wait("Start with a member");await snapshot("01-empty");
-  await field("Member",1);await wait("Member consent");await snapshot("02-consent");
-  await click("Record consent");await wait("Member intake");await snapshot("03-intake");
-  await field("Age (years)",30);await field("Height (cm)",175);await field("Confirmed current weight (kg)",70);await field("Equation category","male");
-  await click("Continue");await wait("Step 2 of 3");await snapshot("04-screening");
-  const labels=await js("[...document.querySelectorAll('.dp-form-grid label span')].map(e=>e.textContent)");
-  for(const label of labels)await field(label,"no");
-  await click("Continue");await wait("Step 3 of 3");await snapshot("05-preferences");
-  await click("Create draft");await wait("Revision 1 · draft");await snapshot("06-empty-plan");
-  await click("Generate 28 days");await wait("Synthetic test meal");await snapshot("07-day");
-  await click("Week");await snapshot("08-week");await click("Full plan");await snapshot("09-rotation");
-  await click("Day");await click("Swap");await wait("Equivalent slot swaps");await snapshot("10-swap",".dp-drawer");await click("Close");
-  await click("Progress");await wait("Progress & review");await field("Waist (cm)",82);await field("Adherence (%)",80);await click("Record progress");await wait("82 cm waist");await snapshot("11-progress");
-  await click("Supplements");await wait("Trainer-entered dose / instructions");await field("Product label","Synthetic label");await field("Trainer-entered dose / instructions","Fixture text");await click("Record selection");await wait("Synthetic label · Fixture text");await snapshot("12-supplements");
-  await click("Food catalog");await wait("Available foods");await snapshot("13-catalog");
-  await field("Entry type","recipe");await snapshot("17-recipe-builder");
-  await field("Product or recipe name","Synthetic measured dish");await field("Cooking method","Measured assembly");
-  await field("Cooked yield (g)",100);await field("Serving grams",100);await field("Serving / katori name","katori");
-  await field("Cooked by / Owner measurement recorded by","Synthetic owner");await field("Measurement date (YYYY-MM-DD)",localDateStr());
-  await click("Add ingredient");await field("Measured ingredient grams",100);await field("Edible fraction",1);await field("Five retention factors (0–1)","1,1,1,1,1");
-  await click("Save catalog entry");await wait("Edit recipe / katori");
-  await click("Edit recipe / katori");await field("Serving grams",75);await click("Save catalog entry");
-  await wait("75 g · cooked");await snapshot("20-measured-recipe-edit");
-  await field("Entry type","label");await click("Save catalog entry");await wait("Enter all five values explicitly");await snapshot("18-validation-error");
-  await click("Plan editor");await wait("Reviewed saved plan");
-  await js("document.querySelector('.dp-review input').click()");await click("Finalize plan");await wait("Revision 1 · finalized");await snapshot("19-finalized",".dp-review");
-  await click("Food catalog");await js("document.documentElement.classList.add('dark')");await snapshot("14-dark");
-  readOnly=true;await js("window.setDietSmokeState({licenseState:{readOnly:true}})");await wait("Read-only licence");await snapshot("15-read-only");
-  mode=null;await js("window.setDietSmokeState({role:null})");await wait("Unlock the workspace");await snapshot("16-locked");
-  console.log("Electron UI smoke: 20 screenshots, consent, intake, generation, swaps, progress, supplement, catalog, measured recipe create/edit, read-only and lock.");
+  let count=0;
+  const snapshot=async(name)=>{if(demo)assert.ok(await js("document.body.innerText.includes(\"DEMO DATA\")"));await js("window.scrollTo(0,0)");await js("document.fonts.ready.then(()=>true)");fs.writeFileSync(path.join(out,name+".png"),(await win.webContents.capturePage()).toPNG());count++;};
+  for(const [i,lang] of ["en","hi","kn"].entries()){
+    const t=k=>languages[lang][k]?.text??String(k);
+    await field("Language",lang);await wait(t("title"));await snapshot(lang+"-01-empty");
+    await field(t("member"),i+1);await wait(t("consent"));await snapshot(lang+"-02-consent");
+    await click(t("consent"));await wait(t("screening"));const started=Date.now();taps=0;
+    await field(t("age"),18);await wait(t("referral"));await snapshot(lang+"-03a-hard-stop");await field(t("age"),30);await field(t("height"),175);await field(t("weight"),70);await click(t("allNo"));await snapshot(lang+"-03-intake");
+    const formActions=taps;taps=0;await click(t("continue"));
+    for(const [j,[q,v]] of [["diet","vegan"],["meals",3],["foodSource","home"],["cuisine","mixed"],["activity","seated"],["budget","flexible"],["avoid","none"],["supplement","no"]].entries()){
+      await wait(t(q));await snapshot(lang+"-"+String(j+4).padStart(2,"0")+"-quiz-"+q);await click(t(v));
+    }
+    await wait(t("household"));await wait(t("regenerate"));await snapshot(lang+"-12-review");
+    const standardTaps=taps;
+    await click(t("swap"));await wait(t("swap"));await new Promise(r=>setTimeout(r,120));await snapshot(lang+"-12a-swap-drawer");
+    const close=await js("(()=>{const b=document.querySelector('.dp-drawer button');if(!b)return false;b.click();return true})()");assert.ok(close,"Close swap drawer");taps=standardTaps;
+    if(!demo){await click(t("approve"));await wait(t("export"));await snapshot(lang+"-13-approved");assert.ok(taps<=12,"Standard navigation taps");assert.ok(Date.now()-started<180000,"Intake time");console.log(lang+": "+taps+" navigation taps, "+formActions+" form action, "+((Date.now()-started)/1000).toFixed(2)+" seconds");}
+    await click(t("checkin"));await wait(t("skip"));await snapshot(lang+"-14-checkin-weight");await click(t("skip"));await wait(t("hunger"));await snapshot(lang+"-15-checkin-hunger");await click(t("comfortable"));await wait(t("energy"));await snapshot(lang+"-16-checkin-energy");await click(t("good"));await wait(t("reviewSuggestion"));await snapshot(lang+"-17-checkin-result");
+    await click(t("batch"));await wait(t("approveAll"));await snapshot(lang+"-18-batch");
+    await js("window.setDietSmokeState({licenseState:{readOnly:true}})");await wait(t("readonly"));await snapshot(lang+"-19-read-only");await js("window.setDietSmokeState({licenseState:{readOnly:false}})");
+    await field(t("member"),"");await new Promise(r=>setTimeout(r,120));
+  }
+  console.log("Electron UI smoke: "+count+" screenshots across English, Hindi and Kannada.");
 }
-app.whenReady().then(run).then(()=>app.exit(0)).catch(e=>{console.error(e.message);app.exit(1);}).finally(()=>{win?.destroy();fixture?.cleanup();server?.close();fs.rmSync(profile,{recursive:true,force:true});});
+app.whenReady().then(run).then(()=>app.exit(0)).catch(e=>{console.error(e.message);app.exit(1);}).finally(()=>{if(win&&!win.isDestroyed())win.destroy();fixture?.cleanup();server?.close();fs.rmSync(profile,{recursive:true,force:true});});

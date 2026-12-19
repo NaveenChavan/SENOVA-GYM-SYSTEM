@@ -17,7 +17,8 @@ import LicenseBanner from "./components/ui/LicenseBanner";
 import LockScreen from "./components/LockScreen";
 import useGymStore from "./store/gymStore";
 
-const DietPlans=React.lazy(()=>import("./components/DietPlans"));
+const DietPlans=React.lazy(()=>import("./components/FastDietPlans"));
+const DietAdvanced=React.lazy(()=>import("./components/DietPlans"));
 
 function App() {
   const [activeTab, setActiveTab] = useState("membersList");
@@ -35,8 +36,9 @@ function App() {
   const settingsLoaded = useGymStore((state) => state.settingsLoaded);
   const settingsError = useGymStore((state) => state.settingsError);
   const role = useGymStore((state) => state.role);
-  const [dietEnabled,setDietEnabled]=useState(false);
-  useEffect(()=>{let live=true;setDietEnabled(false);if(role)window.electron?.ipcRenderer.invoke("diet-status").then(r=>{if(live)setDietEnabled(!!r.data?.enabled);}).catch(()=>{});return()=>{live=false;};},[role]);
+  const [dietStatus,setDietStatus]=useState({enabled:false,preview:false});
+  const dietEnabled=dietStatus.enabled||dietStatus.preview;
+  useEffect(()=>{let live=true;setDietStatus({enabled:false,preview:false});if(role)window.electron?.ipcRenderer.invoke("diet-status").then(r=>{if(live)setDietStatus(r.data??{enabled:false,preview:false});}).catch(()=>{});return()=>{live=false;};},[role]);
   const accountEmail = useGymStore((state) => state.licenseState?.email);
   const setRole = useGymStore((state) => state.setRole);
   const initializeListeners = useGymStore((state) => state.initializeListeners);
@@ -123,7 +125,7 @@ function App() {
 
   return (
     <div className="workspace-shell">
-      <Sidebar dietEnabled={dietEnabled}
+      <Sidebar dietEnabled={dietEnabled} dietAdvancedEnabled={dietStatus.enabled}
         role={role}
         gymName={settings.gymName}
         gymLogo={settings.gymLogo}
@@ -192,13 +194,14 @@ function App() {
             window.scrollTo(0, 0);
           }} />}
 
-        {activeTab === "dietPlans" && dietEnabled && <React.Suspense fallback={<p>Loading Diet Plans…</p>}><DietPlans owner={role==="owner"} initialMemberId={profileMemberId}/></React.Suspense>}
+        {activeTab === "dietPlans" && dietEnabled && <React.Suspense fallback={<p>Loading Diet Plans…</p>}><DietPlans owner={role==="owner"} initialMemberId={profileMemberId} enabled={dietStatus.enabled} staffExport={dietStatus.staffExport}/></React.Suspense>}
+        {activeTab === "dietAdvanced" && dietStatus.enabled && <React.Suspense fallback={<p>Loading Advanced Settings…</p>}><DietAdvanced advancedOnly owner={role==="owner"} initialMemberId={profileMemberId}/></React.Suspense>}
         {activeTab === "reports" && <ReportsPage />}
 
         {activeTab === "whatsapp" && <WhatsAppHistory />}
 
         {role === "owner" && (activeTab === "settings" || activeTab === "plans") && (
-          <SettingsPage key={activeTab} openPlans={activeTab === "plans"} focusBackup={focusBackup} />
+          <SettingsPage key={activeTab} openPlans={activeTab === "plans"} focusBackup={focusBackup} onOpenDietAdvanced={dietStatus.enabled?()=>setActiveTab("dietAdvanced"):undefined} />
         )}
       </main>
     </div>

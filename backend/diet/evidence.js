@@ -34,20 +34,21 @@ function whySnapshot(policy, intake, approval) {
   };
 }
 function whyHtml(calculated,language="en") {
-  const hindi=language==="hi";
+  const {text}=require("./translations");
+  const t=k=>escapeHtml(text(language,k));
   const why = calculated.why;
   const target = calculated.target;
   const line = (name, value, records) => {
-    const bases = [...new Set((records ?? []).map(r=>r.basis))].join(" / ") || "unavailable";
+    const bases = [...new Set((records ?? []).map(r=>text(language,r.basis)))].join(" / ") || text(language,"unavailable");
     const sources = [...new Map((records ?? []).flatMap(r=>r.sources).map(r=>[r.id,r.citation]))];
-    const refs = sources.map(([id,citation])=>escapeHtml(id+" "+citation)).join("; ") || "Evidence metadata unavailable";
-    return "<h2>"+name+"</h2><p>"+escapeHtml(value)+"</p><p>Basis: "+escapeHtml(bases)+"</p><p>"+refs+"</p>";
+    const refs = sources.map(([id,citation])=>escapeHtml(id+" "+citation)).join("; ") || t("unavailable");
+    return "<h2>"+name+"</h2><p>"+escapeHtml(value)+"</p><p>"+t("basis")+": "+escapeHtml(bases)+"</p><p>"+refs+"</p>";
   };
-  const kcal = target ? Math.round(target.kcal)+" estimated kcal/day" : "Target unavailable";
-  const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g/day" : "Target unavailable";
-  const deficit = why ? why.deficitPercent+"% nominal deficit; "+why.deficitCapPercent+"% policy cap" : "Target provenance unavailable";
-  return '<section><h1>'+(hindi?'यह योजना क्यों · Why this plan':'Why this plan')+'</h1><p>'+ (why?.approved ? "research-informed, dietitian-approved" : "Research-informed draft; pending dietitian approval")+"</p>"+
-    line(hindi?"कैलोरी · Calories":"Calories",kcal,why?.calories)+line(hindi?"प्रोटीन · Protein":"Protein",protein,why?.protein)+line(hindi?"ऊर्जा घाटा · Deficit":"Deficit",deficit,why?.deficit)+
-    "<p>Targets are deterministic estimates. Practice-based settings need professional review and do not guarantee outcomes.</p></section>";
+  const kcal = target ? Math.round(target.kcal)+" kcal "+text(language,"perDay") : text(language,"unavailable");
+  const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g "+text(language,"perDay") : text(language,"unavailable");
+  const deficit = why ? why.deficitPercent+"% "+text(language,"nominalDeficit")+"; "+why.deficitCapPercent+"% "+text(language,"policyCap") : text(language,"unavailable");
+  return '<section><h1>'+t("why")+'</h1><p>'+ (why?.approved ? (language==="en"?"research-informed, dietitian-approved":t("approved")) : t("whyDraft"))+"</p>"+
+    line(t("calories"),kcal,why?.calories)+line(t("protein"),protein,why?.protein)+line(t("deficit"),deficit,why?.deficit)+
+    "<p>"+t("whyNote")+"</p></section>";
 }
 module.exports = { screenKeys, whySnapshot, whyHtml };

@@ -9068,8 +9068,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -9081,7 +9080,7 @@
           "fdc-168871",
           "fdc-170169"
         ],
-        "standardRecipeHash": "98e307863a096fa299fc9cd6909e0aa880e2f6c8bf1082b02670f082133ebe48"
+        "standardRecipeHash": "551b49e2c975402a8481e2eb54b13481050186c98da2d651c65ed06b4dd786d7"
       }
     },
     {
@@ -9182,7 +9181,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -9195,7 +9193,7 @@
           "fdc-173905",
           "fdc-170457"
         ],
-        "standardRecipeHash": "acdcc54a6cb9b337a0320ce07191f3bfc4ed86d7f8834bbe9d8f530bb4b843e2"
+        "standardRecipeHash": "48ab5e1684b53f632dbcf929c54b0a58be35d0051558b95a114ddac195d2b969"
       }
     },
     {
@@ -9410,8 +9408,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -9423,7 +9420,7 @@
           "fdc-168871",
           "fdc-170151"
         ],
-        "standardRecipeHash": "703c6d47b8c1a440ad9fda46c4f31e3217a6f6d7418aa6542e16b7932cdfe224"
+        "standardRecipeHash": "f9e09d1dc59606cd491501e9e7cffa38c5abbb373becca671fa14f508f018e80"
       }
     },
     {
@@ -9637,9 +9634,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -9651,7 +9646,7 @@
           "fdc-170683",
           "fdc-170394"
         ],
-        "standardRecipeHash": "7bcefaf83c4d15a7cab24005ac3330024c4102f23076de4ce415c78b44e19180"
+        "standardRecipeHash": "d1d8607e4aa87f184563c6782c74b0007211a84af5f08f360a07de3237f69bcb"
       }
     },
     {
@@ -9752,8 +9747,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -9765,7 +9759,7 @@
           "fdc-170686",
           "fdc-170556"
         ],
-        "standardRecipeHash": "095afcc7398d92cc1ccc3ee433e3b75ef39405399226f96dd452ebc7553ad76c"
+        "standardRecipeHash": "2f2f4da799ed5babd8b3855605c3a8c5b50aba839d52c313133b0b6c37d8e160"
       }
     },
     {
@@ -9980,8 +9974,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -9993,7 +9986,7 @@
           "fdc-168871",
           "fdc-170571"
         ],
-        "standardRecipeHash": "ce12fa843c116bfcae01cbfca22ed31d3ebe9af3ac0e13d3f2306d199ccf9018"
+        "standardRecipeHash": "5a913aeec480d0e113d8b182c8c53dcb36b6f5e3c0513bf6e1187f07eca5967a"
       }
     },
     {
@@ -10094,7 +10087,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -10107,7 +10099,7 @@
           "fdc-168917",
           "fdc-170567"
         ],
-        "standardRecipeHash": "e7c94ed339a54a4e3264be83be9ae0bb568bdde6c952089ba72c2fcba7a66be2"
+        "standardRecipeHash": "345f5e59c6000940dc73a273ea0712c0b76a7925cb1e581e5e377f6b9062dbfe"
       }
     },
     {
@@ -10207,9 +10199,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -10221,7 +10211,7 @@
           "fdc-168917",
           "fdc-168409"
         ],
-        "standardRecipeHash": "051efcf7e67c1e5e42d5bf3ee6f7b6c6ee8e5f107893195ce3b96c9d67de35e3"
+        "standardRecipeHash": "ef0c7527db66f68df2fc142a2ee8fef967439ae54fd0127b8588af432757e056"
       }
     },
     {
@@ -10550,8 +10540,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -10563,7 +10552,7 @@
           "fdc-168871",
           "fdc-170151"
         ],
-        "standardRecipeHash": "757a82348026b0439b7c6e88f57f54f97133d7cbcf9c470cb73d3f1edd0ae0be"
+        "standardRecipeHash": "23b2d77181f744fc0b4bb75c94501594686ce96f6e223534d192785dd75e0c55"
       }
     },
     {
@@ -10664,7 +10653,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -10677,7 +10665,7 @@
           "fdc-170683",
           "fdc-170567"
         ],
-        "standardRecipeHash": "bb344661ae708a5f493a20fc289729c454283fe927ac8b055afe84d59b2b2210"
+        "standardRecipeHash": "03f8c742cb174f7db09dc70758f525cbacdb879d8487c2f69fa8f0783af5a5a0"
       }
     },
     {
@@ -10777,9 +10765,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -10791,7 +10777,7 @@
           "fdc-170686",
           "fdc-170187"
         ],
-        "standardRecipeHash": "bdea8dd34625191316c36f75656e2487c1b01cd005d4d372f602495ad6b0e117"
+        "standardRecipeHash": "30d386debb111bed52c82034eaac362bf9507dc232282ff157962e35ff589a5a"
       }
     },
     {
@@ -10892,7 +10878,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -10905,7 +10890,7 @@
           "fdc-174271",
           "fdc-173806"
         ],
-        "standardRecipeHash": "d0ced766593df0a44403a55153f39bb4b3ad6c37d8a53d8b22b2a0e644c9712b"
+        "standardRecipeHash": "522bb962776ef2b420570ea337d40f41677f0c6dd03a9e636fa98cbc070e1077"
       }
     },
     {
@@ -11135,7 +11120,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -11148,7 +11132,7 @@
           "fdc-173944",
           "fdc-170567"
         ],
-        "standardRecipeHash": "8c10cb58c329c02e7e5890fbbc894e72f74281481831124939ac25143b909627"
+        "standardRecipeHash": "aac2bb02364a458d3a365953cf3409c089d6b964b560c9f0e69acd129ea06591"
       }
     },
     {
@@ -11261,8 +11245,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -11275,7 +11258,7 @@
           "fdc-173806",
           "fdc-171410"
         ],
-        "standardRecipeHash": "5bf5c2fdd4c9fbfb078b6650d432abedf98bfd837eb27ef2012da3e50714b51f"
+        "standardRecipeHash": "5d697b157d782a315ea19767aa627e4af2199674a3017f4acb381af005134990"
       }
     },
     {
@@ -11388,8 +11371,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -11402,7 +11384,7 @@
           "fdc-170151",
           "fdc-171016"
         ],
-        "standardRecipeHash": "3561b56e03e09438a84e245a90d05770c1221d0405777e0574df5ae35a0ad31c"
+        "standardRecipeHash": "53d75e67ece1a117f27dd92c18eebb4c69546c675ca2db2a08587133772720d3"
       }
     },
     {
@@ -11515,8 +11497,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -11529,7 +11510,7 @@
           "fdc-170457",
           "fdc-173806"
         ],
-        "standardRecipeHash": "123a6aaf188b504c29a0d10b5eefe635eb73d913b2eff28f4a53884cd38a1d54"
+        "standardRecipeHash": "0c4d0ee04e05bf5fab247b942140067cf2e2a27946fa7fdf4060e1dca5fda72e"
       }
     },
     {
@@ -11755,8 +11736,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -11768,7 +11748,7 @@
           "fdc-169704",
           "fdc-170571"
         ],
-        "standardRecipeHash": "1f1e997d780e9ec31779908b373d72720d2d3c43f2cd52d75fb41bfbd68562b4"
+        "standardRecipeHash": "65138122833f1a2275653814e1d603fedc66c62a624ba47499349ae191b83b1b"
       }
     },
     {
@@ -11881,8 +11861,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -11895,7 +11874,7 @@
           "fdc-170169",
           "fdc-170151"
         ],
-        "standardRecipeHash": "1c451511af355da389f4f54f6d85a2147c22ea14c439bdb37f0e0453153aea3c"
+        "standardRecipeHash": "07e96fc0d72af52c0f45ae6d326e976b762db1ac94b45b7e01570620fd8ea83a"
       }
     },
     {
@@ -11994,8 +11973,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12007,7 +11985,7 @@
           "fdc-168935",
           "fdc-168463"
         ],
-        "standardRecipeHash": "e1e94c1f3a80b00dfa5b80d8b95ddc64356c0af4c614d0924dae177070887dfd"
+        "standardRecipeHash": "9ebed6beada054dc53e0dac946db8fe244770c6e8bb52148cae9d3069f6e20f9"
       }
     },
     {
@@ -12106,8 +12084,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12119,7 +12096,7 @@
           "fdc-170438",
           "fdc-170427"
         ],
-        "standardRecipeHash": "1f8f2d05621ced72c9d63f6eb19dd8b16bdaf7ba52aa7a27587ab0ef0165f56a"
+        "standardRecipeHash": "88871c0250c0239e5961e84b30ee41b94bf49c2a967b448f16188738c5f4caf4"
       }
     },
     {
@@ -12359,8 +12336,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12373,7 +12349,7 @@
           "fdc-168935",
           "fdc-170556"
         ],
-        "standardRecipeHash": "8f2bea6a303e70d331832ff538b9478fb4551e0b6325a4a5688358dc30f07f6e"
+        "standardRecipeHash": "b3e9c482151a671bda1924546365c11f39236a781b5341a42d2a5b5916893549"
       }
     },
     {
@@ -12486,8 +12462,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12500,7 +12475,7 @@
           "fdc-168871",
           "fdc-173806"
         ],
-        "standardRecipeHash": "fac1a3dbf319e1b97da88b0468a9e5c822e22406e2ee804229a53f3055e97b91"
+        "standardRecipeHash": "001739ccf8881e403290cdc1b2b7b69871193203c4a07049d38585d86ac4ef03"
       }
     },
     {
@@ -12613,8 +12588,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12627,7 +12601,7 @@
           "fdc-170285",
           "fdc-170571"
         ],
-        "standardRecipeHash": "29a7bb53d817d23c11f5e0f5179fa76db297e8090bf869a3792fcdcab10a809e"
+        "standardRecipeHash": "af669b7921e432884c21ba49f407ad4a55475258089cdd3581563df68ddaec15"
       }
     },
     {
@@ -12726,8 +12700,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12739,7 +12712,7 @@
           "fdc-169261",
           "fdc-168935"
         ],
-        "standardRecipeHash": "5774db80407b1ec987eb3eb3a9bef38bf2364104a07b8d67d6046e70b7e2d0fe"
+        "standardRecipeHash": "ef0f5c94259b60add85acc0cdd485cdc9f280ce5a8254bce3c5e2b5d574d6c1e"
       }
     },
     {
@@ -12852,8 +12825,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12866,7 +12838,7 @@
           "fdc-168871",
           "fdc-170151"
         ],
-        "standardRecipeHash": "f637c226db8c7a4fdb8fab39f647d9e9d0ec1aa178e4e1e05ba04049d6c5c63b"
+        "standardRecipeHash": "297ddaa3d855b4b537978cfc855ea22f6000dc7df5e03dd29b171e5f26f7eb84"
       }
     },
     {
@@ -12979,8 +12951,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -12993,7 +12964,7 @@
           "fdc-168935",
           "fdc-173806"
         ],
-        "standardRecipeHash": "f3ce661c3f596219b333fee8655e798a8c2f5ea5bad4f833c2119846d9d54073"
+        "standardRecipeHash": "168488ca8a205d9de6ba4107752fbf113ab31062067efa5aa862e2c0b81e6708"
       }
     },
     {
@@ -13106,8 +13077,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -13120,7 +13090,7 @@
           "fdc-168935",
           "fdc-170151"
         ],
-        "standardRecipeHash": "93633724467d7272e3296f0ed56003afa4485c9fee7f67ef569beafe6e3f54ad"
+        "standardRecipeHash": "a926a5331f3e96de00be79e62247c08d0eab340c767ff1a5561300be77153e4f"
       }
     },
     {
@@ -13219,8 +13189,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -13232,7 +13201,7 @@
           "fdc-168484",
           "fdc-173806"
         ],
-        "standardRecipeHash": "91a65a9b1725ff1bdf353a374c22fbc2f65622d5ffc225d25649c32809240589"
+        "standardRecipeHash": "2b92359f496d97b5f40ff23fee9fa336f1b3ce48f7a6a7ba4526c36cb9f9db7f"
       }
     },
     {
@@ -13331,8 +13300,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -13344,7 +13312,7 @@
           "fdc-169704",
           "fdc-170187"
         ],
-        "standardRecipeHash": "47ff0935347f8eb2ec612f3c35ddf147dab5c9685b7652cca450e97ee8b6ca7e"
+        "standardRecipeHash": "8cf106c41e577ece7d5ff04129b64dbf19402f6b3e69fa60eb0857aad915e06d"
       }
     },
     {
@@ -13457,8 +13425,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -13471,7 +13438,7 @@
           "fdc-168935",
           "fdc-170556"
         ],
-        "standardRecipeHash": "40523347d0e9c3cd44156ddbd38159215a97b74457047379997013c331c8af97"
+        "standardRecipeHash": "ad42876f121b76c8d725be081e84e41b21f7409faa5d915d572d1ef7fb28f6ed"
       }
     },
     {
@@ -13936,8 +13903,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
       "provenance": {
@@ -13949,7 +13915,7 @@
           "fdc-170420",
           "fdc-169704"
         ],
-        "standardRecipeHash": "c36ebc2bb93c970018143714dc76794a72f179234ae47298bb96dc7662cc86ba"
+        "standardRecipeHash": "b2ba6d059ff4f3ff0903a26d5eadb89a1ce9b4a9f519740eefe49d0347cb90b2"
       }
     },
     {
@@ -14316,7 +14282,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -14330,7 +14295,7 @@
           "fdc-173944",
           "fdc-170567"
         ],
-        "standardRecipeHash": "ed9b5db393826255304201bf80639142a534588808d438aa8dd8b90fa2d6111b"
+        "standardRecipeHash": "98c24c553173ea157f7806a14e17840cfd229c50054c4eb7a3b0333e867eab37"
       }
     },
     {
@@ -14701,7 +14666,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -14715,7 +14679,7 @@
           "fdc-173806",
           "fdc-173944"
         ],
-        "standardRecipeHash": "22970d5000c4711c0b05524f8d8c8a17ead719b47fe3092b3484cc8c6c09467d"
+        "standardRecipeHash": "55ec6ec9eb82de55b12d95d681d794284aa78cad62e90b03310736b7ef0142cd"
       }
     },
     {
@@ -15440,7 +15404,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -15453,7 +15416,7 @@
           "fdc-173905",
           "fdc-173806"
         ],
-        "standardRecipeHash": "6eb08f96ddd3e8d160553d482d7e0c3b0642de514ec99e141faaa543e6230837"
+        "standardRecipeHash": "dd20c38c14156ba5abf9b40a5e35a1846119c41fe2e85d10d00f8c420e456c28"
       }
     },
     {
@@ -16067,7 +16030,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "method": "Assemble exact cooked or ready components; declared quantities; no further cooking or mass loss. Standard household portions are approximate.",
@@ -16081,12 +16043,12 @@
           "fdc-168463",
           "fdc-168935"
         ],
-        "standardRecipeHash": "1cb41c0b77fcd1cfe5e19fd38a7c1c7b08a666d5e8226cf175d64c1c676ecf2e"
+        "standardRecipeHash": "f817b6b789f8b53d961a348ac103c10996746b1ba62bf52ac2b28c3c208074a1"
       }
     }
   ],
   "manifest": {
-    "contentHash": "baa1ea18453c0c97490626325d6165cde3cb720c7871ffdc73ccd6abce2985a1",
+    "contentHash": "11b6246d79e6c109a75bcc299a7418252b72d803f8787716fe5ee8b9615c7697",
     "items": [
       {
         "id": "fdc-168871",

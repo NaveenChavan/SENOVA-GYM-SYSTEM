@@ -1,0 +1,834 @@
+{
+  "title": {
+    "text": "आहार योजना",
+    "review_status": "machine"
+  },
+  "subtitle": {
+    "text": "त्वरित जानकारी · 28 दिन की योजना",
+    "review_status": "machine"
+  },
+  "preview": {
+    "text": "पूर्वावलोकन कैटलॉग — आहार विशेषज्ञ की स्वीकृति लंबित",
+    "review_status": "machine"
+  },
+  "demo": {
+    "text": "डेमो डेटा",
+    "review_status": "machine"
+  },
+  "selectMember": {
+    "text": "सदस्य चुनें",
+    "review_status": "machine"
+  },
+  "member": {
+    "text": "सदस्य",
+    "review_status": "machine"
+  },
+  "intake": {
+    "text": "जानकारी",
+    "review_status": "machine"
+  },
+  "batch": {
+    "text": "सदस्य सूची",
+    "review_status": "machine"
+  },
+  "plan": {
+    "text": "भोजन योजना",
+    "review_status": "machine"
+  },
+  "checkin": {
+    "text": "साप्ताहिक समीक्षा",
+    "review_status": "machine"
+  },
+  "consent": {
+    "text": "आहार सहमति दर्ज करें",
+    "review_status": "machine"
+  },
+  "consentText": {
+    "text": "मैं पुष्टि करता हूँ कि सदस्य ने पोषण और जांच जानकारी के स्थानीय उपयोग पर सहमति दी है।",
+    "review_status": "machine"
+  },
+  "withdraw": {
+    "text": "सहमति वापस लें",
+    "review_status": "machine"
+  },
+  "age": {
+    "text": "आयु (वर्ष)",
+    "review_status": "machine"
+  },
+  "height": {
+    "text": "ऊंचाई (सेमी)",
+    "review_status": "machine"
+  },
+  "weight": {
+    "text": "वजन (किग्रा)",
+    "review_status": "machine"
+  },
+  "sex": {
+    "text": "गणना श्रेणी",
+    "review_status": "machine"
+  },
+  "male": {
+    "text": "पुरुष",
+    "review_status": "machine"
+  },
+  "female": {
+    "text": "महिला",
+    "review_status": "machine"
+  },
+  "goal": {
+    "text": "लक्ष्य",
+    "review_status": "machine"
+  },
+  "maintain": {
+    "text": "बनाए रखें",
+    "review_status": "machine"
+  },
+  "fat_loss": {
+    "text": "वसा घटाना",
+    "review_status": "machine"
+  },
+  "gain": {
+    "text": "वजन बढ़ाना",
+    "review_status": "machine"
+  },
+  "recomposition": {
+    "text": "शरीर संरचना",
+    "review_status": "machine"
+  },
+  "workoutDays": {
+    "text": "व्यायाम के दिन",
+    "review_status": "machine"
+  },
+  "workoutTime": {
+    "text": "व्यायाम का समय",
+    "review_status": "machine"
+  },
+  "duration": {
+    "text": "मिनट",
+    "review_status": "machine"
+  },
+  "intensity": {
+    "text": "तीव्रता",
+    "review_status": "machine"
+  },
+  "light": {
+    "text": "हल्का",
+    "review_status": "machine"
+  },
+  "moderate": {
+    "text": "मध्यम",
+    "review_status": "machine"
+  },
+  "vigorous": {
+    "text": "तेज",
+    "review_status": "machine"
+  },
+  "screening": {
+    "text": "स्वास्थ्य जांच",
+    "review_status": "machine"
+  },
+  "allNo": {
+    "text": "सभी उत्तर नहीं",
+    "review_status": "machine"
+  },
+  "yes": {
+    "text": "हाँ",
+    "review_status": "machine"
+  },
+  "no": {
+    "text": "नहीं",
+    "review_status": "machine"
+  },
+  "unknown": {
+    "text": "अज्ञात",
+    "review_status": "machine"
+  },
+  "referral": {
+    "text": "योजना रोक दी गई है। सदस्य को योग्य डॉक्टर या आहार विशेषज्ञ के पास भेजें।",
+    "review_status": "machine"
+  },
+  "continue": {
+    "text": "आगे",
+    "review_status": "machine"
+  },
+  "back": {
+    "text": "वापस",
+    "review_status": "machine"
+  },
+  "done": {
+    "text": "पूरा",
+    "review_status": "machine"
+  },
+  "question": {
+    "text": "प्रश्न",
+    "review_status": "machine"
+  },
+  "diet": {
+    "text": "आहार प्रकार",
+    "review_status": "machine"
+  },
+  "vegetarian": {
+    "text": "शाकाहारी",
+    "review_status": "machine"
+  },
+  "eggetarian": {
+    "text": "अंडा खाने वाले",
+    "review_status": "machine"
+  },
+  "vegan": {
+    "text": "पूर्ण शाकाहारी",
+    "review_status": "machine"
+  },
+  "meals": {
+    "text": "प्रतिदिन भोजन",
+    "review_status": "machine"
+  },
+  "foodSource": {
+    "text": "आप कहाँ खाते हैं?",
+    "review_status": "machine"
+  },
+  "home": {
+    "text": "घर",
+    "review_status": "machine"
+  },
+  "mess": {
+    "text": "मेस",
+    "review_status": "machine"
+  },
+  "hostel": {
+    "text": "छात्रावास",
+    "review_status": "machine"
+  },
+  "cuisine": {
+    "text": "भोजन शैली",
+    "review_status": "machine"
+  },
+  "south": {
+    "text": "कर्नाटक / दक्षिण",
+    "review_status": "machine"
+  },
+  "north": {
+    "text": "उत्तर भारतीय",
+    "review_status": "machine"
+  },
+  "mixed": {
+    "text": "मिश्रित",
+    "review_status": "machine"
+  },
+  "activity": {
+    "text": "दैनिक गतिविधि",
+    "review_status": "machine"
+  },
+  "seated": {
+    "text": "अधिकतर बैठे",
+    "review_status": "machine"
+  },
+  "active": {
+    "text": "सक्रिय",
+    "review_status": "machine"
+  },
+  "budget": {
+    "text": "भोजन बजट",
+    "review_status": "machine"
+  },
+  "economical": {
+    "text": "किफायती",
+    "review_status": "machine"
+  },
+  "flexible": {
+    "text": "लचीला",
+    "review_status": "machine"
+  },
+  "avoid": {
+    "text": "किन खाद्य पदार्थों से बचें",
+    "review_status": "machine"
+  },
+  "milk": {
+    "text": "दूध / डेयरी",
+    "review_status": "machine"
+  },
+  "egg": {
+    "text": "अंडा",
+    "review_status": "machine"
+  },
+  "soy": {
+    "text": "सोया",
+    "review_status": "machine"
+  },
+  "peanut": {
+    "text": "मूंगफली",
+    "review_status": "machine"
+  },
+  "tree_nut": {
+    "text": "मेवे",
+    "review_status": "machine"
+  },
+  "wheat": {
+    "text": "गेहूं",
+    "review_status": "machine"
+  },
+  "none": {
+    "text": "कोई नहीं",
+    "review_status": "machine"
+  },
+  "supplement": {
+    "text": "पूरक में रुचि",
+    "review_status": "machine"
+  },
+  "later": {
+    "text": "बाद में बात करें",
+    "review_status": "machine"
+  },
+  "generating": {
+    "text": "योजना बन रही है…",
+    "review_status": "machine"
+  },
+  "approve": {
+    "text": "स्वीकृत करें",
+    "review_status": "machine"
+  },
+  "approveShare": {
+    "text": "स्वीकृत करें और साझा करें",
+    "review_status": "machine"
+  },
+  "export": {
+    "text": "पीडीएफ सहेजें",
+    "review_status": "machine"
+  },
+  "regenerate": {
+    "text": "फिर से बनाएं",
+    "review_status": "machine"
+  },
+  "swap": {
+    "text": "भोजन बदलें",
+    "review_status": "machine"
+  },
+  "day": {
+    "text": "दिन",
+    "review_status": "machine"
+  },
+  "calories": {
+    "text": "कैलोरी",
+    "review_status": "machine"
+  },
+  "protein": {
+    "text": "प्रोटीन",
+    "review_status": "machine"
+  },
+  "fibre": {
+    "text": "फाइबर",
+    "review_status": "machine"
+  },
+  "details": {
+    "text": "ग्राम और पोषण विवरण",
+    "review_status": "machine"
+  },
+  "standard": {
+    "text": "मानक विधि, अनुमानित",
+    "review_status": "machine"
+  },
+  "household": {
+    "text": "मानक घरेलू मात्रा (अनुमानित)",
+    "review_status": "machine"
+  },
+  "katori": {
+    "text": "कटोरी",
+    "review_status": "machine"
+  },
+  "priceUnknown": {
+    "text": "क्षेत्रीय कीमतें उपलब्ध नहीं हैं। लागत का अनुमान नहीं है।",
+    "review_status": "machine"
+  },
+  "review": {
+    "text": "स्वीकृति लंबित",
+    "review_status": "machine"
+  },
+  "needs": {
+    "text": "योजना चाहिए",
+    "review_status": "machine"
+  },
+  "current": {
+    "text": "वर्तमान",
+    "review_status": "machine"
+  },
+  "approveAll": {
+    "text": "सभी समीक्षित योजनाएं स्वीकृत करें",
+    "review_status": "machine"
+  },
+  "hunger": {
+    "text": "भूख",
+    "review_status": "machine"
+  },
+  "energy": {
+    "text": "ऊर्जा",
+    "review_status": "machine"
+  },
+  "low": {
+    "text": "कम",
+    "review_status": "machine"
+  },
+  "comfortable": {
+    "text": "सहज",
+    "review_status": "machine"
+  },
+  "high": {
+    "text": "ज्यादा",
+    "review_status": "machine"
+  },
+  "normal": {
+    "text": "सामान्य",
+    "review_status": "machine"
+  },
+  "good": {
+    "text": "अच्छी",
+    "review_status": "machine"
+  },
+  "skip": {
+    "text": "वजन छोड़ें",
+    "review_status": "machine"
+  },
+  "same": {
+    "text": "समान (पुष्टि)",
+    "review_status": "machine"
+  },
+  "newWeight": {
+    "text": "नया माप",
+    "review_status": "machine"
+  },
+  "saveCheckin": {
+    "text": "समीक्षा सहेजें",
+    "review_status": "machine"
+  },
+  "pending": {
+    "text": "आहार विशेषज्ञ की स्वीकृति लंबित",
+    "review_status": "machine"
+  },
+  "approved": {
+    "text": "शोध आधारित, विशेषज्ञ द्वारा स्वीकृत",
+    "review_status": "machine"
+  },
+  "disclaimer": {
+    "text": "सामान्य आहार मार्गदर्शन, चिकित्सा सलाह नहीं। स्वास्थ्य समस्या होने पर डॉक्टर से सलाह लें।",
+    "review_status": "machine"
+  },
+  "week": {
+    "text": "सप्ताह",
+    "review_status": "machine"
+  },
+  "training": {
+    "text": "प्रशिक्षण",
+    "review_status": "machine"
+  },
+  "rest": {
+    "text": "आराम",
+    "review_status": "machine"
+  },
+  "shopping": {
+    "text": "खरीदारी सूची",
+    "review_status": "machine"
+  },
+  "totals": {
+    "text": "दैनिक कुल",
+    "review_status": "machine"
+  },
+  "nextReview": {
+    "text": "अगली समीक्षा",
+    "review_status": "machine"
+  },
+  "why": {
+    "text": "यह योजना क्यों",
+    "review_status": "machine"
+  },
+  "basis": {
+    "text": "आधार",
+    "review_status": "machine"
+  },
+  "deficit": {
+    "text": "ऊर्जा घाटा",
+    "review_status": "machine"
+  },
+  "estimated": {
+    "text": "पोषण अनुमान",
+    "review_status": "machine"
+  },
+  "supplements": {
+    "text": "पूरक",
+    "review_status": "machine"
+  },
+  "trainerEntered": {
+    "text": "ट्रेनर द्वारा दर्ज",
+    "review_status": "machine"
+  },
+  "translationOverride": {
+    "text": "इस पीडीएफ के अपरीक्षित अनुवाद की पुष्टि करें",
+    "review_status": "machine"
+  },
+  "loading": {
+    "text": "लोड हो रहा है…",
+    "review_status": "machine"
+  },
+  "readonly": {
+    "text": "केवल देखने का लाइसेंस",
+    "review_status": "machine"
+  },
+  "noFit": {
+    "text": "कैटलॉग इन प्राथमिकताओं और लक्ष्यों को पूरा नहीं कर सकता। विशेषज्ञ से समीक्षा कराएं।",
+    "review_status": "machine"
+  },
+  "start": {
+    "text": "जानकारी शुरू करें",
+    "review_status": "machine"
+  },
+  "reviewSuggestion": {
+    "text": "ट्रेनर समीक्षा सुझाव",
+    "review_status": "machine"
+  },
+  "diabetes": {
+    "text": "मधुमेह",
+    "review_status": "machine"
+  },
+  "kidney": {
+    "text": "गुर्दे की बीमारी",
+    "review_status": "machine"
+  },
+  "liver": {
+    "text": "यकृत रोग",
+    "review_status": "machine"
+  },
+  "cardiovascular": {
+    "text": "हृदय रोग",
+    "review_status": "machine"
+  },
+  "thyroid": {
+    "text": "थायरॉइड समस्या",
+    "review_status": "machine"
+  },
+  "pregnancy_lactation": {
+    "text": "गर्भावस्था या स्तनपान",
+    "review_status": "machine"
+  },
+  "eating_disorder": {
+    "text": "संदिग्ध खान-पान विकार",
+    "review_status": "machine"
+  },
+  "medication": {
+    "text": "पोषण को प्रभावित करने वाली दवा",
+    "review_status": "machine"
+  },
+  "severe_allergy": {
+    "text": "गंभीर खाद्य एलर्जी",
+    "review_status": "machine"
+  },
+  "weight_change": {
+    "text": "अस्पष्ट वजन परिवर्तन",
+    "review_status": "machine"
+  },
+  "clinical_diet": {
+    "text": "डॉक्टर द्वारा निर्धारित आहार",
+    "review_status": "machine"
+  },
+  "undernutrition": {
+    "text": "कुपोषण",
+    "review_status": "machine"
+  },
+  "low_energy_availability": {
+    "text": "कम ऊर्जा उपलब्धता",
+    "review_status": "machine"
+  },
+  "dish.std-mung-millet": {
+    "text": "मूंग, मिलेट और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-millet": {
+    "text": "चना, मिलेट और नारियल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-oats": {
+    "text": "सोयाबीन और नमकीन ओट्स कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-oats": {
+    "text": "मसूर, ओट्स और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-millet": {
+    "text": "लोबिया, मिलेट और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-amaranth": {
+    "text": "अरहर, राजगीरा और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-amaranth": {
+    "text": "सोयाबीन, राजगीरा और गाजर कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-mung-buckwheat": {
+    "text": "मूंग, कुट्टू और कद्दू के बीज कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-oats": {
+    "text": "चना, ओट्स और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-millet": {
+    "text": "मसूर, मिलेट और काजू कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-split-pea-quinoa": {
+    "text": "मटर दाल, क्विनोआ और बादाम कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-quinoa": {
+    "text": "सोयाबीन, क्विनोआ और खीरा कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-barley": {
+    "text": "राजमा, जौ और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-oats": {
+    "text": "लोबिया, नमकीन ओट्स और कद्दू के बीज",
+    "review_status": "machine"
+  },
+  "dish.std-green-soy-millet": {
+    "text": "हरा सोयाबीन, मिलेट और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-black-bean-amaranth": {
+    "text": "काली बीन्स, राजगीरा और बादाम कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pinto-buckwheat": {
+    "text": "पिंटो बीन्स, कुट्टू और अखरोट कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-mung-sprout-soy": {
+    "text": "उबले मूंग अंकुर, सोयाबीन और मूंगफली",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-salad": {
+    "text": "चना, खीरा और मूंगफली सलाद",
+    "review_status": "machine"
+  },
+  "dish.std-soy-fruit": {
+    "text": "सोयाबीन, केला और बादाम नाश्ते की प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-white-rice": {
+    "text": "मसूर, सफेद चावल और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-rice": {
+    "text": "अरहर, चावल और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-rice": {
+    "text": "चना, चावल और टमाटर कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-rajma-rice": {
+    "text": "राजमा, चावल और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-mung-brown-rice": {
+    "text": "मूंग, ब्राउन राइस और काजू कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-rice": {
+    "text": "लोबिया, चावल और नारियल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-rice": {
+    "text": "सोयाबीन, चावल और पालक कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-potato": {
+    "text": "सोयाबीन, आलू और शिमला मिर्च प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-spinach": {
+    "text": "मसूर, पालक, चावल और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-cauliflower": {
+    "text": "राजमा, फूलगोभी और चावल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-mung-gourd": {
+    "text": "मूंग, लौकी और मिलेट कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-carrot": {
+    "text": "चना, गाजर, जौ और काजू कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-okra": {
+    "text": "सोयाबीन, भिंडी और चावल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-split-pea-pumpkin": {
+    "text": "मटर दाल, कद्दू, मिलेट और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-drumstick": {
+    "text": "अरहर, सहजन के पत्ते और चावल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-beet": {
+    "text": "लोबिया, चुकंदर, चावल और तिल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-sweet-potato": {
+    "text": "मसूर, शकरकंद और मूंगफली प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-black-bean-rice": {
+    "text": "काली बीन्स, ब्राउन राइस और अखरोट कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pinto-spinach": {
+    "text": "पिंटो बीन्स, पालक, चावल और कद्दू के बीज",
+    "review_status": "machine"
+  },
+  "dish.std-green-soy-rice": {
+    "text": "हरा सोयाबीन, चावल और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-mung-cauliflower": {
+    "text": "मूंग, फूलगोभी, चावल और मूंगफली",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-eggplant": {
+    "text": "चना, बैंगन और मिलेट कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-soy-peas": {
+    "text": "सोयाबीन, हरी मटर और ब्राउन राइस कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-bitter-gourd": {
+    "text": "अरहर, करेला, चावल और मूंगफली",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-carrot": {
+    "text": "राजमा, गाजर, मिलेट और बादाम कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-oats": {
+    "text": "सादा योगर्ट, ओट्स, केला और बादाम",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-mung": {
+    "text": "सादा योगर्ट, मूंग और मिलेट कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-chickpea": {
+    "text": "सादा योगर्ट, चना और खीरा कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-milk-oats": {
+    "text": "दूध, ओट्स, मूंगफली और केला कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-lentil": {
+    "text": "सादा योगर्ट, मसूर, चावल और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-rice-soy": {
+    "text": "सादा योगर्ट, चावल और सोयाबीन कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-buttermilk-millet": {
+    "text": "कल्चर्ड छाछ के साथ मिलेट और chickpeas",
+    "review_status": "machine"
+  },
+  "dish.std-egg-rice": {
+    "text": "उबला अंडा, चावल और पालक प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-egg-mung": {
+    "text": "उबला अंडा, मूंग और मिलेट प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-poached-egg-oats": {
+    "text": "पोच्ड अंडा, ओट्स और मूंगफली कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-egg-chickpea": {
+    "text": "उबला अंडा, चना और खीरा सलाद",
+    "review_status": "machine"
+  },
+  "dish.std-egg-potato": {
+    "text": "उबला अंडा, आलू और हरी मटर प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-egg-lentil": {
+    "text": "पोच्ड अंडा, मसूर और चावल कटोरा",
+    "review_status": "machine"
+  },
+  "dish.std-egg-cowpea": {
+    "text": "उबला अंडा, लोबिया और मिलेट प्लेट",
+    "review_status": "machine"
+  },
+  "dish.std-egg-soy": {
+    "text": "पोच्ड अंडा, सोयाबीन और पालक प्लेट",
+    "review_status": "machine"
+  },
+  "whyNote": {
+    "text": "लक्ष्य निर्धारित गणनाओं के अनुमान हैं। व्यवहार आधारित मानकों के लिए विशेषज्ञ समीक्षा आवश्यक है।",
+    "review_status": "machine"
+  },
+  "unavailable": {
+    "text": "उपलब्ध नहीं",
+    "review_status": "machine"
+  },
+  "practice-based": {
+    "text": "व्यवहार आधारित",
+    "review_status": "machine"
+  },
+  "evidence-informed": {
+    "text": "साक्ष्य आधारित",
+    "review_status": "machine"
+  },
+  "nominalDeficit": {
+    "text": "अनुमानित घाटा",
+    "review_status": "machine"
+  },
+  "policyCap": {
+    "text": "नीति सीमा",
+    "review_status": "machine"
+  },
+  "perDay": {
+    "text": "प्रति दिन",
+    "review_status": "machine"
+  },
+  "whyDraft": {
+    "text": "शोध आधारित प्रारूप; विशेषज्ञ स्वीकृति लंबित",
+    "review_status": "machine"
+  },
+  "medicalConsult": {
+    "text": "स्वास्थ्य समस्या होने पर डॉक्टर से सलाह लें।",
+    "review_status": "machine"
+  },
+  "reviewGeneric": {
+    "text": "प्रगति, भूख, ऊर्जा और रिकवरी की ट्रेनर के साथ समीक्षा करें। लक्ष्य अपने आप नहीं बदलेंगे।",
+    "review_status": "machine"
+  },
+  "reviewConcern": {
+    "text": "अधिक भूख या कम ऊर्जा दर्ज है। लक्ष्य बदलने से पहले विशेषज्ञ के साथ समीक्षा करें।",
+    "review_status": "machine"
+  },
+  "language": {
+    "text": "भाषा",
+    "review_status": "machine"
+  },
+  "varietyLimited": {
+    "text": "इन लक्ष्यों के लिए कैटलॉग में विविधता सीमित है। कुछ व्यंजन तीन दिनों के भीतर दोहराए जाते हैं।",
+    "review_status": "machine"
+  },
+  "draftExists": {
+    "text": "एक योजना पहले से समीक्षा के लिए लंबित है। पहले उसे खोलें।",
+    "review_status": "machine"
+  }
+}

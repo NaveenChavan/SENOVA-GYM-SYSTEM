@@ -13,7 +13,7 @@ const READ_ONLY_MESSAGE =
 const LOCKED_MESSAGE = "Unlock LiftRoster to continue.";
 const OWNER_MESSAGE = "Only the Owner can do this.";
 
-const OWNER_ACTIONS = new Set(["diet.finalize", "diet.withdraw", "diet.supplement", "settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
+const OWNER_ACTIONS = new Set(["diet.settings", "session.trainerPin", "diet.supplement", "settings.telemetry", "member.delete", "member.erase", "member.export", "payment.adjust", "payment.pendingCorrect",
   "settings.save", "trainer.membership", "whatsapp.relink", "backup.create", "backup.restore", "backup.configure", "backup.cloudUpload", "license.activate", "app.update",
   "report.exportPdf", "report.exportCsv", "session.staffPin", "member.import"]);
 const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", "backup.create", "backup.restore",
@@ -21,7 +21,7 @@ const LICENSE_EXCEPTIONS = new Set(["attendance.mark", "member.faceDescriptor", 
 const AUTH_ACTIONS = new Set(["session.setupOwner", "session.unlock", "session.lock", "session.activity", "session.recoverOwner"]);
 const KIOSK_ACTIONS = new Set(["attendance.kioskMark", "attendance.kioskClose"]);
 
-function createWriteGuard({ isReadOnly, getRole = () => "owner", isKioskSender = () => false } = {}) {
+function createWriteGuard({ isReadOnly, getRole = () => "owner", isKioskSender = () => false, canStaffDietExport = () => false } = {}) {
   if (typeof isReadOnly !== "function") {
     throw new Error("createWriteGuard requires an isReadOnly() function.");
   }
@@ -35,6 +35,11 @@ function createWriteGuard({ isReadOnly, getRole = () => "owner", isKioskSender =
     }
     const role = getRole();
     if (!role) return { action, error: LOCKED_MESSAGE };
+    if(action==="diet.export"){
+      if(role==="owner")return null;
+      if(!canStaffDietExport())return {action,error:OWNER_MESSAGE};
+      return isReadOnly()?{action,error:READ_ONLY_MESSAGE}:null;
+    }
     if (role !== "owner" && OWNER_ACTIONS.has(action)) return { action, error: OWNER_MESSAGE };
     if (!LICENSE_EXCEPTIONS.has(action) && isReadOnly()) return { action, error: READ_ONLY_MESSAGE };
     return null;

@@ -50,8 +50,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -85,7 +84,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -155,8 +153,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -224,9 +221,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -260,8 +255,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -330,8 +324,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -365,7 +358,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -399,9 +391,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -505,8 +495,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -540,7 +529,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -574,9 +562,7 @@
       ],
       "cuisine": "mixed",
       "foodSources": [
-        "home",
-        "mess",
-        "hostel"
+        "home"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -610,7 +596,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -684,7 +669,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -717,8 +701,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -754,8 +737,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -791,8 +773,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -865,8 +846,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -898,8 +878,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -935,8 +914,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -968,8 +946,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1038,8 +1015,7 @@
       "cuisine": "north",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1075,8 +1051,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1112,8 +1087,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1149,8 +1123,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1182,8 +1155,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1219,8 +1191,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1256,8 +1227,7 @@
       "cuisine": "south",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1293,8 +1263,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1326,8 +1295,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1359,8 +1327,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1503,8 +1470,7 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
-        "hostel"
+        "mess"
       ],
       "standardPortion": {
         "unit": "katori",
@@ -1610,7 +1576,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -1725,7 +1690,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -1949,7 +1913,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {
@@ -2134,7 +2097,6 @@
       "cuisine": "mixed",
       "foodSources": [
         "home",
-        "mess",
         "hostel"
       ],
       "standardPortion": {

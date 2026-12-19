@@ -144,6 +144,6 @@ test("migration 016 preserves existing consent on upgrade",t=>{
   assert.throws(()=>runMigrations(db,{snapshot(){throw Error("snapshot failed");}}));
   assert.equal(db.pragma("user_version",{simple:true}),15);
   runMigrations(db);
-  assert.equal(db.pragma("user_version",{simple:true}),16);
+  assert.equal(db.pragma("user_version",{simple:true}),17);
   assert.equal(db.prepare("SELECT decision FROM diet_consent_receipts WHERE member_id=?").pluck().get(member.id),"granted");
 });

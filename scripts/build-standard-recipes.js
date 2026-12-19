@@ -6,6 +6,7 @@ function buildStandardRecipes(source,spec){
   const foods=compileCatalog(source),byId=new Map(foods.map(f=>[f.id,f]));
   const rows=spec.recipes.map(r=>{
     check(r.standardPortion?.approximate===true&&r.standardPortion.unit==="katori"&&Number.isSafeInteger(r.standardPortion.grams)&&r.standardPortion.grams>0);
+    check(["south","north","mixed"].includes(r.cuisine)&&Array.isArray(r.foodSources)&&r.foodSources.length&&r.foodSources.every(v=>["home","mess","hostel"].includes(v)));
     check(Array.isArray(r.parts)&&r.parts.length>=2&&r.parts.length<=12);
     const ingredients=r.parts.map(p=>{
       const f=byId.get(p.id);

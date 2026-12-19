@@ -1,0 +1,834 @@
+{
+  "title": {
+    "text": "ಆಹಾರ ಯೋಜನೆ",
+    "review_status": "machine"
+  },
+  "subtitle": {
+    "text": "ತ್ವರಿತ ಮಾಹಿತಿ · 28 ದಿನಗಳ ಯೋಜನೆ",
+    "review_status": "machine"
+  },
+  "preview": {
+    "text": "ಪೂರ್ವವೀಕ್ಷಣೆ ಕ್ಯಾಟಲಾಗ್ — ಆಹಾರ ತಜ್ಞರ ಅನುಮೋದನೆ ಬಾಕಿ",
+    "review_status": "machine"
+  },
+  "demo": {
+    "text": "ಡೆಮೊ ಡೇಟಾ",
+    "review_status": "machine"
+  },
+  "selectMember": {
+    "text": "ಸದಸ್ಯರನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+    "review_status": "machine"
+  },
+  "member": {
+    "text": "ಸದಸ್ಯ",
+    "review_status": "machine"
+  },
+  "intake": {
+    "text": "ಮಾಹಿತಿ",
+    "review_status": "machine"
+  },
+  "batch": {
+    "text": "ಸದಸ್ಯರ ಪಟ್ಟಿ",
+    "review_status": "machine"
+  },
+  "plan": {
+    "text": "ಊಟದ ಯೋಜನೆ",
+    "review_status": "machine"
+  },
+  "checkin": {
+    "text": "ವಾರದ ಪರಿಶೀಲನೆ",
+    "review_status": "machine"
+  },
+  "consent": {
+    "text": "ಆಹಾರ ಸಮ್ಮತಿ ದಾಖಲಿಸಿ",
+    "review_status": "machine"
+  },
+  "consentText": {
+    "text": "ಪೋಷಣೆ ಮತ್ತು ತಪಾಸಣೆ ಮಾಹಿತಿಯ ಸ್ಥಳೀಯ ಬಳಕೆಗೆ ಸದಸ್ಯರ ಸಮ್ಮತಿ ಇದೆ ಎಂದು ದೃಢಪಡಿಸುತ್ತೇನೆ.",
+    "review_status": "machine"
+  },
+  "withdraw": {
+    "text": "ಸಮ್ಮತಿ ಹಿಂಪಡೆಯಿರಿ",
+    "review_status": "machine"
+  },
+  "age": {
+    "text": "ವಯಸ್ಸು (ವರ್ಷ)",
+    "review_status": "machine"
+  },
+  "height": {
+    "text": "ಎತ್ತರ (ಸೆಂ.ಮೀ)",
+    "review_status": "machine"
+  },
+  "weight": {
+    "text": "ತೂಕ (ಕೆಜಿ)",
+    "review_status": "machine"
+  },
+  "sex": {
+    "text": "ಲೆಕ್ಕಾಚಾರದ ವರ್ಗ",
+    "review_status": "machine"
+  },
+  "male": {
+    "text": "ಪುರುಷ",
+    "review_status": "machine"
+  },
+  "female": {
+    "text": "ಮಹಿಳೆ",
+    "review_status": "machine"
+  },
+  "goal": {
+    "text": "ಗುರಿ",
+    "review_status": "machine"
+  },
+  "maintain": {
+    "text": "ಕಾಪಾಡಿಕೊಳ್ಳಿ",
+    "review_status": "machine"
+  },
+  "fat_loss": {
+    "text": "ಕೊಬ್ಬು ಕಡಿಮೆ",
+    "review_status": "machine"
+  },
+  "gain": {
+    "text": "ತೂಕ ಹೆಚ್ಚಿಸಿ",
+    "review_status": "machine"
+  },
+  "recomposition": {
+    "text": "ದೇಹ ಸಂಯೋಜನೆ",
+    "review_status": "machine"
+  },
+  "workoutDays": {
+    "text": "ವ್ಯಾಯಾಮದ ದಿನಗಳು",
+    "review_status": "machine"
+  },
+  "workoutTime": {
+    "text": "ವ್ಯಾಯಾಮದ ಸಮಯ",
+    "review_status": "machine"
+  },
+  "duration": {
+    "text": "ನಿಮಿಷ",
+    "review_status": "machine"
+  },
+  "intensity": {
+    "text": "ತೀವ್ರತೆ",
+    "review_status": "machine"
+  },
+  "light": {
+    "text": "ಹಗುರ",
+    "review_status": "machine"
+  },
+  "moderate": {
+    "text": "ಮಧ್ಯಮ",
+    "review_status": "machine"
+  },
+  "vigorous": {
+    "text": "ತೀವ್ರ",
+    "review_status": "machine"
+  },
+  "screening": {
+    "text": "ಆರೋಗ್ಯ ತಪಾಸಣೆ",
+    "review_status": "machine"
+  },
+  "allNo": {
+    "text": "ಎಲ್ಲಾ ಉತ್ತರ ಇಲ್ಲ",
+    "review_status": "machine"
+  },
+  "yes": {
+    "text": "ಹೌದು",
+    "review_status": "machine"
+  },
+  "no": {
+    "text": "ಇಲ್ಲ",
+    "review_status": "machine"
+  },
+  "unknown": {
+    "text": "ತಿಳಿದಿಲ್ಲ",
+    "review_status": "machine"
+  },
+  "referral": {
+    "text": "ಯೋಜನೆ ತಡೆಹಿಡಿಯಲಾಗಿದೆ. ಸದಸ್ಯರನ್ನು ಅರ್ಹ ವೈದ್ಯರು ಅಥವಾ ಆಹಾರ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಿ.",
+    "review_status": "machine"
+  },
+  "continue": {
+    "text": "ಮುಂದೆ",
+    "review_status": "machine"
+  },
+  "back": {
+    "text": "ಹಿಂದೆ",
+    "review_status": "machine"
+  },
+  "done": {
+    "text": "ಮುಗಿದಿದೆ",
+    "review_status": "machine"
+  },
+  "question": {
+    "text": "ಪ್ರಶ್ನೆ",
+    "review_status": "machine"
+  },
+  "diet": {
+    "text": "ಆಹಾರ ಪ್ರಕಾರ",
+    "review_status": "machine"
+  },
+  "vegetarian": {
+    "text": "ಸಸ್ಯಾಹಾರಿ",
+    "review_status": "machine"
+  },
+  "eggetarian": {
+    "text": "ಮೊಟ್ಟೆ ಸೇವನೆ",
+    "review_status": "machine"
+  },
+  "vegan": {
+    "text": "ವೀಗನ್",
+    "review_status": "machine"
+  },
+  "meals": {
+    "text": "ದಿನಕ್ಕೆ ಊಟಗಳು",
+    "review_status": "machine"
+  },
+  "foodSource": {
+    "text": "ನೀವು ಎಲ್ಲಿ ಊಟ ಮಾಡುತ್ತೀರಿ?",
+    "review_status": "machine"
+  },
+  "home": {
+    "text": "ಮನೆ",
+    "review_status": "machine"
+  },
+  "mess": {
+    "text": "ಮೆಸ್",
+    "review_status": "machine"
+  },
+  "hostel": {
+    "text": "ಹಾಸ್ಟೆಲ್",
+    "review_status": "machine"
+  },
+  "cuisine": {
+    "text": "ಅಡುಗೆ ಶೈಲಿ",
+    "review_status": "machine"
+  },
+  "south": {
+    "text": "ಕರ್ನಾಟಕ / ದಕ್ಷಿಣ",
+    "review_status": "machine"
+  },
+  "north": {
+    "text": "ಉತ್ತರ ಭಾರತೀಯ",
+    "review_status": "machine"
+  },
+  "mixed": {
+    "text": "ಮಿಶ್ರ",
+    "review_status": "machine"
+  },
+  "activity": {
+    "text": "ದೈನಂದಿನ ಚಟುವಟಿಕೆ",
+    "review_status": "machine"
+  },
+  "seated": {
+    "text": "ಹೆಚ್ಚಾಗಿ ಕುಳಿತಿರುವ",
+    "review_status": "machine"
+  },
+  "active": {
+    "text": "ಸಕ್ರಿಯ",
+    "review_status": "machine"
+  },
+  "budget": {
+    "text": "ಆಹಾರ ಬಜೆಟ್",
+    "review_status": "machine"
+  },
+  "economical": {
+    "text": "ಮಿತವ್ಯಯಿ",
+    "review_status": "machine"
+  },
+  "flexible": {
+    "text": "ಹೊಂದಿಕೊಳ್ಳುವ",
+    "review_status": "machine"
+  },
+  "avoid": {
+    "text": "ತಪ್ಪಿಸಬೇಕಾದ ಆಹಾರಗಳು",
+    "review_status": "machine"
+  },
+  "milk": {
+    "text": "ಹಾಲು / ಹೈನು",
+    "review_status": "machine"
+  },
+  "egg": {
+    "text": "ಮೊಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "soy": {
+    "text": "ಸೋಯಾ",
+    "review_status": "machine"
+  },
+  "peanut": {
+    "text": "ಕಡಲೆಕಾಯಿ",
+    "review_status": "machine"
+  },
+  "tree_nut": {
+    "text": "ಬೀಜಗಳು",
+    "review_status": "machine"
+  },
+  "wheat": {
+    "text": "ಗೋಧಿ",
+    "review_status": "machine"
+  },
+  "none": {
+    "text": "ಯಾವುದೂ ಇಲ್ಲ",
+    "review_status": "machine"
+  },
+  "supplement": {
+    "text": "ಪೂರಕಗಳಲ್ಲಿ ಆಸಕ್ತಿ",
+    "review_status": "machine"
+  },
+  "later": {
+    "text": "ನಂತರ ಚರ್ಚಿಸಿ",
+    "review_status": "machine"
+  },
+  "generating": {
+    "text": "ಯೋಜನೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
+    "review_status": "machine"
+  },
+  "approve": {
+    "text": "ಅನುಮೋದಿಸಿ",
+    "review_status": "machine"
+  },
+  "approveShare": {
+    "text": "ಅನುಮೋದಿಸಿ ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಿ",
+    "review_status": "machine"
+  },
+  "export": {
+    "text": "PDF ಉಳಿಸಿ",
+    "review_status": "machine"
+  },
+  "regenerate": {
+    "text": "ಮತ್ತೆ ರಚಿಸಿ",
+    "review_status": "machine"
+  },
+  "swap": {
+    "text": "ಊಟ ಬದಲಿಸಿ",
+    "review_status": "machine"
+  },
+  "day": {
+    "text": "ದಿನ",
+    "review_status": "machine"
+  },
+  "calories": {
+    "text": "ಕ್ಯಾಲೊರಿ",
+    "review_status": "machine"
+  },
+  "protein": {
+    "text": "ಪ್ರೋಟೀನ್",
+    "review_status": "machine"
+  },
+  "fibre": {
+    "text": "ನಾರು",
+    "review_status": "machine"
+  },
+  "details": {
+    "text": "ಗ್ರಾಂ ಮತ್ತು ಪೋಷಣೆ ವಿವರ",
+    "review_status": "machine"
+  },
+  "standard": {
+    "text": "ಪ್ರಮಾಣಿತ ಪಾಕವಿಧಾನ, ಅಂದಾಜು",
+    "review_status": "machine"
+  },
+  "household": {
+    "text": "ಪ್ರಮಾಣಿತ ಮನೆಯ ಪ್ರಮಾಣಗಳು (ಅಂದಾಜು)",
+    "review_status": "machine"
+  },
+  "katori": {
+    "text": "ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "priceUnknown": {
+    "text": "ಪ್ರಾದೇಶಿಕ ಬೆಲೆಗಳು ಲಭ್ಯವಿಲ್ಲ. ವೆಚ್ಚದ ಅಂದಾಜು ಇಲ್ಲ.",
+    "review_status": "machine"
+  },
+  "review": {
+    "text": "ಅನುಮೋದನೆ ಬಾಕಿ",
+    "review_status": "machine"
+  },
+  "needs": {
+    "text": "ಯೋಜನೆ ಬೇಕು",
+    "review_status": "machine"
+  },
+  "current": {
+    "text": "ಪ್ರಸ್ತುತ",
+    "review_status": "machine"
+  },
+  "approveAll": {
+    "text": "ಪರಿಶೀಲಿಸಿದ ಎಲ್ಲ ಯೋಜನೆಗಳನ್ನು ಅನುಮೋದಿಸಿ",
+    "review_status": "machine"
+  },
+  "hunger": {
+    "text": "ಹಸಿವು",
+    "review_status": "machine"
+  },
+  "energy": {
+    "text": "ಶಕ್ತಿ",
+    "review_status": "machine"
+  },
+  "low": {
+    "text": "ಕಡಿಮೆ",
+    "review_status": "machine"
+  },
+  "comfortable": {
+    "text": "ಆರಾಮದಾಯಕ",
+    "review_status": "machine"
+  },
+  "high": {
+    "text": "ಹೆಚ್ಚು",
+    "review_status": "machine"
+  },
+  "normal": {
+    "text": "ಸಾಮಾನ್ಯ",
+    "review_status": "machine"
+  },
+  "good": {
+    "text": "ಚೆನ್ನಾಗಿದೆ",
+    "review_status": "machine"
+  },
+  "skip": {
+    "text": "ತೂಕ ಬಿಟ್ಟುಬಿಡಿ",
+    "review_status": "machine"
+  },
+  "same": {
+    "text": "ಅದೇ (ದೃಢೀಕರಿಸಿದ)",
+    "review_status": "machine"
+  },
+  "newWeight": {
+    "text": "ಹೊಸ ಅಳತೆ",
+    "review_status": "machine"
+  },
+  "saveCheckin": {
+    "text": "ಪರಿಶೀಲನೆ ಉಳಿಸಿ",
+    "review_status": "machine"
+  },
+  "pending": {
+    "text": "ಆಹಾರ ತಜ್ಞರ ಅನುಮೋದನೆ ಬಾಕಿ",
+    "review_status": "machine"
+  },
+  "approved": {
+    "text": "ಸಂಶೋಧನಾ ಆಧಾರಿತ, ಆಹಾರ ತಜ್ಞರ ಅನುಮೋದಿತ",
+    "review_status": "machine"
+  },
+  "disclaimer": {
+    "text": "ಸಾಮಾನ್ಯ ಆಹಾರ ಮಾರ್ಗದರ್ಶನ, ವೈದ್ಯಕೀಯ ಸಲಹೆಯಲ್ಲ. ಆರೋಗ್ಯ ಸಮಸ್ಯೆ ಇದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "review_status": "machine"
+  },
+  "week": {
+    "text": "ವಾರ",
+    "review_status": "machine"
+  },
+  "training": {
+    "text": "ತರಬೇತಿ",
+    "review_status": "machine"
+  },
+  "rest": {
+    "text": "ವಿಶ್ರಾಂತಿ",
+    "review_status": "machine"
+  },
+  "shopping": {
+    "text": "ಖರೀದಿ ಪಟ್ಟಿ",
+    "review_status": "machine"
+  },
+  "totals": {
+    "text": "ದಿನದ ಒಟ್ಟು",
+    "review_status": "machine"
+  },
+  "nextReview": {
+    "text": "ಮುಂದಿನ ಪರಿಶೀಲನೆ",
+    "review_status": "machine"
+  },
+  "why": {
+    "text": "ಈ ಯೋಜನೆ ಏಕೆ",
+    "review_status": "machine"
+  },
+  "basis": {
+    "text": "ಆಧಾರ",
+    "review_status": "machine"
+  },
+  "deficit": {
+    "text": "ಶಕ್ತಿ ಕೊರತೆ",
+    "review_status": "machine"
+  },
+  "estimated": {
+    "text": "ಪೋಷಣೆಯ ಅಂದಾಜು",
+    "review_status": "machine"
+  },
+  "supplements": {
+    "text": "ಪೂರಕಗಳು",
+    "review_status": "machine"
+  },
+  "trainerEntered": {
+    "text": "ತರಬೇತುದಾರ ದಾಖಲಿಸಿದ",
+    "review_status": "machine"
+  },
+  "translationOverride": {
+    "text": "ಈ PDF ನ ಪರಿಶೀಲಿಸದ ಅನುವಾದವನ್ನು ದೃಢೀಕರಿಸಿ",
+    "review_status": "machine"
+  },
+  "loading": {
+    "text": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
+    "review_status": "machine"
+  },
+  "readonly": {
+    "text": "ಓದಲು ಮಾತ್ರ ಪರವಾನಗಿ",
+    "review_status": "machine"
+  },
+  "noFit": {
+    "text": "ಕ್ಯಾಟಲಾಗ್ ಈ ಆದ್ಯತೆಗಳು ಮತ್ತು ಗುರಿಗಳನ್ನು ಪೂರೈಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಆಹಾರ ತಜ್ಞರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ.",
+    "review_status": "machine"
+  },
+  "start": {
+    "text": "ಮಾಹಿತಿ ಪ್ರಾರಂಭಿಸಿ",
+    "review_status": "machine"
+  },
+  "reviewSuggestion": {
+    "text": "ತರಬೇತುದಾರ ಪರಿಶೀಲನೆ ಸಲಹೆ",
+    "review_status": "machine"
+  },
+  "diabetes": {
+    "text": "ಮಧುಮೇಹ",
+    "review_status": "machine"
+  },
+  "kidney": {
+    "text": "ಮೂತ್ರಪಿಂಡ ರೋಗ",
+    "review_status": "machine"
+  },
+  "liver": {
+    "text": "ಯಕೃತ್ತಿನ ರೋಗ",
+    "review_status": "machine"
+  },
+  "cardiovascular": {
+    "text": "ಹೃದಯ ರೋಗ",
+    "review_status": "machine"
+  },
+  "thyroid": {
+    "text": "ಥೈರಾಯ್ಡ್ ಸಮಸ್ಯೆ",
+    "review_status": "machine"
+  },
+  "pregnancy_lactation": {
+    "text": "ಗರ್ಭಧಾರಣೆ ಅಥವಾ ಹಾಲುಣಿಸುವಿಕೆ",
+    "review_status": "machine"
+  },
+  "eating_disorder": {
+    "text": "ಶಂಕಿತ ತಿನ್ನುವ ಅಸ್ವಸ್ಥತೆ",
+    "review_status": "machine"
+  },
+  "medication": {
+    "text": "ಪೋಷಣೆಯ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರುವ ಔಷಧ",
+    "review_status": "machine"
+  },
+  "severe_allergy": {
+    "text": "ತೀವ್ರ ಆಹಾರ ಅಲರ್ಜಿ",
+    "review_status": "machine"
+  },
+  "weight_change": {
+    "text": "ಕಾರಣವಿಲ್ಲದ ತೂಕ ಬದಲಾವಣೆ",
+    "review_status": "machine"
+  },
+  "clinical_diet": {
+    "text": "ವೈದ್ಯರು ನಿರ್ವಹಿಸುವ ಆಹಾರ",
+    "review_status": "machine"
+  },
+  "undernutrition": {
+    "text": "ಅಪೌಷ್ಟಿಕತೆ",
+    "review_status": "machine"
+  },
+  "low_energy_availability": {
+    "text": "ಕಡಿಮೆ ಶಕ್ತಿ ಲಭ್ಯತೆ",
+    "review_status": "machine"
+  },
+  "dish.std-mung-millet": {
+    "text": "ಹೆಸರುಕಾಳು, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-millet": {
+    "text": "ಕಡಲೆ, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ತೆಂಗಿನಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-oats": {
+    "text": "ಸೋಯಾಬೀನ್ ಮತ್ತು ಖಾರ ಓಟ್ಸ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-oats": {
+    "text": "ಮಸೂರ, ಓಟ್ಸ್ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-millet": {
+    "text": "ಅಲಸಂದೆ, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-amaranth": {
+    "text": "ತೊಗರಿ, ರಾಜಗಿರಾ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-amaranth": {
+    "text": "ಸೋಯಾಬೀನ್, ರಾಜಗಿರಾ ಮತ್ತು ಕ್ಯಾರೆಟ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-mung-buckwheat": {
+    "text": "ಹೆಸರುಕಾಳು, ಬಕ್ವೀಟ್ ಮತ್ತು ಕುಂಬಳಕಾಯಿ ಬೀಜ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-oats": {
+    "text": "ಕಡಲೆ, ಓಟ್ಸ್ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-millet": {
+    "text": "ಮಸೂರ, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಗೋಡಂಬಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-split-pea-quinoa": {
+    "text": "ಬಟಾಣಿ ಬೇಳೆ, ಕ್ವಿನೋವಾ ಮತ್ತು ಬಾದಾಮಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-quinoa": {
+    "text": "ಸೋಯಾಬೀನ್, ಕ್ವಿನೋವಾ ಮತ್ತು ಸೌತೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-barley": {
+    "text": "ರಾಜ್ಮಾ, ಬಾರ್ಲಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-oats": {
+    "text": "ಅಲಸಂದೆ, ಖಾರ ಓಟ್ಸ್ ಮತ್ತು ಕುಂಬಳಕಾಯಿ ಬೀಜ",
+    "review_status": "machine"
+  },
+  "dish.std-green-soy-millet": {
+    "text": "ಹಸಿರು ಸೋಯಾಬೀನ್, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-black-bean-amaranth": {
+    "text": "ಕಪ್ಪು ಬೀನ್ಸ್, ರಾಜಗಿರಾ ಮತ್ತು ಬಾದಾಮಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pinto-buckwheat": {
+    "text": "ಪಿಂಟೊ ಬೀನ್ಸ್, ಬಕ್ವೀಟ್ ಮತ್ತು ವಾಲ್ನಟ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-mung-sprout-soy": {
+    "text": "ಬೇಯಿಸಿದ ಹೆಸರು ಮೊಳಕೆ, ಸೋಯಾಬೀನ್ ಮತ್ತು ಕಡಲೆಕಾಯಿ",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-salad": {
+    "text": "ಕಡಲೆ, ಸೌತೆಕಾಯಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಸಲಾಡ್",
+    "review_status": "machine"
+  },
+  "dish.std-soy-fruit": {
+    "text": "ಸೋಯಾಬೀನ್, ಬಾಳೆಹಣ್ಣು ಮತ್ತು ಬಾದಾಮಿ ಉಪಾಹಾರದ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-white-rice": {
+    "text": "ಮಸೂರ, ಬಿಳಿ ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-rice": {
+    "text": "ತೊಗರಿ, ಅಕ್ಕಿ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-rice": {
+    "text": "ಕಡಲೆ, ಅಕ್ಕಿ ಮತ್ತು ಟೊಮೇಟೊ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-rajma-rice": {
+    "text": "ರಾಜ್ಮಾ, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-mung-brown-rice": {
+    "text": "ಹೆಸರುಕಾಳು, ಕಂದು ಅಕ್ಕಿ ಮತ್ತು ಗೋಡಂಬಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-rice": {
+    "text": "ಅಲಸಂದೆ, ಅಕ್ಕಿ ಮತ್ತು ತೆಂಗಿನಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-rice": {
+    "text": "ಸೋಯಾಬೀನ್, ಅಕ್ಕಿ ಮತ್ತು ಪಾಲಕ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-potato": {
+    "text": "ಸೋಯಾಬೀನ್, ಆಲೂಗಡ್ಡೆ ಮತ್ತು ದೊಣ್ಣೆ ಮೆಣಸಿನಕಾಯಿ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-spinach": {
+    "text": "ಮಸೂರ, ಪಾಲಕ್, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-cauliflower": {
+    "text": "ರಾಜ್ಮಾ, ಹೂಕೋಸು ಮತ್ತು ಅಕ್ಕಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-mung-gourd": {
+    "text": "ಹೆಸರುಕಾಳು, ಸೋರೆಕಾಯಿ ಮತ್ತು ಸಿರಿಧಾನ್ಯ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-carrot": {
+    "text": "ಕಡಲೆ, ಕ್ಯಾರೆಟ್, ಬಾರ್ಲಿ ಮತ್ತು ಗೋಡಂಬಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-okra": {
+    "text": "ಸೋಯಾಬೀನ್, ಬೆಂಡೆಕಾಯಿ ಮತ್ತು ಅಕ್ಕಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-split-pea-pumpkin": {
+    "text": "ಬಟಾಣಿ ಬೇಳೆ, ಕುಂಬಳಕಾಯಿ, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-drumstick": {
+    "text": "ತೊಗರಿ, ನುಗ್ಗೆ ಸೊಪ್ಪು ಮತ್ತು ಅಕ್ಕಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-cowpea-beet": {
+    "text": "ಅಲಸಂದೆ, ಬೀಟ್ರೂಟ್, ಅಕ್ಕಿ ಮತ್ತು ಎಳ್ಳು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-lentil-sweet-potato": {
+    "text": "ಮಸೂರ, ಸಿಹಿ ಗೆಣಸು ಮತ್ತು ಕಡಲೆಕಾಯಿ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-black-bean-rice": {
+    "text": "ಕಪ್ಪು ಬೀನ್ಸ್, ಕಂದು ಅಕ್ಕಿ ಮತ್ತು ವಾಲ್ನಟ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pinto-spinach": {
+    "text": "ಪಿಂಟೊ ಬೀನ್ಸ್, ಪಾಲಕ್, ಅಕ್ಕಿ ಮತ್ತು ಕುಂಬಳಕಾಯಿ ಬೀಜ",
+    "review_status": "machine"
+  },
+  "dish.std-green-soy-rice": {
+    "text": "ಹಸಿರು ಸೋಯಾಬೀನ್, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-mung-cauliflower": {
+    "text": "ಹೆಸರುಕಾಳು, ಹೂಕೋಸು, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ",
+    "review_status": "machine"
+  },
+  "dish.std-chickpea-eggplant": {
+    "text": "ಕಡಲೆ, ಬದನೆಕಾಯಿ ಮತ್ತು ಸಿರಿಧಾನ್ಯ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-soy-peas": {
+    "text": "ಸೋಯಾಬೀನ್, ಹಸಿರು ಬಟಾಣಿ ಮತ್ತು ಕಂದು ಅಕ್ಕಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-pigeon-bitter-gourd": {
+    "text": "ತೊಗರಿ, ಹಾಗಲಕಾಯಿ, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ",
+    "review_status": "machine"
+  },
+  "dish.std-kidney-carrot": {
+    "text": "ರಾಜ್ಮಾ, ಕ್ಯಾರೆಟ್, ಸಿರಿಧಾನ್ಯ ಮತ್ತು ಬಾದಾಮಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-oats": {
+    "text": "ಸರಳ ಯೋಗರ್ಟ್, ಓಟ್ಸ್, ಬಾಳೆಹಣ್ಣು ಮತ್ತು ಬಾದಾಮಿ",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-mung": {
+    "text": "ಸರಳ ಯೋಗರ್ಟ್, ಹೆಸರುಕಾಳು ಮತ್ತು ಸಿರಿಧಾನ್ಯ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-chickpea": {
+    "text": "ಸರಳ ಯೋಗರ್ಟ್, ಕಡಲೆ ಮತ್ತು ಸೌತೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-milk-oats": {
+    "text": "ಹಾಲು, ಓಟ್ಸ್, ಕಡಲೆಕಾಯಿ ಮತ್ತು ಬಾಳೆಹಣ್ಣು ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-lentil": {
+    "text": "ಸರಳ ಯೋಗರ್ಟ್, ಮಸೂರ, ಅಕ್ಕಿ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-yogurt-rice-soy": {
+    "text": "ಸರಳ ಯೋಗರ್ಟ್, ಅಕ್ಕಿ ಮತ್ತು ಸೋಯಾಬೀನ್ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-buttermilk-millet": {
+    "text": "ಕಲ್ಚರ್ಡ್ ಮಜ್ಜಿಗೆ ಜೊತೆಗೆ ಸಿರಿಧಾನ್ಯ ಮತ್ತು chickpeas",
+    "review_status": "machine"
+  },
+  "dish.std-egg-rice": {
+    "text": "ಬೇಯಿಸಿದ ಮೊಟ್ಟೆ, ಅಕ್ಕಿ ಮತ್ತು ಪಾಲಕ್ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-egg-mung": {
+    "text": "ಬೇಯಿಸಿದ ಮೊಟ್ಟೆ, ಹೆಸರುಕಾಳು ಮತ್ತು ಸಿರಿಧಾನ್ಯ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-poached-egg-oats": {
+    "text": "ಪೋಚ್ ಮಾಡಿದ ಮೊಟ್ಟೆ, ಓಟ್ಸ್ ಮತ್ತು ಕಡಲೆಕಾಯಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-egg-chickpea": {
+    "text": "ಬೇಯಿಸಿದ ಮೊಟ್ಟೆ, ಕಡಲೆ ಮತ್ತು ಸೌತೆಕಾಯಿ ಸಲಾಡ್",
+    "review_status": "machine"
+  },
+  "dish.std-egg-potato": {
+    "text": "ಬೇಯಿಸಿದ ಮೊಟ್ಟೆ, ಆಲೂಗಡ್ಡೆ ಮತ್ತು ಹಸಿರು ಬಟಾಣಿ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-egg-lentil": {
+    "text": "ಪೋಚ್ ಮಾಡಿದ ಮೊಟ್ಟೆ, ಮಸೂರ ಮತ್ತು ಅಕ್ಕಿ ಬಟ್ಟಲು",
+    "review_status": "machine"
+  },
+  "dish.std-egg-cowpea": {
+    "text": "ಬೇಯಿಸಿದ ಮೊಟ್ಟೆ, ಅಲಸಂದೆ ಮತ್ತು ಸಿರಿಧಾನ್ಯ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "dish.std-egg-soy": {
+    "text": "ಪೋಚ್ ಮಾಡಿದ ಮೊಟ್ಟೆ, ಸೋಯಾಬೀನ್ ಮತ್ತು ಪಾಲಕ್ ತಟ್ಟೆ",
+    "review_status": "machine"
+  },
+  "whyNote": {
+    "text": "ಗುರಿಗಳು ನಿರ್ಧಿಷ್ಟ ಲೆಕ್ಕಾಚಾರದ ಅಂದಾಜುಗಳು. ಪ್ರಾಯೋಗಿಕ ಮಾನದಂಡಗಳಿಗೆ ತಜ್ಞರ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.",
+    "review_status": "machine"
+  },
+  "unavailable": {
+    "text": "ಲಭ್ಯವಿಲ್ಲ",
+    "review_status": "machine"
+  },
+  "practice-based": {
+    "text": "ಪ್ರಾಯೋಗಿಕ ಆಧಾರಿತ",
+    "review_status": "machine"
+  },
+  "evidence-informed": {
+    "text": "ಪುರಾವೆ ಆಧಾರಿತ",
+    "review_status": "machine"
+  },
+  "nominalDeficit": {
+    "text": "ಅಂದಾಜು ಕೊರತೆ",
+    "review_status": "machine"
+  },
+  "policyCap": {
+    "text": "ನೀತಿ ಮಿತಿ",
+    "review_status": "machine"
+  },
+  "perDay": {
+    "text": "ದಿನಕ್ಕೆ",
+    "review_status": "machine"
+  },
+  "whyDraft": {
+    "text": "ಸಂಶೋಧನಾ ಆಧಾರಿತ ಕರಡು; ತಜ್ಞರ ಅನುಮೋದನೆ ಬಾಕಿ",
+    "review_status": "machine"
+  },
+  "medicalConsult": {
+    "text": "ಆರೋಗ್ಯ ಸಮಸ್ಯೆ ಇದ್ದರೆ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+    "review_status": "machine"
+  },
+  "reviewGeneric": {
+    "text": "ಪ್ರಗತಿ, ಹಸಿವು, ಶಕ್ತಿ ಮತ್ತು ಚೇತರಿಕೆಯನ್ನು ತರಬೇತುದಾರರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ. ಗುರಿಗಳು ಸ್ವಯಂ ಬದಲಾಗುವುದಿಲ್ಲ.",
+    "review_status": "machine"
+  },
+  "reviewConcern": {
+    "text": "ಹೆಚ್ಚಿದ ಹಸಿವು ಅಥವಾ ಕಡಿಮೆ ಶಕ್ತಿ ದಾಖಲಾಗಿದೆ. ಗುರಿಗಳನ್ನು ಬದಲಾಯಿಸುವ ಮೊದಲು ತಜ್ಞರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ.",
+    "review_status": "machine"
+  },
+  "language": {
+    "text": "ಭಾಷೆ",
+    "review_status": "machine"
+  },
+  "varietyLimited": {
+    "text": "ಈ ಗುರಿಗಳಿಗೆ ಕ್ಯಾಟಲಾಗ್ ವೈವಿಧ್ಯ ಸೀಮಿತವಾಗಿದೆ. ಕೆಲವು ಭಕ್ಷ್ಯಗಳು ಮೂರು ದಿನಗಳೊಳಗೆ ಪುನರಾವರ್ತನೆಯಾಗುತ್ತವೆ.",
+    "review_status": "machine"
+  },
+  "draftExists": {
+    "text": "ಒಂದು ಯೋಜನೆ ಈಗಾಗಲೇ ಪರಿಶೀಲನೆಗೆ ಬಾಕಿ ಇದೆ. ಮೊದಲು ಅದನ್ನು ತೆರೆಯಿರಿ.",
+    "review_status": "machine"
+  }
+}

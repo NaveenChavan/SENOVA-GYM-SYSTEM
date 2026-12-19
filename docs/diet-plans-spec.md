@@ -6,7 +6,7 @@ This spec defines an offline desktop feature for creating, reviewing and exporti
 
 ## Implementation contract (December 17)
 
-The shipped integration branch is based on `d9ac5e7`. The proposal below records the Phase 1 design; this section and the audit report describe the implemented contract. Manual drafts support 7, 14, 21 or 28 days; automatic generation always writes 28. The default review date is the day after the final day. Consent withdrawal and the member's ordinary deletion/erasure follow the Owner decision. D-07 permits Staff payment receipts; diet-client and privacy exports use the Owner's `member.export` action.
+The shipped integration branch is based on `d9ac5e7`. The proposal below records the Phase 1 design; this section and the audit report describe the implemented contract. Manual drafts support 7, 14, 21 or 28 days; automatic generation always writes 28. The default review date is the day after the final day. Consent withdrawal and the member's ordinary deletion/erasure follow the Owner decision. D-07 permits Staff payment receipts. Member privacy exports remain Owner-only through `member.export`; client diet PDFs use `diet.export` with Owner default and an explicitly enabled writable Staff exception.
 
 | IPC contract detail | Implementation |
 | --- | --- |
@@ -370,3 +370,9 @@ Day header shows calendar date and Training/Rest. Columns show meal/time, food/r
 ## Premium workspace implementation (December 19)
 
 Migration 016 adds consent-scoped local catalog entries and progress. Rotation v2 uses exact rational energy, protein, fat and price comparisons, a bounded per-day beam and bounded calendar beam, one catalog food or recipe candidate per automatic meal slot (manual slots may contain several entries). Distinct daily food compositions are required across seven calendar days. Repeated individual meals are penalized. Training and rest days rank within the existing shared clinical bounds using preferences, not new clinical numbers. No policy carb band exists; carbohydrates are estimated from sourced foods, not prescribed as a new clinical target. Staff-created recipes and label items are manual until reviewed catalog release. See docs/evidence/catalog-gaps.md and docs/diet-ui/README.md.
+
+## Fast Intake decision update
+
+The 260-row packaged preview candidate contains 200 exact SR Legacy ingredients and 60 SENOVA standard recipes assembled from exact cooked/ready components. Standard recipe, approximate. Standard household portions (approximate) use declared recipe quantities, never inferred cooking yields. Runtime production availability still requires approved policy and catalog digests and the disabled release flag. Test and demo data use disposable databases; synthetic sources are rejected in real approval and export.
+
+The Owner-approved migration 017 preserves earlier records. Staff can withdraw consent in writable mode, with a separate append-only staff receipt because existing migration 015 constrains its withdrawal entries to Owner. Grant/withdraw checks read the combined history. Approved trainer PINs bind approval receipts to authenticated trainer identity; shared PIN approval records the role and session only. Staff PDF export is off by default, can be enabled only by Owner, and remains blocked in read-only mode. A machine translation override requires explicit Owner confirmation and an audit receipt scoped to language and revision.

@@ -21,13 +21,17 @@ function readProgress(db,id,consent){
       reason="The latest seven-day weight average "+direction+" versus the prior seven days. Review the current plan against the member’s goal, adherence, recovery and measurements with a dietitian before adjusting targets. No automatic calorie change.";
     }else reason="Two separate weeks of optional measurements are needed for trend-based review. No automatic calorie change.";
   }
+  const checkin=records.findLast(r=>r.hunger!=null&&r.energy!=null);
+  if(checkin&&(checkin.hunger==="high"||checkin.energy==="low"))reason="Review hunger, energy, adherence and recovery with the trainer or dietitian. No automatic calorie change.";
   return {records,trend,reason};
 }
 function saveProgress(db,id,consent,x,today){
   check(typeof x.date==="string"&&/^20\d{2}-\d{2}-\d{2}$/.test(x.date)&&addDays(x.date,0)===x.date&&x.date<=today);
   for(const [key,max] of [["weight",500],["waist",300],["chest",300],["hips",300],["adherence",100]]) if(x[key]!=null)check(Number.isFinite(x[key])&&x[key]>=0&&x[key]<=max&&(key==="adherence"||x[key]>0));
+  if(x.hunger!=null)check(["low","comfortable","high"].includes(x.hunger));
+  if(x.energy!=null)check(["low","normal","good"].includes(x.energy));
   check([x.notes,x.strength].every(v=>v==null||typeof v==="string"&&v.length<=500));
-  const data=Object.fromEntries(["weight","waist","chest","hips","adherence","notes","strength"].filter(k=>x[k]!=null).map(k=>[k,x[k]]));
+  const data=Object.fromEntries(["weight","waist","chest","hips","adherence","notes","strength","hunger","energy"].filter(k=>x[k]!=null).map(k=>[k,x[k]]));
   check(Object.keys(data).length);
   db.prepare("INSERT INTO diet_progress(member_id,consent_version,taken_on,payload) VALUES (?,?,?,?)").run(id,consent,x.date,JSON.stringify(data));
   return readProgress(db,id,consent);

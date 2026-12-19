@@ -65,10 +65,11 @@ function approved(bundle, digest) {
   return !!(digest && bundle?.approval?.approver && /^\d{4}-\d{2}-\d{2}$/.test(bundle.approval.date)
     && hash(bundle.content)===bundle.approval.hash && hash(bundle)===digest);
 }
+function previewAssets(){const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:"preview"};}
 function assets(packaged,env) {
   if(!packaged && env.SENOVA_DIET_SYNTHETIC==="1") {
     const catalog=require("../../tests/fixtures/diet/catalog.json");
-    return {policy:require("./policy.json"),foods:compileCatalog(catalog,true),catalogVersion:catalog.version};
+    return {policy:require("./policy.json"),foods:compileCatalog(catalog,true),catalogVersion:catalog.version,mode:"test"};
   }
   const manifest=require("./release.json");
   if(!manifest.enabled)return null;
@@ -76,4 +77,4 @@ function assets(packaged,env) {
   if(policy.content?.status!=="approved" || !approved(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
   return {policy:policy.content,policyApproval:policy.approval,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
 }
-module.exports={compileCatalog,approved,assets};
+module.exports={compileCatalog,approved,assets,previewAssets};

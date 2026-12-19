@@ -10,13 +10,18 @@ const { registerMember } = require("../backend/ledger");
 for (const readOnly of [false, true]) {
   test("Staff diet permissions in read-only=" + readOnly, () => {
     const guard = createWriteGuard({ getRole: () => "staff", isReadOnly: () => readOnly });
-    for (const channel of ["diet-export-pdf", "export-member-data", "diet-withdraw-consent"]) {
+    for (const channel of ["diet-export-pdf", "export-member-data"]) {
       assert.ok(GUARDED_CHANNELS[channel], channel);
       assert.ok(guard(GUARDED_CHANNELS[channel]), channel);
     }
     assert.deepEqual(Object.keys(GUARDED_CHANNELS).filter(k => GUARDED_CHANNELS[k] === "receipt.export"), ["save-payment-receipt"]);
     assert.equal(guard("receipt.export"), null);
-    assert.equal(GUARDED_CHANNELS["diet-export-pdf"], "member.export");
+    assert.equal(GUARDED_CHANNELS["diet-export-pdf"], "diet.export");
+    assert.equal(Boolean(guard("diet.withdraw")),readOnly);
+    assert.equal(Boolean(guard("diet.finalize")),readOnly);
+    const enabled=createWriteGuard({getRole:()=>"staff",isReadOnly:()=>readOnly,canStaffDietExport:()=>true});
+    assert.equal(Boolean(enabled("diet.export")),readOnly);
+    assert.ok(enabled("member.export"));
   });
 }
 test("payment receipt selects only accounting fields even when the member has diet data", t => {

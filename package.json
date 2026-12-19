@@ -68,6 +68,7 @@
       "src/services/cameraServer.js",
       "src/design/tokens.css",
       "src/assets/fonts/InterVariable.woff2",
+      "public/fonts/diet/**/*",
       "dist/**/*",
       "package.json"
     ],

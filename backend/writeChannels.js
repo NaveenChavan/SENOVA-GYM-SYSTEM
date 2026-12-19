@@ -27,7 +27,12 @@ const GUARDED_CHANNELS = Object.freeze({
   "diet-preview-swaps": "diet.preview",
   "diet-apply-swap": "diet.swap",
   "diet-add-supplement": "diet.supplement",
-  "diet-export-pdf": "member.export",
+  "diet-export-pdf": "diet.export",
+  "diet-save-checkpoint": "diet.checkpoint",
+  "diet-mark-review": "diet.review",
+  "diet-bulk-approve": "diet.finalize",
+  "diet-set-export-permission": "diet.settings",
+  "set-trainer-pin": "session.trainerPin",
   "add-member": "member.add",
   "update-member": "member.update",
   "renew-member": "member.renew",
@@ -92,7 +97,7 @@ const GUARDED_CHANNELS = Object.freeze({
 
 const UNGUARDED_CHANNELS = Object.freeze([
   "diet-get-progress",
-  "diet-status",
+  "diet-status", "diet-batch", "diet-get-export-permission",
   "diet-get-workspace",
   "diet-get-revision",
   "diet-find-catalog-items",

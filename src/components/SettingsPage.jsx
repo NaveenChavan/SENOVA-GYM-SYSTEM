@@ -7,6 +7,7 @@ import { useUI } from "../context/UIContext";
 import PassphraseModal from "./PassphraseModal";
 import PayuTestCheckout from "./PayuTestCheckout";
 import UpdateSettings from "./UpdateSettings";
+import DietPermissionSettings from "./DietPermissionSettings";
 import DraftPolicies from "./DraftPolicies";
 import RecoverySheetButton from "./RecoverySheetButton";
 import GymIdentity from "./GymIdentity";
@@ -24,7 +25,7 @@ const templateLabels = {
   churn: "Member check-in", owner_summary: "Owner daily summary",
 };
 
-const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
+const SettingsPage = ({ openPlans = false, focusBackup = false,onOpenDietAdvanced }) => {
   const plansHeading = useRef(null);
   const backupHeading = useRef(null);
   useEffect(() => {
@@ -781,6 +782,7 @@ const SettingsPage = ({ openPlans = false, focusBackup = false }) => {
         </button>
       </div>
 
+      <DietPermissionSettings onOpenAdvanced={onOpenDietAdvanced}/>
       <form onSubmit={saveStaffPin} className="bg-white border border-slate-200 p-6 rounded-2xl space-y-3">
         <h4 className="text-xs font-bold text-blue-600 uppercase tracking-widest">Staff PIN</h4>
         <div className="flex flex-wrap items-end gap-3">

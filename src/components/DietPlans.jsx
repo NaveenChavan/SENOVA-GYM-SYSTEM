@@ -38,10 +38,10 @@ function Select({value,onChange,options,...props}){return <select value={value} 
 function Summary({target,totals}){
   return <div className="dp-metrics">{[["Energy",totals?.[0]??target?.kcal,"kcal"],["Protein",totals?.[1]??target?.protein?.[0],"g"],["Carbs",totals?.[2],"g"],["Fat",totals?.[3],"g"],["Fibre",totals?.[4],"g"]].map(([name,v,u])=><div key={name}><span>{name}</span><strong>{labelNumber(v,name==="Energy"?0:1)} <small>{u}</small></strong><small>{totals?"Estimated day total":"Estimated target"}</small></div>)}</div>;
 }
-function Editor({memberId,owner,onBlockChange}){
+function Editor({memberId,owner,onBlockChange,advancedOnly=false}){
   const readOnly=useGymStore(s=>!!s.licenseState?.readOnly);
   const [ws,setWs]=useState(null),[foods,setFoods]=useState([]),[draft,setDraft]=useState(null),[message,setMessage]=useState("");
-  const [screen,setScreen]=useState("intake"),[step,setStep]=useState(0),[intake,setIntake]=useState(blank),[start,setStart]=useState(localDateStr()),[weeks,setWeeks]=useState(4);
+  const [screen,setScreen]=useState(advancedOnly?"catalog":"intake"),[step,setStep]=useState(0),[intake,setIntake]=useState(blank),[start,setStart]=useState(localDateStr()),[weeks,setWeeks]=useState(4);
   const [day,setDay]=useState(0),[view,setView]=useState("day"),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[confirmed,setConfirmed]=useState(false),[language,setLanguage]=useState("en"),[swap,setSwap]=useState(null),[source,setSource]=useState(null);
   const [progress,setProgress]=useState({date:localDateStr(),weight:"",waist:"",chest:"",hips:"",adherence:"",notes:"",strength:""});
   const [supp,setSupp]=useState({name:"creatine",label:"",dose:"",labelValues:"",servingG:"",nutrients:"",ingredients:""});
@@ -103,9 +103,9 @@ function Editor({memberId,owner,onBlockChange}){
     {readOnly&&<div className="dp-notice" role="status">Read-only licence · Saved plans and progress are available. Owner exports remain available.</div>}
     {message&&<div role="alert" className="dp-notice dp-error">{message}</div>}
     {busy&&<div role="status" className="dp-notice">Working…</div>}
-    <nav className="dp-nav" aria-label="Diet workspace sections">{[["intake","Intake"],["plan","Plan editor"],["progress","Progress"],["supplements","Supplements"],["catalog","Food catalog"]].map(([id,text])=><Button key={id} aria-current={screen===id?"page":undefined} disabled={busy} onClick={()=>navigation(id)}>{text}</Button>)}</nav>
-    <div className="dp-layout">
-      <aside className="dp-panel dp-history"><h3>Plan history</h3>{!ws.history.length&&<p className="dp-muted">No revisions yet.</p>}{ws.history.map(r=><Button key={r.revision} aria-pressed={draft?.revision===r.revision} disabled={busy||dirty} onClick={()=>act(()=>open(r.revision))}>Revision {r.revision}<small>{display(r.state)} · {r.review_on}</small></Button>)}<Button disabled={readOnly||busy||dirty||ws.history.some(r=>r.state==="draft")} onClick={()=>newPlan()}>New plan</Button>{owner&&!readOnly&&<Button disabled={busy} onClick={()=>setWithdraw(true)}>Withdraw consent</Button>}{withdraw&&<div className="dp-notice"><p>Withdraw access to these plans? Retained copies may still exist in backups.</p><Button onClick={()=>setWithdraw(false)}>Cancel</Button><Button disabled={busy} onClick={()=>act(async()=>{await request("withdraw-consent",{expectedConsentVersion:ws.consentVersion});setDraft(null);setWithdraw(false);await refresh();})}>Confirm withdrawal</Button></div>}</aside>
+    {!advancedOnly&&<nav className="dp-nav" aria-label="Diet workspace sections">{[["intake","Intake"],["plan","Plan editor"],["progress","Progress"],["supplements","Supplements"],["catalog","Food catalog"]].map(([id,text])=><Button key={id} aria-current={screen===id?"page":undefined} disabled={busy} onClick={()=>navigation(id)}>{text}</Button>)}</nav>}
+    <div className="dp-layout" style={advancedOnly?{gridTemplateColumns:"1fr"}:undefined}>
+      {!advancedOnly&&<aside className="dp-panel dp-history"><h3>Plan history</h3>{!ws.history.length&&<p className="dp-muted">No revisions yet.</p>}{ws.history.map(r=><Button key={r.revision} aria-pressed={draft?.revision===r.revision} disabled={busy||dirty} onClick={()=>act(()=>open(r.revision))}>Revision {r.revision}<small>{display(r.state)} · {r.review_on}</small></Button>)}<Button disabled={readOnly||busy||dirty||ws.history.some(r=>r.state==="draft")} onClick={()=>newPlan()}>New plan</Button>{owner&&!readOnly&&<Button disabled={busy} onClick={()=>setWithdraw(true)}>Withdraw consent</Button>}{withdraw&&<div className="dp-notice"><p>Withdraw access to these plans? Retained copies may still exist in backups.</p><Button onClick={()=>setWithdraw(false)}>Cancel</Button><Button disabled={busy} onClick={()=>act(async()=>{await request("withdraw-consent",{expectedConsentVersion:ws.consentVersion});setDraft(null);setWithdraw(false);await refresh();})}>Confirm withdrawal</Button></div>}</aside>}
       <div className="dp-main" role="region" aria-label="Diet work area" aria-busy={busy} inert={busy}>
       {screen==="intake"&&<section className="dp-panel"><div className="dp-heading"><div><h2>Member intake</h2><p>Confirm eligibility, preferences and meal schedule.</p></div><span className="dp-tag">Step {step+1} of 3</span></div>
         {readOnly?<p>Intake changes are unavailable in read-only mode.</p>:<fieldset disabled={busy||!!draft&&!editable}>
@@ -148,10 +148,10 @@ function Editor({memberId,owner,onBlockChange}){
     </div>
   </div>;
 }
-export default function DietPlans({owner,initialMemberId}){
+export default function DietPlans({owner,initialMemberId,advancedOnly=false}){
   const members=useGymStore(s=>s.members),role=useGymStore(s=>s.role);
   const [id,setId]=useState(initialMemberId||"");
   const [blocked,setBlocked]=useState(false);
   if(!role)return <section className="dp-shell"><h2>Diet Plans</h2><p>Unlock the workspace to continue.</p></section>;
-  return <section className="dp-shell"><header className="dp-title"><div><h1>Diet Plans</h1><p>Member nutrition · meal planning · progress</p></div><Field label="Member"><Select disabled={blocked} value={id} onChange={v=>setId(Number(v)||"")} options={[{value:"",label:"Select member"},...members.map(m=>({value:m.id,label:m.name+" (#"+m.id+")"}))]}/></Field></header>{id?<Editor key={id} memberId={Number(id)} owner={owner} onBlockChange={setBlocked}/>:<div className="dp-panel dp-empty"><h2>Start with a member</h2><p>Select a member to review their consent, intake and plans.</p></div>}</section>;
+  return <section className="dp-shell"><header className="dp-title"><div><h1>{advancedOnly?"Settings / Advanced / Food catalog":"Diet Plans"}</h1><p>{advancedOnly?"Member-scoped recipe and label entries":"Member nutrition · meal planning · progress"}</p></div><Field label="Member"><Select disabled={blocked} value={id} onChange={v=>setId(Number(v)||"")} options={[{value:"",label:"Select member"},...members.map(m=>({value:m.id,label:m.name+" (#"+m.id+")"}))]}/></Field></header>{id?<Editor key={id} memberId={Number(id)} owner={owner} advancedOnly={advancedOnly} onBlockChange={setBlocked}/>:<div className="dp-panel dp-empty"><h2>Start with a member</h2><p>Select a member to review their consent, intake and plans.</p></div>}</section>;
 }

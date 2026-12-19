@@ -1,0 +1,834 @@
+{
+  "title": {
+    "text": "Diet Plans",
+    "review_status": "reviewed"
+  },
+  "subtitle": {
+    "text": "Quick intake · 28-day plans",
+    "review_status": "reviewed"
+  },
+  "preview": {
+    "text": "Preview catalog — pending dietitian approval",
+    "review_status": "reviewed"
+  },
+  "demo": {
+    "text": "DEMO DATA",
+    "review_status": "reviewed"
+  },
+  "selectMember": {
+    "text": "Select member",
+    "review_status": "reviewed"
+  },
+  "member": {
+    "text": "Member",
+    "review_status": "reviewed"
+  },
+  "intake": {
+    "text": "Intake",
+    "review_status": "reviewed"
+  },
+  "batch": {
+    "text": "Member queue",
+    "review_status": "reviewed"
+  },
+  "plan": {
+    "text": "Meal plan",
+    "review_status": "reviewed"
+  },
+  "checkin": {
+    "text": "Weekly check-in",
+    "review_status": "reviewed"
+  },
+  "consent": {
+    "text": "Record diet consent",
+    "review_status": "reviewed"
+  },
+  "consentText": {
+    "text": "I confirm the member has agreed to local processing of nutrition and screening information.",
+    "review_status": "reviewed"
+  },
+  "withdraw": {
+    "text": "Withdraw consent",
+    "review_status": "reviewed"
+  },
+  "age": {
+    "text": "Age (years)",
+    "review_status": "reviewed"
+  },
+  "height": {
+    "text": "Height (cm)",
+    "review_status": "reviewed"
+  },
+  "weight": {
+    "text": "Weight (kg)",
+    "review_status": "reviewed"
+  },
+  "sex": {
+    "text": "Equation category",
+    "review_status": "reviewed"
+  },
+  "male": {
+    "text": "Male",
+    "review_status": "reviewed"
+  },
+  "female": {
+    "text": "Female",
+    "review_status": "reviewed"
+  },
+  "goal": {
+    "text": "Goal",
+    "review_status": "reviewed"
+  },
+  "maintain": {
+    "text": "Maintain",
+    "review_status": "reviewed"
+  },
+  "fat_loss": {
+    "text": "Fat loss",
+    "review_status": "reviewed"
+  },
+  "gain": {
+    "text": "Gain",
+    "review_status": "reviewed"
+  },
+  "recomposition": {
+    "text": "Recomposition",
+    "review_status": "reviewed"
+  },
+  "workoutDays": {
+    "text": "Workout days",
+    "review_status": "reviewed"
+  },
+  "workoutTime": {
+    "text": "Workout time",
+    "review_status": "reviewed"
+  },
+  "duration": {
+    "text": "Minutes",
+    "review_status": "reviewed"
+  },
+  "intensity": {
+    "text": "Intensity",
+    "review_status": "reviewed"
+  },
+  "light": {
+    "text": "Light",
+    "review_status": "reviewed"
+  },
+  "moderate": {
+    "text": "Moderate",
+    "review_status": "reviewed"
+  },
+  "vigorous": {
+    "text": "Vigorous",
+    "review_status": "reviewed"
+  },
+  "screening": {
+    "text": "Health screening",
+    "review_status": "reviewed"
+  },
+  "allNo": {
+    "text": "All answered No",
+    "review_status": "reviewed"
+  },
+  "yes": {
+    "text": "Yes",
+    "review_status": "reviewed"
+  },
+  "no": {
+    "text": "No",
+    "review_status": "reviewed"
+  },
+  "unknown": {
+    "text": "Unknown",
+    "review_status": "reviewed"
+  },
+  "referral": {
+    "text": "Planning paused. Refer the member to a qualified doctor or dietitian.",
+    "review_status": "reviewed"
+  },
+  "continue": {
+    "text": "Continue",
+    "review_status": "reviewed"
+  },
+  "back": {
+    "text": "Back",
+    "review_status": "reviewed"
+  },
+  "done": {
+    "text": "Done",
+    "review_status": "reviewed"
+  },
+  "question": {
+    "text": "Question",
+    "review_status": "reviewed"
+  },
+  "diet": {
+    "text": "Diet type",
+    "review_status": "reviewed"
+  },
+  "vegetarian": {
+    "text": "Vegetarian",
+    "review_status": "reviewed"
+  },
+  "eggetarian": {
+    "text": "Egg-eating",
+    "review_status": "reviewed"
+  },
+  "vegan": {
+    "text": "Vegan",
+    "review_status": "reviewed"
+  },
+  "meals": {
+    "text": "Meals per day",
+    "review_status": "reviewed"
+  },
+  "foodSource": {
+    "text": "Where do you eat?",
+    "review_status": "reviewed"
+  },
+  "home": {
+    "text": "Home",
+    "review_status": "reviewed"
+  },
+  "mess": {
+    "text": "Mess",
+    "review_status": "reviewed"
+  },
+  "hostel": {
+    "text": "Hostel",
+    "review_status": "reviewed"
+  },
+  "cuisine": {
+    "text": "Cuisine style",
+    "review_status": "reviewed"
+  },
+  "south": {
+    "text": "Karnataka / South",
+    "review_status": "reviewed"
+  },
+  "north": {
+    "text": "North Indian",
+    "review_status": "reviewed"
+  },
+  "mixed": {
+    "text": "Mixed",
+    "review_status": "reviewed"
+  },
+  "activity": {
+    "text": "Daily activity",
+    "review_status": "reviewed"
+  },
+  "seated": {
+    "text": "Mostly seated",
+    "review_status": "reviewed"
+  },
+  "active": {
+    "text": "Active",
+    "review_status": "reviewed"
+  },
+  "budget": {
+    "text": "Food budget",
+    "review_status": "reviewed"
+  },
+  "economical": {
+    "text": "Economical",
+    "review_status": "reviewed"
+  },
+  "flexible": {
+    "text": "Flexible",
+    "review_status": "reviewed"
+  },
+  "avoid": {
+    "text": "Foods to avoid",
+    "review_status": "reviewed"
+  },
+  "milk": {
+    "text": "Milk / dairy",
+    "review_status": "reviewed"
+  },
+  "egg": {
+    "text": "Egg",
+    "review_status": "reviewed"
+  },
+  "soy": {
+    "text": "Soy",
+    "review_status": "reviewed"
+  },
+  "peanut": {
+    "text": "Peanuts",
+    "review_status": "reviewed"
+  },
+  "tree_nut": {
+    "text": "Tree nuts",
+    "review_status": "reviewed"
+  },
+  "wheat": {
+    "text": "Wheat",
+    "review_status": "reviewed"
+  },
+  "none": {
+    "text": "None",
+    "review_status": "reviewed"
+  },
+  "supplement": {
+    "text": "Supplement interest",
+    "review_status": "reviewed"
+  },
+  "later": {
+    "text": "Discuss later",
+    "review_status": "reviewed"
+  },
+  "generating": {
+    "text": "Generating your plan…",
+    "review_status": "reviewed"
+  },
+  "approve": {
+    "text": "Approve",
+    "review_status": "reviewed"
+  },
+  "approveShare": {
+    "text": "Approve and share",
+    "review_status": "reviewed"
+  },
+  "export": {
+    "text": "Save PDF",
+    "review_status": "reviewed"
+  },
+  "regenerate": {
+    "text": "Regenerate",
+    "review_status": "reviewed"
+  },
+  "swap": {
+    "text": "Swap meal",
+    "review_status": "reviewed"
+  },
+  "day": {
+    "text": "Day",
+    "review_status": "reviewed"
+  },
+  "calories": {
+    "text": "Calories",
+    "review_status": "reviewed"
+  },
+  "protein": {
+    "text": "Protein",
+    "review_status": "reviewed"
+  },
+  "fibre": {
+    "text": "Fibre",
+    "review_status": "reviewed"
+  },
+  "details": {
+    "text": "Grams and nutrition details",
+    "review_status": "reviewed"
+  },
+  "standard": {
+    "text": "Standard recipe, approximate",
+    "review_status": "reviewed"
+  },
+  "household": {
+    "text": "Standard household portions (approximate)",
+    "review_status": "reviewed"
+  },
+  "katori": {
+    "text": "katori",
+    "review_status": "reviewed"
+  },
+  "priceUnknown": {
+    "text": "Regional prices are unavailable; no cost estimate.",
+    "review_status": "reviewed"
+  },
+  "review": {
+    "text": "Awaiting approval",
+    "review_status": "reviewed"
+  },
+  "needs": {
+    "text": "Needs plan",
+    "review_status": "reviewed"
+  },
+  "current": {
+    "text": "Current",
+    "review_status": "reviewed"
+  },
+  "approveAll": {
+    "text": "Approve all reviewed",
+    "review_status": "reviewed"
+  },
+  "hunger": {
+    "text": "Hunger",
+    "review_status": "reviewed"
+  },
+  "energy": {
+    "text": "Energy",
+    "review_status": "reviewed"
+  },
+  "low": {
+    "text": "Low",
+    "review_status": "reviewed"
+  },
+  "comfortable": {
+    "text": "Comfortable",
+    "review_status": "reviewed"
+  },
+  "high": {
+    "text": "High",
+    "review_status": "reviewed"
+  },
+  "normal": {
+    "text": "Normal",
+    "review_status": "reviewed"
+  },
+  "good": {
+    "text": "Good",
+    "review_status": "reviewed"
+  },
+  "skip": {
+    "text": "Skip weight",
+    "review_status": "reviewed"
+  },
+  "same": {
+    "text": "Same (confirmed)",
+    "review_status": "reviewed"
+  },
+  "newWeight": {
+    "text": "New measurement",
+    "review_status": "reviewed"
+  },
+  "saveCheckin": {
+    "text": "Save check-in",
+    "review_status": "reviewed"
+  },
+  "pending": {
+    "text": "Pending dietitian approval",
+    "review_status": "reviewed"
+  },
+  "approved": {
+    "text": "Research-informed, dietitian-approved",
+    "review_status": "reviewed"
+  },
+  "disclaimer": {
+    "text": "General diet guidance, not medical advice. If you have a medical condition, consult your doctor.",
+    "review_status": "reviewed"
+  },
+  "week": {
+    "text": "Week",
+    "review_status": "reviewed"
+  },
+  "training": {
+    "text": "Training",
+    "review_status": "reviewed"
+  },
+  "rest": {
+    "text": "Rest",
+    "review_status": "reviewed"
+  },
+  "shopping": {
+    "text": "Shopping list",
+    "review_status": "reviewed"
+  },
+  "totals": {
+    "text": "Day totals",
+    "review_status": "reviewed"
+  },
+  "nextReview": {
+    "text": "Next review",
+    "review_status": "reviewed"
+  },
+  "why": {
+    "text": "Why this plan",
+    "review_status": "reviewed"
+  },
+  "basis": {
+    "text": "Basis",
+    "review_status": "reviewed"
+  },
+  "deficit": {
+    "text": "Deficit",
+    "review_status": "reviewed"
+  },
+  "estimated": {
+    "text": "Nutrition estimates",
+    "review_status": "reviewed"
+  },
+  "supplements": {
+    "text": "Supplements",
+    "review_status": "reviewed"
+  },
+  "trainerEntered": {
+    "text": "Trainer-entered",
+    "review_status": "reviewed"
+  },
+  "translationOverride": {
+    "text": "Confirm unreviewed translation for this PDF",
+    "review_status": "reviewed"
+  },
+  "loading": {
+    "text": "Loading…",
+    "review_status": "reviewed"
+  },
+  "readonly": {
+    "text": "Read-only licence",
+    "review_status": "reviewed"
+  },
+  "noFit": {
+    "text": "The catalog cannot meet these preferences and targets. Review with a dietitian.",
+    "review_status": "reviewed"
+  },
+  "start": {
+    "text": "Start intake",
+    "review_status": "reviewed"
+  },
+  "reviewSuggestion": {
+    "text": "Trainer review suggestion",
+    "review_status": "reviewed"
+  },
+  "diabetes": {
+    "text": "Diabetes",
+    "review_status": "reviewed"
+  },
+  "kidney": {
+    "text": "Kidney disease",
+    "review_status": "reviewed"
+  },
+  "liver": {
+    "text": "Liver disease",
+    "review_status": "reviewed"
+  },
+  "cardiovascular": {
+    "text": "Cardiovascular condition",
+    "review_status": "reviewed"
+  },
+  "thyroid": {
+    "text": "Thyroid condition",
+    "review_status": "reviewed"
+  },
+  "pregnancy_lactation": {
+    "text": "Pregnancy or lactation",
+    "review_status": "reviewed"
+  },
+  "eating_disorder": {
+    "text": "Suspected eating disorder",
+    "review_status": "reviewed"
+  },
+  "medication": {
+    "text": "Medication affecting nutrition",
+    "review_status": "reviewed"
+  },
+  "severe_allergy": {
+    "text": "Severe food allergy",
+    "review_status": "reviewed"
+  },
+  "weight_change": {
+    "text": "Unexplained weight change",
+    "review_status": "reviewed"
+  },
+  "clinical_diet": {
+    "text": "Clinician-managed diet",
+    "review_status": "reviewed"
+  },
+  "undernutrition": {
+    "text": "Undernutrition",
+    "review_status": "reviewed"
+  },
+  "low_energy_availability": {
+    "text": "Low energy availability",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-millet": {
+    "text": "Mung bean, millet and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-millet": {
+    "text": "Chickpea, millet and coconut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-oats": {
+    "text": "Soybean and savoury oats bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-lentil-oats": {
+    "text": "Lentil, oats and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-cowpea-millet": {
+    "text": "Cowpea, millet and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pigeon-amaranth": {
+    "text": "Pigeon pea, amaranth and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-amaranth": {
+    "text": "Soybean, amaranth and carrot bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-buckwheat": {
+    "text": "Mung bean, buckwheat and pumpkin seed bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-oats": {
+    "text": "Chickpea, oats and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-lentil-millet": {
+    "text": "Lentil, millet and cashew bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-split-pea-quinoa": {
+    "text": "Split pea, quinoa and almond bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-quinoa": {
+    "text": "Soybean, quinoa and cucumber bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-kidney-barley": {
+    "text": "Kidney bean, barley and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-cowpea-oats": {
+    "text": "Cowpea, savoury oats and pumpkin seeds",
+    "review_status": "reviewed"
+  },
+  "dish.std-green-soy-millet": {
+    "text": "Green soybean, millet and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-black-bean-amaranth": {
+    "text": "Black bean, amaranth and almond bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pinto-buckwheat": {
+    "text": "Pinto bean, buckwheat and walnut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-sprout-soy": {
+    "text": "Cooked mung sprouts, soybean and peanuts",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-salad": {
+    "text": "Chickpea, cucumber and peanut salad",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-fruit": {
+    "text": "Soybean, banana and almond breakfast plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-lentil-white-rice": {
+    "text": "Lentil, white rice and groundnut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pigeon-rice": {
+    "text": "Pigeon pea, rice and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-rice": {
+    "text": "Chickpea, rice and tomato bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-rajma-rice": {
+    "text": "Red kidney bean, rice and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-brown-rice": {
+    "text": "Mung bean, brown rice and cashew bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-cowpea-rice": {
+    "text": "Cowpea, rice and coconut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-rice": {
+    "text": "Soybean, rice and spinach bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-potato": {
+    "text": "Soybean, potato and green pepper plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-lentil-spinach": {
+    "text": "Lentil, spinach, rice and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-kidney-cauliflower": {
+    "text": "Kidney bean, cauliflower and rice bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-gourd": {
+    "text": "Mung bean, bottle gourd and millet bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-carrot": {
+    "text": "Chickpea, carrot, barley and cashew bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-okra": {
+    "text": "Soybean, okra and rice bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-split-pea-pumpkin": {
+    "text": "Split pea, pumpkin, millet and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pigeon-drumstick": {
+    "text": "Pigeon pea, drumstick leaves and rice bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-cowpea-beet": {
+    "text": "Cowpea, beetroot, rice and sesame bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-lentil-sweet-potato": {
+    "text": "Lentil, sweet potato and groundnut plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-black-bean-rice": {
+    "text": "Black bean, brown rice and walnut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pinto-spinach": {
+    "text": "Pinto bean, spinach, rice and pumpkin seeds",
+    "review_status": "reviewed"
+  },
+  "dish.std-green-soy-rice": {
+    "text": "Green soybean, rice and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-mung-cauliflower": {
+    "text": "Mung bean, cauliflower, rice and peanuts",
+    "review_status": "reviewed"
+  },
+  "dish.std-chickpea-eggplant": {
+    "text": "Chickpea, eggplant and millet bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-soy-peas": {
+    "text": "Soybean, green pea and brown rice bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-pigeon-bitter-gourd": {
+    "text": "Pigeon pea, bitter gourd, rice and peanuts",
+    "review_status": "reviewed"
+  },
+  "dish.std-kidney-carrot": {
+    "text": "Red kidney bean, carrot, millet and almond bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-yogurt-oats": {
+    "text": "Plain yogurt, oats, banana and almonds",
+    "review_status": "reviewed"
+  },
+  "dish.std-yogurt-mung": {
+    "text": "Plain yogurt, mung bean and millet bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-yogurt-chickpea": {
+    "text": "Plain yogurt, chickpea and cucumber bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-milk-oats": {
+    "text": "Milk, oats, peanut and banana bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-yogurt-lentil": {
+    "text": "Plain yogurt, lentil, rice and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-yogurt-rice-soy": {
+    "text": "Plain yogurt, rice and soybean bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-buttermilk-millet": {
+    "text": "Cultured buttermilk with millet and chickpeas",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-rice": {
+    "text": "Hard-boiled egg, rice and spinach plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-mung": {
+    "text": "Hard-boiled egg, mung bean and millet plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-poached-egg-oats": {
+    "text": "Poached egg, oats and peanut bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-chickpea": {
+    "text": "Hard-boiled egg, chickpea and cucumber salad",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-potato": {
+    "text": "Hard-boiled egg, potato and green peas plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-lentil": {
+    "text": "Poached egg, lentil and rice bowl",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-cowpea": {
+    "text": "Hard-boiled egg, cowpea and millet plate",
+    "review_status": "reviewed"
+  },
+  "dish.std-egg-soy": {
+    "text": "Poached egg, soybean and spinach plate",
+    "review_status": "reviewed"
+  },
+  "whyNote": {
+    "text": "Targets are deterministic estimates. Practice-based settings need professional review and do not guarantee outcomes.",
+    "review_status": "reviewed"
+  },
+  "unavailable": {
+    "text": "Unavailable",
+    "review_status": "reviewed"
+  },
+  "practice-based": {
+    "text": "practice-based",
+    "review_status": "reviewed"
+  },
+  "evidence-informed": {
+    "text": "evidence-informed",
+    "review_status": "reviewed"
+  },
+  "nominalDeficit": {
+    "text": "Nominal deficit",
+    "review_status": "reviewed"
+  },
+  "policyCap": {
+    "text": "Policy cap",
+    "review_status": "reviewed"
+  },
+  "perDay": {
+    "text": "per day",
+    "review_status": "reviewed"
+  },
+  "whyDraft": {
+    "text": "Research-informed draft; pending dietitian approval",
+    "review_status": "reviewed"
+  },
+  "medicalConsult": {
+    "text": "If you have a medical condition, consult your doctor.",
+    "review_status": "reviewed"
+  },
+  "reviewGeneric": {
+    "text": "Review progress, hunger, energy and recovery with the trainer. No automatic target change.",
+    "review_status": "reviewed"
+  },
+  "reviewConcern": {
+    "text": "High hunger or low energy was recorded. Review recovery and adherence with a dietitian before adjusting targets.",
+    "review_status": "reviewed"
+  },
+  "language": {
+    "text": "Language",
+    "review_status": "reviewed"
+  },
+  "varietyLimited": {
+    "text": "Catalog variety is limited for these targets. Some dishes repeat within three days.",
+    "review_status": "reviewed"
+  },
+  "draftExists": {
+    "text": "A plan is already awaiting review. Open that plan before starting another.",
+    "review_status": "reviewed"
+  }
+}
