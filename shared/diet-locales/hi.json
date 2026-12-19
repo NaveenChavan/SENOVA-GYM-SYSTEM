@@ -830,5 +830,9 @@
   "draftExists": {
     "text": "एक योजना पहले से समीक्षा के लिए लंबित है। पहले उसे खोलें।",
     "review_status": "machine"
+  },
+  "noMembers": {
+    "text": "कोई सदस्य उपलब्ध नहीं है। सदस्य पेज से नया सदस्य जोड़ें।",
+    "review_status": "machine"
   }
 }

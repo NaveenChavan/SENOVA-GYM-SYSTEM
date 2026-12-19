@@ -37,7 +37,6 @@ function App() {
   const settingsError = useGymStore((state) => state.settingsError);
   const role = useGymStore((state) => state.role);
   const [dietStatus,setDietStatus]=useState({enabled:false,preview:false});
-  const dietEnabled=dietStatus.enabled||dietStatus.preview;
   useEffect(()=>{let live=true;setDietStatus({enabled:false,preview:false});if(role)window.electron?.ipcRenderer.invoke("diet-status").then(r=>{if(live)setDietStatus(r.data??{enabled:false,preview:false});}).catch(()=>{});return()=>{live=false;};},[role]);
   const accountEmail = useGymStore((state) => state.licenseState?.email);
   const setRole = useGymStore((state) => state.setRole);
@@ -125,7 +124,7 @@ function App() {
 
   return (
     <div className="workspace-shell">
-      <Sidebar dietEnabled={dietEnabled} dietAdvancedEnabled={dietStatus.enabled}
+      <Sidebar dietAdvancedEnabled={dietStatus.enabled}
         role={role}
         gymName={settings.gymName}
         gymLogo={settings.gymLogo}
@@ -160,7 +159,7 @@ function App() {
         }} />}
 
         {activeTab === "membersList" && (
-          <MembersList onOpenDiet={dietEnabled ? () => setActiveTab("dietPlans") : undefined} selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
+          <MembersList onOpenDiet={() => setActiveTab("dietPlans")} selectedMemberId={profileMemberId} onViewProfile={setProfileMemberId}
             requestedAction={memberAction} onActionHandled={() => setMemberAction(null)}
             onCloseProfile={() => setProfileMemberId(null)}
             onRegister={() => { setActiveTab("members"); window.scrollTo(0, 0); }} />
@@ -194,7 +193,7 @@ function App() {
             window.scrollTo(0, 0);
           }} />}
 
-        {activeTab === "dietPlans" && dietEnabled && <React.Suspense fallback={<p>Loading Diet Plans…</p>}><DietPlans owner={role==="owner"} initialMemberId={profileMemberId} enabled={dietStatus.enabled} staffExport={dietStatus.staffExport}/></React.Suspense>}
+        {activeTab === "dietPlans" && <React.Suspense fallback={<p>Loading Diet Plans…</p>}><DietPlans owner={role==="owner"} initialMemberId={profileMemberId} enabled={dietStatus.enabled} staffExport={dietStatus.staffExport}/></React.Suspense>}
         {activeTab === "dietAdvanced" && dietStatus.enabled && <React.Suspense fallback={<p>Loading Advanced Settings…</p>}><DietAdvanced advancedOnly owner={role==="owner"} initialMemberId={profileMemberId}/></React.Suspense>}
         {activeTab === "reports" && <ReportsPage />}
 

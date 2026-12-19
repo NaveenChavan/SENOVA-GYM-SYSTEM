@@ -27,9 +27,9 @@ async function run(){
   });
   const {createServer}=await import("vite");
   server=await createServer({server:{host:"127.0.0.1",port:0,strictPort:false},logLevel:"error"});await server.listen();
-  win=new BrowserWindow({width:1440,height:1050,show:interactive,webPreferences:{offscreen:true,preload:path.join(__dirname,"diet-ui-smoke-preload.js"),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+  win=new BrowserWindow({width:1440,height:1050,show:interactive,webPreferences:{offscreen:!interactive,preload:path.join(__dirname,"diet-ui-smoke-preload.js"),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
   await win.loadURL("http://127.0.0.1:"+server.httpServer.address().port+"/scripts/diet-ui-smoke.html"+(demo?"?demo":""));
-  if(interactive){await new Promise(resolve=>win.once("closed",resolve));return;}
+  if(interactive){win.show();win.focus();await new Promise(resolve=>win.once("closed",resolve));return;}
   const js=code=>win.webContents.executeJavaScript(code);
   const wait=async text=>{for(let j=0;j<150;j++){if(await js("document.body.innerText.includes("+JSON.stringify(text)+")"))return;await new Promise(r=>setTimeout(r,80));}throw Error("UI text missing: "+text+" | "+await js("document.body.innerText.slice(0,650)"));};
   let taps=0;
@@ -40,10 +40,17 @@ async function run(){
   };
   let count=0;
   const snapshot=async(name)=>{if(demo)assert.ok(await js("document.body.innerText.includes(\"DEMO DATA\")"));await js("window.scrollTo(0,0)");await js("document.fonts.ready.then(()=>true)");fs.writeFileSync(path.join(out,name+".png"),(await win.webContents.capturePage()).toPNG());count++;};
+  if(demo){
+    await click("Members");
+    await wait("Select member");
+    await click("Generate Diet Plan");
+    assert.ok(await js("document.querySelector('.workspace-sidebar button[aria-current=page]')?.textContent.includes('Generate Diet Plan')"));
+    await snapshot("demo-sidebar");
+  }
   for(const [i,lang] of ["en","hi","kn"].entries()){
     const t=k=>languages[lang][k]?.text??String(k);
     await field("Language",lang);await wait(t("title"));await snapshot(lang+"-01-empty");
-    await field(t("member"),i+1);await wait(t("consent"));await snapshot(lang+"-02-consent");
+    if(i===0)await click("Review member A");else await field(t("member"),i+1);await wait(t("consent"));await snapshot(lang+"-02-consent");
     await click(t("consent"));await wait(t("screening"));const started=Date.now();taps=0;
     await field(t("age"),18);await wait(t("referral"));await snapshot(lang+"-03a-hard-stop");await field(t("age"),30);await field(t("height"),175);await field(t("weight"),70);await click(t("allNo"));await snapshot(lang+"-03-intake");
     const formActions=taps;taps=0;await click(t("continue"));

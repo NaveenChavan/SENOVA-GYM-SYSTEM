@@ -830,5 +830,9 @@
   "draftExists": {
     "text": "A plan is already awaiting review. Open that plan before starting another.",
     "review_status": "reviewed"
+  },
+  "noMembers": {
+    "text": "No members available. Add a member from the Members page.",
+    "review_status": "reviewed"
   }
 }

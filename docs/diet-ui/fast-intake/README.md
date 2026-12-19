@@ -26,3 +26,5 @@ Re-run the screenshots with the installed Electron executable:
 For an interactive isolated demonstration:
 `node_modules/.bin/electron scripts/diet-ui-smoke.js /tmp/senova-diet-demo --demo --interactive`.
 The demo uses a disposable database, cannot approve or export client plans, and does not open the gym database.
+
+The **Generate Diet Plan** item is directly below Members in the Daily sidebar group. In the demo, open it or select a member from the Members page; the intake landing also provides clickable member cards. The production feature remains off, so the real workspace opens its preview while the isolated demo runs the intake workflow. [Sidebar capture](demo-sidebar.png).
