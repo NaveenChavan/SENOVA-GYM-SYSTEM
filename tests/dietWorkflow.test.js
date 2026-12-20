@@ -85,8 +85,13 @@ test("encrypted verified backup restores diet consent, revision and immutable es
   const restoredPath=prepareRestore(file,"synthetic-passphrase",key,dir);
   finalizeRestoreCandidate({liveDb:db,restoredPath,databaseKey:key,actorRole:"owner"});
   const Database=require("better-sqlite3-multiple-ciphers");
-  const restored=new Database(restoredPath);t.after(()=>restored.close());restored.key(key);
-  assert.deepEqual(readMemberExport(restored,member.id).diet,readMemberExport(db,member.id).diet);
+  const restored=new Database(restoredPath);
+  try {
+    restored.key(key);
+    assert.deepEqual(readMemberExport(restored,member.id).diet,readMemberExport(db,member.id).diet);
+  } finally {
+    restored.close();
+  }
 });
 test("manual Owner supplement retains unverified label and is excluded from rotation and swaps",t=>{
   const {go}=fixture(t);go("grant",{expectedConsentVersion:0,notice:"diet.v1",confirm:true});
