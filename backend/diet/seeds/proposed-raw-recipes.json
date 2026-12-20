@@ -1,0 +1,34 @@
+{
+  "version": "senova-raw-recipe-proposal-v1",
+  "status": "pending dietitian approval",
+  "recipes": [
+    {
+      "id": "proposed-red-lentil-dal-input",
+      "label": "Red lentil and peanut oil — dal recipe inputs",
+      "intendedServingMl": 150,
+      "intendedServingApproximate": true,
+      "rawLegumeRangeG": [30, 40],
+      "parts": [
+        {"id": "fdc-174284", "grams": 35},
+        {"id": "fdc-171410", "grams": 5}
+      ],
+      "cookedYieldG": null,
+      "retention": null,
+      "notes": "Proposed 35 g of the exact USDA pink/red lentil raw entry and 5 g oil as a recipe definition. This is not a measured household dal, a substitute for locally split dal, or a cooked nutrient estimate. Confirm exact local dal, recipe, yield and retention before generation."
+    },
+    {
+      "id": "proposed-pigeon-pea-dal-input",
+      "label": "Whole pigeon pea and peanut oil — dal recipe inputs",
+      "intendedServingMl": 150,
+      "intendedServingApproximate": true,
+      "rawLegumeRangeG": [30, 40],
+      "parts": [
+        {"id": "fdc-172436", "grams": 35},
+        {"id": "fdc-171410", "grams": 5}
+      ],
+      "cookedYieldG": null,
+      "retention": null,
+      "notes": "Exact whole raw pigeon pea entry, not split toor dal. Proposed ingredient input quantities only. Prepared yield, retention and exact local form are unknown."
+    }
+  ]
+}

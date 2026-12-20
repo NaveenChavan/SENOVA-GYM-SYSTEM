@@ -65,7 +65,7 @@ function approved(bundle, digest) {
   return !!(digest && bundle?.approval?.approver && /^\d{4}-\d{2}-\d{2}$/.test(bundle.approval.date)
     && hash(bundle.content)===bundle.approval.hash && hash(bundle)===digest);
 }
-function previewAssets(){const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:"preview"};}
+function previewAssets({proposed=false}={}){const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:proposed?require("./policy-proposed.json"):require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:proposed?"proposed":"preview"};}
 function assets(packaged,env) {
   if(!packaged && env.SENOVA_DIET_SYNTHETIC==="1") {
     const catalog=require("../../tests/fixtures/diet/catalog.json");

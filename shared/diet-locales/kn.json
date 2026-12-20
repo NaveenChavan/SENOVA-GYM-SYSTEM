@@ -1014,5 +1014,85 @@
   "nextDay": {
     "text": "ಮುಂದಿನ ದಿನ",
     "review_status": "machine"
+  },
+  "trainingExperience": {
+    "text": "ತರಬೇತಿ ಅನುಭವ",
+    "review_status": "machine"
+  },
+  "experience.none": {
+    "text": "ಈಗ ಪ್ರಾರಂಭ",
+    "review_status": "machine"
+  },
+  "experience.beginner": {
+    "text": "1 ವರ್ಷಕ್ಕಿಂತ ಕಡಿಮೆ",
+    "review_status": "machine"
+  },
+  "experience.intermediate": {
+    "text": "1–3 ವರ್ಷ",
+    "review_status": "machine"
+  },
+  "experience.experienced": {
+    "text": "3+ ವರ್ಷ",
+    "review_status": "machine"
+  },
+  "experience.legacy": {
+    "text": "ಹಿಂದಿನ ನೀತಿ",
+    "review_status": "machine"
+  },
+  "proteinTarget": {
+    "text": "ದೈನಂದಿನ ಪ್ರೋಟೀನ್ ಗುರಿ",
+    "review_status": "machine"
+  },
+  "adjustedWeight": {
+    "text": "ಹೊಂದಿಸಿದ ತೂಕದ ಆಧಾರ",
+    "review_status": "machine"
+  },
+  "proteinGap": {
+    "text": "ಪ್ರೋಟೀನ್ ಕೊರತೆ:",
+    "review_status": "machine"
+  },
+  "proteinGapBlock": {
+    "text": "ಈ ಕರಡಿನಲ್ಲಿ ಒಂದು ಅಥವಾ ಹೆಚ್ಚಿನ ಊಟಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಪ್ರೋಟೀನ್ ಮಿತಿಗಿಂತ ಕಡಿಮೆ ಇದೆ. ವಿವರಗಳು ಮತ್ತು ಲಭ್ಯ ಆಹಾರವನ್ನು ಪರಿಶೀಲಿಸಿ. ಕೊರತೆ ಪರಿಹಾರವಾಗುವವರೆಗೆ ಅನುಮೋದನೆ ಮತ್ತು ಕ್ಲೈಂಟ್ PDF ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ.",
+    "review_status": "machine"
+  },
+  "mealProteinGap": {
+    "text": "ಇಂದು ಒಂದು ಅಥವಾ ಹೆಚ್ಚಿನ ಊಟಗಳಲ್ಲಿ ಪ್ರೋಟೀನ್ ಕಡಿಮೆ ಇದೆ.",
+    "review_status": "machine"
+  },
+  "supplementReview": {
+    "text": "ಐಚ್ಛಿಕ: ಸೂಕ್ತ ಪ್ರೋಟೀನ್ ಉತ್ಪನ್ನದ ಲೇಬಲ್ ಮತ್ತು ಅಲರ್ಜಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಸಪ್ಲಿಮೆಂಟ್ ಆಯ್ಕೆ ಮಾಡಿದರೂ ಲೆಕ್ಕಾಚಾರದ ಕೊರತೆ ಭರ್ತಿಯಾಗುವುದಿಲ್ಲ ಅಥವಾ ಡೋಸ್ ನಿಗದಿಯಾಗುವುದಿಲ್ಲ.",
+    "review_status": "machine"
+  },
+  "addSuggestion": {
+    "text": "ಸೇರಿಸಿ",
+    "review_status": "machine"
+  },
+  "noProteinStock": {
+    "text": "ಜಿಮ್ ಸ್ಟಾಕ್‌ನಲ್ಲಿ ಹೊಂದುವ ಪ್ರೋಟೀನ್ ವರ್ಗವನ್ನು ಹೊಂದಿಸಿಲ್ಲ.",
+    "review_status": "machine"
+  },
+  "portionLimit": {
+    "text": "ಈ ಪ್ರಮಾಣ ಪ್ರತಿ ಊಟದ ಪ್ರಸ್ತಾವಿತ ಮಿತಿಯನ್ನು ಮೀರಿದೆ.",
+    "review_status": "machine"
+  },
+  "editIntake": {
+    "text": "ವಿವರಗಳನ್ನು ಬದಲಿಸಿ ಹೊಸ ಕರಡು ಪ್ರಾರಂಭಿಸಿ",
+    "review_status": "machine"
+  },
+  "otherDayGap": {
+    "text": "ಮತ್ತೊಂದು ದಿನದ ಪ್ರೋಟೀನ್ ಕೊರತೆ",
+    "review_status": "machine"
+  },
+  "raw": {
+    "text": "ಕಚ್ಚಾ",
+    "review_status": "machine"
+  },
+  "cooked": {
+    "text": "ಬೇಯಿಸಿದ",
+    "review_status": "machine"
+  },
+  "acceptedProteinRange": {
+    "text": "ಮಿತಿ",
+    "review_status": "machine"
   }
 }

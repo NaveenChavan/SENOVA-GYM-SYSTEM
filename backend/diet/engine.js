@@ -2,6 +2,7 @@ const { createHash } = require("node:crypto");
 const { screenKeys } = require("./evidence");
 const E = require("./exact");
 const {validSelections}=require("./supplementSelections");
+const {portionLimitFits}=require("./portionLimits");
 const { addDays } = require("../../shared/dates.js");
 function check(ok, code = "INVALID_INPUT") { if (!ok) throw new Error(code); }
 function between(n, [lo, hi]) { return Number.isFinite(n) && n >= lo && n <= hi; }
@@ -12,7 +13,7 @@ function canonical(x) {
 }
 function hash(x) { return createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex"); }
 function targets(i,p) {
-  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","screenedOn","region","mealTimes","flexibleTimes","maxCookMinutes","preferences"].includes(k)));
+  check(i && Object.keys(i).every(k=>["age","kg","cm","sex","goal","activity","workouts","diet","screen","allergies","exclude","weeklyCap","proteinRate","trainingExperience","screenedOn","region","mealTimes","flexibleTimes","maxCookMinutes","preferences"].includes(k)));
   if(i.preferences!=null)check(Object.keys(i.preferences).every(k=>["foodSource","cuisine","budget","supplement","supplements","variant"].includes(k))&&["home","mess","hostel"].includes(i.preferences.foodSource)&&["south","north","mixed"].includes(i.preferences.cuisine)&&["economical","moderate","flexible"].includes(i.preferences.budget)&&["yes","no","later"].includes(i.preferences.supplement)&&(i.preferences.supplements==null||validSelections(i.preferences.supplements))&&(i.preferences.variant==null||Number.isSafeInteger(i.preferences.variant)&&i.preferences.variant>=0));
   check(i.screen && Object.keys(i.screen).every(k=>screenKeys(p).includes(k)));
   check(i && screenKeys(p).every(k => i.screen?.[k] === "no"), "REFERRAL_REQUIRED");
@@ -37,9 +38,20 @@ function targets(i,p) {
   check(tier >= 0,"OUTSIDE_POLICY");
   const maintenance=E.mul(E.add(E.add(E.add(E.mul(E.q(i.kg),E.q(p.equation.kg)),E.mul(E.q(i.cm),E.q(p.equation.cm))),E.mul(E.q(i.age),E.q(p.equation.years))),E.q(p.equation.offset[i.sex])),E.q(p.activity[i.activity][tier]));
   const kcal=E.mul(maintenance,E.add(E.q(1),E.q(p.goals[i.goal])));
-  const band=load?p.protein.training:p.protein.rest;
+  check(i.trainingExperience==null||["none","beginner","intermediate","experienced"].includes(i.trainingExperience));
+  let experienceTier=null;
+  if(p.proteinExperience){
+    check(Number.isFinite(p.proteinCapGKg)&&p.proteinCapGKg>0);
+    for(const level of ["none","beginner","intermediate","experienced"]){
+      const band=p.proteinExperience[level];
+      check(Array.isArray(band)&&band.length===3&&band.every(v=>Number.isFinite(v)&&v>0)&&band[0]<=band[1]&&band[1]<=band[2]&&band[2]<=p.proteinCapGKg);
+    }
+    experienceTier=!load?"none":i.trainingExperience==="none"?"beginner":i.trainingExperience??"legacy";
+  }
+  const band=p.proteinExperience?.[experienceTier]??(load?p.protein.training:p.protein.rest);
+  const maxRate=p.proteinCapGKg==null?band[2]:Math.min(band[2],p.proteinCapGKg);
   const rate=i.proteinRate??band[1];
-  check(between(rate,[band[0],band[2]]) && E.mul(E.q(rate),E.q(10))[1]===1n);
+  check(between(rate,[band[0],maxRate]) && E.mul(E.q(rate),E.q(10))[1]===1n);
   const kg=E.cmp(bmiExact,E.q(p.highBmi))>=0?E.min(E.q(i.kg),E.mul(E.q(p.referenceBmi),heightSquare)):E.q(i.kg);
   const lower=(x,t)=>E.mul(x,E.sub(E.q(1),E.q(t)));
   const upper=(x,t)=>E.mul(x,E.add(E.q(1),E.q(t)));
@@ -47,8 +59,9 @@ function targets(i,p) {
   check(E.cmp(energy[0],energy[1])<=0,"OUTSIDE_POLICY");
   check(["vegan","vegetarian","eggetarian","non_vegetarian"].includes(i.diet) && [i.allergies,i.exclude].every(a=>Array.isArray(a)&&a.length<=64&&a.every(k=>typeof k==="string"&&k.length<=64)));
   if(i.weeklyCap!=null) check(Number.isSafeInteger(i.weeklyCap)&&i.weeklyCap>0);
-  const protein=[E.mul(E.max(lower(E.q(rate),p.proteinTolerance),E.q(band[0])),kg),E.mul(E.min(upper(E.q(rate),p.proteinTolerance),E.q(band[2])),kg)];
-  return {kcal:E.number(kcal),energy:energy.map(E.number),protein:protein.map(E.number),fibre:p.fibreG,exact:{kcal:E.serialize(kcal),energy:energy.map(E.serialize),protein:protein.map(E.serialize)}};
+  const protein=[E.mul(E.max(lower(E.q(rate),p.proteinTolerance),E.q(band[0])),kg),E.mul(E.min(upper(E.q(rate),p.proteinTolerance),E.q(maxRate)),kg)];
+  const proteinInfo=experienceTier?{tier:experienceTier,rate,weightKg:E.number(kg),targetG:E.number(E.mul(E.q(rate),kg)),adjusted:E.cmp(kg,E.q(i.kg))<0}:null;
+  return {kcal:E.number(kcal),energy:energy.map(E.number),protein:protein.map(E.number),fibre:p.fibreG,...(proteinInfo?{proteinInfo}:{}),exact:{kcal:E.serialize(kcal),energy:energy.map(E.serialize),protein:protein.map(E.serialize)}};
 }
 const dietLevels=["vegan","vegetarian","eggetarian","non_vegetarian"];
 function generationReason(f){
@@ -78,9 +91,10 @@ function exactTotal(entries,foods) {
   return sums;
 }
 function total(entries,foods){return exactTotal(entries,foods).map(E.number);}
-function fits(t,target,p) {
+function proteinFits(value,range,allowGap){return E.cmp(value,E.q(range[1]))<=0&&(allowGap||E.cmp(value,E.q(range[0]))>=0);}
+function fits(t,target,p,allowGap=false) {
   const e=target.exact;
-  return E.within(t[0],e.energy.map(E.q)) && E.within(t[1],e.protein.map(E.q)) && E.cmp(E.mul(t[3],E.q(p.fatKcalPerG)),E.mul(E.max(t[0],E.q(e.kcal)),E.q(p.fatFloor)))>=0;
+  return E.within(t[0],e.energy.map(E.q)) && proteinFits(t[1],e.protein,allowGap) && E.cmp(E.mul(t[3],E.q(p.fatKcalPerG)),E.mul(E.max(t[0],E.q(e.kcal)),E.q(p.fatFloor)))>=0;
 }
 function slotCount(i,p){return (i.mealTimes??p.mealTimes).length;}
 function slotTarget(target,n) {
@@ -88,7 +102,7 @@ function slotTarget(target,n) {
   const exact={kcal:divide(target.exact.kcal),energy:target.exact.energy.map(divide),protein:target.exact.protein.map(divide)};
   return {...target,kcal:target.kcal/n,energy:exact.energy.map(x=>E.number(E.q(x))),protein:exact.protein.map(x=>E.number(E.q(x))),exact};
 }
-function slotFits(t,target){return E.within(t[0],target.exact.energy.map(E.q))&&E.within(t[1],target.exact.protein.map(E.q));}
+function slotFits(t,target,allowGap=false){return E.within(t[0],target.exact.energy.map(E.q))&&proteinFits(t[1],target.exact.protein,allowGap);}
 function weekday(date){const [y,m,d]=date.split("-").map(Number);return (new Date(Date.UTC(y,m-1,d)).getUTCDay()+6)%7+1;}
 function dayTarget(i,p,date){
   const target=targets(i,p), training=i.workouts.some(w=>w.day===weekday(date));
@@ -97,7 +111,8 @@ function dayTarget(i,p,date){
   const preferredProtein=i.workouts.length?(training?target.protein[1]:target.protein[0]):(target.protein[0]+target.protein[1])/2;
   return {...target,training,preferredEnergy,preferredProtein};
 }
-function validate(schedule,i,p,foods,complete) {
+function validate(schedule,i,p,foods,complete,options={}) {
+  const allowGap=p.proteinGapPreview===true&&options.allowProteinGap===true;
   const target=targets(i,p),count=slotCount(i,p),slot=slotTarget(target,count);
   check([7,14,21,28].includes(schedule.length));
   let weekly=E.q(0);
@@ -115,8 +130,9 @@ function validate(schedule,i,p,foods,complete) {
       check(i.weeklyCap==null || f.paisePer100!=null,"PRICE_UNKNOWN");
       weekly=E.add(weekly,E.div(E.mul(E.q(e.grams),E.q(f.paisePer100??0)),E.q(100)));
     }
+    check(groups.every(g=>portionLimitFits(g,foods,p)),"PORTION_LIMIT");
     const sums=exactTotal(day,foods);
-    check(!complete || (fits(sums,target,p) && groups.every(g=>g.length&&slotFits(exactTotal(g,foods),slot)) &&
+    check(!complete || (fits(sums,target,p,allowGap) && groups.every(g=>g.length&&slotFits(exactTotal(g,foods),slot,allowGap)) &&
       (i.weeklyCap==null || E.cmp(weekly,E.q(i.weeklyCap))<=0)),"PLAN_INVALID");
     return sums.map(E.number);
   });
@@ -137,7 +153,8 @@ function rotationSeed(i,p,foods,start) {
   return hash(["rotation.v2",numericPolicy,foods.filter(f=>!f.manualOnly).sort((a,b)=>a.id<b.id?-1:1),start,
     {...preferences,exclude:[...i.exclude].sort(),allergies:[...i.allergies].sort(),workouts:[...i.workouts].sort((a,b)=>a.day-b.day)}]);
 }
-function rotate(i,p,foods,start,limit=80000) {
+function rotate(i,p,foods,start,limit=80000,reviewOptions={}) {
+  const allowGap=p.proteinGapPreview===true&&reviewOptions.allowProteinGap===true;
   const target=targets(i,p), count=slotCount(i,p), slot=slotTarget(target,count);
   const pool=foods.filter(f=>(!i.preferences||f.source==="SENOVA standard recipe")&&!generationReason(f)&&compatible(f,i)&&(i.weeklyCap==null||f.paisePer100!=null)).sort((a,b)=>a.id<b.id?-1:1);
   const seed=rotationSeed(i,p,foods,start);
@@ -146,14 +163,26 @@ function rotate(i,p,foods,start,limit=80000) {
   for(const food of pool)for(const grams of [...new Set(food.portionsG??[food.servingG])].sort((a,b)=>a-b)){
     if(++trials>limit)throw Error("SEARCH_LIMIT");
     const entry={id:food.id,grams};
+    if(!portionLimitFits([entry],foods,p))continue;
     const exact=exactTotal([entry],pool);
-    if(slotFits(exact,slot))candidates.push({entry,exact,numbers:exact.map(E.number),cost:E.div(E.mul(E.q(grams),E.q(food.paisePer100??0)),E.q(100))});
+    if(slotFits(exact,slot,allowGap))candidates.push({entry,exact,numbers:exact.map(E.number),cost:E.div(E.mul(E.q(grams),E.q(food.paisePer100??0)),E.q(100))});
   }
   const slotSpecific=foods.some(f=>f.slots);
   check(candidates.length,slotSpecific?"CATALOG_TOO_SMALL":"NO_FIT");
   const byId=new Map(pool.map(f=>[f.id,f]));
-  if(slotSpecific)for(let j=0;j<count;j++)check(new Set(candidates.filter(c=>slotAllows(byId.get(c.entry.id),i,p,j)).map(c=>c.entry.id)).size>=3,"CATALOG_TOO_SMALL");
+  if(slotSpecific)for(let j=0;j<count;j++){
+    const countInSlot=new Set(candidates.filter(c=>slotAllows(byId.get(c.entry.id),i,p,j)).map(c=>c.entry.id)).size;
+    check(countInSlot>=(allowGap?1:3),"CATALOG_TOO_SMALL");
+  }
   const compare=(a,b)=>a.score-b.score||(a.key<b.key?-1:a.key>b.key?1:0);
+  // The proposal's distribution guide only ranks candidates in a 3–5 slot plan.
+  // It never replaces the daily or per-slot hard limits.
+  const guide=p.proteinMealGuide&&target.proteinInfo&&count>=3&&count<=5?p.proteinMealGuide.map(rate=>rate*target.proteinInfo.weightKg):null;
+  function rankProtein(grams,preferred){
+    const gap=allowGap?Math.max(0,slot.protein[0]-grams):0;
+    const guideDistance=guide?Math.max(0,guide[0]-grams,grams-guide[1]):0;
+    return 4*Math.abs(grams-preferred/count)+100*gap+0.25*guideDistance;
+  }
   // With a larger curated catalog, construct each day after excluding the
   // previous two days' slot choices. A fixed pool of best days can otherwise
   // prune all alternatives for an early slot.
@@ -162,12 +191,12 @@ function rotate(i,p,foods,start,limit=80000) {
     for(let d=0;d<28;d++){
       const preferred=dayTarget(i,p,addDays(start,d));
       const pricePreference=i.preferences?.budget!=="flexible"&&i.preferences&&pool.every(f=>Number.isFinite(f.paisePer100));
-      function construct(strict,distinctDay){
+      function construct(strict,distinctDay,allowRepeats=false){
         let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),score:0,key:""}];
         for(let j=0;j<count;j++){
-          const blocked=new Set(strict?days.slice(-2).flatMap(day=>day.map(e=>e.id)):days.slice(-2).map(day=>day[j].id));
+          const blocked=new Set(allowRepeats?[]:strict?days.slice(-2).flatMap(day=>day.map(e=>e.id)):days.slice(-2).map(day=>day[j].id));
           const ranked=candidates.filter(c=>!blocked.has(c.entry.id)&&slotAllows(byId.get(c.entry.id),i,p,j))
-            .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,d,j,c.entry]),variation:i.preferences?.variant?parseInt(hash([seed,d,j,c.entry]).slice(0,4),16)/65535*30:0,preference:(i.preferences&&i.preferences.cuisine!=="mixed"&&byId.get(c.entry.id).cuisine!==i.preferences.cuisine?1:0)+(i.preferences&&!byId.get(c.entry.id).foodSources?.includes(i.preferences.foodSource)?1:0),budgetRank:pricePreference?E.number(c.cost)/100*(i.preferences.budget==="economical"?1:.25):0})).sort((a,b)=>a.preference-b.preference||compare(a,b));
+            .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein),key:hash([seed,d,j,c.entry]),variation:i.preferences?.variant?parseInt(hash([seed,d,j,c.entry]).slice(0,4),16)/65535*30:0,preference:(i.preferences&&i.preferences.cuisine!=="mixed"&&byId.get(c.entry.id).cuisine!==i.preferences.cuisine?1:0)+(i.preferences&&!byId.get(c.entry.id).foodSources?.includes(i.preferences.foodSource)?1:0),budgetRank:pricePreference?E.number(c.cost)/100*(i.preferences.budget==="economical"?1:.25):0})).sort((a,b)=>a.preference-b.preference||compare(a,b));
           const distinct=[...new Map(ranked.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
           const choices=[...distinct,...ranked.filter(c=>!distinct.includes(c))].slice(0,24);
           const next=[];
@@ -175,7 +204,7 @@ function rotate(i,p,foods,start,limit=80000) {
             if(++trials>limit)throw Error("SEARCH_LIMIT");
             if(distinctDay&&b.entries.some(e=>e.id===c.entry.id))continue;
             const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
-            if(j===count-1&&!fits(sums,target,p))continue;
+            if(j===count-1&&!fits(sums,target,p,allowGap))continue;
             next.push({entries,sums,score:b.score+c.score+(i.preferences?c.preference*5:0)+c.variation+c.budgetRank,key:hash([seed,d,entries])});
           }
           beam=next.sort(compare).slice(0,24);
@@ -183,18 +212,18 @@ function rotate(i,p,foods,start,limit=80000) {
         }
         return beam[0].entries;
       }
-      const chosen=construct(true,true)??construct(false,true)??construct(false,false);
+      const chosen=construct(true,true)??construct(false,true)??construct(false,false)??(allowGap?construct(false,false,true):null);
       check(chosen,"CATALOG_TOO_SMALL");
       days.push(chosen);
     }
-    validate(days,i,p,foods,true,start);
+    validate(days,i,p,foods,true,{allowProteinGap:allowGap});
     return days;
   }
   const optionsByType=new Map();
   function options(training,date){
     if(optionsByType.has(training))return optionsByType.get(training);
     const preferred=dayTarget(i,p,date);
-    const rankedAll=candidates.map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+4*Math.abs(c.numbers[1]-preferred.preferredProtein/count),key:hash([seed,training,c.entry])})).sort(compare);
+    const rankedAll=candidates.map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein),key:hash([seed,training,c.entry])})).sort(compare);
     if(rankedAll.length>48)truncated=true;
 
     let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),cost:E.q(0),score:0,key:""}];
@@ -206,7 +235,7 @@ function rotate(i,p,foods,start,limit=80000) {
       for(const b of beam)for(const c of ranked){
         if(++trials>limit)throw new Error("SEARCH_LIMIT");
         const entries=[...b.entries,c.entry],sums=b.sums.map((v,k)=>E.add(v,c.exact[k]));
-        if(slotIndex===count-1&&!fits(sums,target,p))continue;
+        if(slotIndex===count-1&&!fits(sums,target,p,allowGap))continue;
         next.push({entries,sums,cost:E.add(b.cost,c.cost),score:b.score+c.score,key:hash([seed,training,entries])});
       }
       const unique=new Map();
@@ -247,7 +276,25 @@ function rotate(i,p,foods,start,limit=80000) {
     plans=next.slice(0,8);
   }
   const result=plans[0].days;
-  validate(result,i,p,foods,true,start);
+  validate(result,i,p,foods,true,{allowProteinGap:allowGap});
   return result;
 }
-module.exports={generationReason,slotAllows,rotationSeed,check,hash,targets,total,exactTotal,compatible,validate,rotate,slotTarget,slotFits,dayTarget,slotCount};
+function rotateReview(i,p,foods,start,limit=80000){
+  try{return rotate(i,p,foods,start,limit);}
+  catch(error){
+    if(!p.proteinGapPreview||!["NO_FIT","CATALOG_TOO_SMALL","VARIETY_UNAVAILABLE"].includes(error.message))throw error;
+    return rotate(i,p,foods,start,limit,{allowProteinGap:true});
+  }
+}
+function proteinGaps(schedule,i,p,foods){
+  if(!p.proteinGapPreview)return null;
+  const target=targets(i,p),count=slotCount(i,p),slot=slotTarget(target,count);
+  const deficit=(entries,minimum)=>E.max(E.q(0),E.sub(E.q(minimum),exactTotal(entries,foods)[1]));
+  const days=schedule.map(day=>{
+    const daily=deficit(day,target.exact.protein[0]);
+    const slots=Array.from({length:count},(_,j)=>deficit(day.filter((e,k)=>(e.slot??k)===j),slot.exact.protein[0]));
+    return {grams:E.number(daily),slotGrams:slots.map(E.number),hasGap:E.cmp(daily,E.q(0))>0||slots.some(gap=>E.cmp(gap,E.q(0))>0)};
+  });
+  return {hasGap:days.some(day=>day.hasGap),days};
+}
+module.exports={rotateReview,proteinGaps,generationReason,slotAllows,rotationSeed,check,hash,targets,total,exactTotal,compatible,validate,rotate,slotTarget,slotFits,dayTarget,slotCount};

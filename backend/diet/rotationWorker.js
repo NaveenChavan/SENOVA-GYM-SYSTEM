@@ -1,8 +1,8 @@
 const {Worker,isMainThread,parentPort,workerData}=require("node:worker_threads");
-const {rotate}=require("./engine");
+const {rotateReview}=require("./engine");
 if(!isMainThread){
   const {intake,policy,foods,start}=workerData;
-  try{parentPort.postMessage({schedule:rotate(intake,policy,foods,start)});}
+  try{parentPort.postMessage({schedule:rotateReview(intake,policy,foods,start)});}
   catch(err){parentPort.postMessage({error:err.message});}
 }
 let pending=false;

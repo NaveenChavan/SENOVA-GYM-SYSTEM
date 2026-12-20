@@ -7,6 +7,7 @@ const citations = {
   "E-001": "Aragon et al. (2017)",
   "E-012": "Hall et al. (2011)",
   "E-013": "Jäger et al. (2017)",
+  "E-014": "Helms et al. (2014)",
   "E-022": "Frankenfield et al. (2005)",
   "E-024": "Mifflin et al. (1990)",
   "E-029": "National Academies (2023)",
@@ -25,9 +26,9 @@ function whySnapshot(policy, intake, approval) {
       .filter(id=>Object.hasOwn(citations,id)).map(id=>({id,citation:citations[id]})) };
   };
   return {
-    approved: Boolean(policy.evidence?.equation && policy.evidence?.activity && policy.evidence?.floor && policy.evidence?.protein && policy.evidence?.goals && policy.evidence?.deficitCap) && policy.status === "approved" && Boolean(approval?.approver && approval?.date && approval?.hash),
+    approved: Boolean(policy.evidence?.equation && policy.evidence?.activity && policy.evidence?.floor && policy.evidence?.protein && (!policy.proteinExperience||policy.evidence?.proteinExperience&&policy.evidence?.proteinCapGKg) && policy.evidence?.goals && policy.evidence?.deficitCap) && policy.status === "approved" && Boolean(approval?.approver && approval?.date && approval?.hash),
     calories: [entry("equation"), entry("activity"), entry("floor")],
-    protein: [entry(intake.workouts.length ? "protein.training" : "protein.rest")],
+    protein: policy.proteinExperience?[entry("proteinExperience"),entry("proteinCapGKg")]:[entry(intake.workouts.length ? "protein.training" : "protein.rest")],
     deficit: [entry("goals"), entry("deficitCap")],
     deficitPercent: Math.max(0, -(policy.goals[intake.goal] ?? 0) * 100),
     deficitCapPercent: policy.deficitCap * 100,
@@ -45,7 +46,7 @@ function whyHtml(calculated,language="en") {
     return "<h2>"+name+"</h2><p>"+escapeHtml(value)+"</p><p>"+t("basis")+": "+escapeHtml(bases)+"</p><p>"+refs+"</p>";
   };
   const kcal = target ? Math.round(target.kcal)+" kcal "+text(language,"perDay") : text(language,"unavailable");
-  const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g "+text(language,"perDay") : text(language,"unavailable");
+  const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g "+text(language,"perDay")+(target.proteinInfo?" · "+text(language,"proteinTarget")+" "+target.proteinInfo.targetG.toFixed(1)+" g · "+text(language,"experience."+target.proteinInfo.tier)+" · "+target.proteinInfo.rate+" g/kg"+(target.proteinInfo.adjusted?" · "+text(language,"adjustedWeight"):""):"") : text(language,"unavailable");
   const deficit = why ? why.deficitPercent+"% "+text(language,"nominalDeficit")+"; "+why.deficitCapPercent+"% "+text(language,"policyCap") : text(language,"unavailable");
   return '<section><h1>'+t("why")+'</h1><p>'+ (why?.approved ? (language==="en"?"research-informed, dietitian-approved":t("approved")) : t("whyDraft"))+"</p>"+
     line(t("calories"),kcal,why?.calories)+line(t("protein"),protein,why?.protein)+line(t("deficit"),deficit,why?.deficit)+

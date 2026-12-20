@@ -25,6 +25,11 @@ function deriveIntake(form,quiz,policy,foods){
   check(Array.isArray(form.days)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(form.time)&&Number.isInteger(form.minutes));
   const exclude=foods.filter(f=>f.source==="USDA FoodData Central"&&quiz.avoid.some(a=>f.allergens?.[a]==="contains"||f.allergens?.[a]==="may_contain")).map(f=>f.id).sort();
   const intake={age:form.age,kg:form.kg,cm:form.cm,sex:form.sex,goal:form.goal,workouts:form.days.map(day=>({day,minutes:form.minutes,intensity:form.intensity})),screen:form.screen,diet:quiz.diet,activity:quiz.activity,allergies:[],exclude,mealTimes:derivedTimes(quiz.meals,form.time,form.minutes,form.days),preferences:{foodSource:quiz.foodSource,cuisine:quiz.cuisine,budget:quiz.budget,supplement:quiz.supplement,supplements}};
+  if(policy.proteinExperience){
+    const experience=form.days.length?form.trainingExperience:"none";
+    check(["none","beginner","intermediate","experienced"].includes(experience));
+    intake.trainingExperience=experience;
+  }
   check(intake.mealTimes.length===quiz.meals);
   targets(intake,policy);
   return intake;

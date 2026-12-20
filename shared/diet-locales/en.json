@@ -1014,5 +1014,85 @@
   "nextDay": {
     "text": "Next day",
     "review_status": "reviewed"
+  },
+  "trainingExperience": {
+    "text": "Training experience",
+    "review_status": "reviewed"
+  },
+  "experience.none": {
+    "text": "Just starting",
+    "review_status": "reviewed"
+  },
+  "experience.beginner": {
+    "text": "Under 1 year",
+    "review_status": "reviewed"
+  },
+  "experience.intermediate": {
+    "text": "1–3 years",
+    "review_status": "reviewed"
+  },
+  "experience.experienced": {
+    "text": "3+ years",
+    "review_status": "reviewed"
+  },
+  "experience.legacy": {
+    "text": "Previous policy",
+    "review_status": "reviewed"
+  },
+  "proteinTarget": {
+    "text": "Daily protein target",
+    "review_status": "reviewed"
+  },
+  "adjustedWeight": {
+    "text": "Adjusted weight basis",
+    "review_status": "reviewed"
+  },
+  "proteinGap": {
+    "text": "Protein gap:",
+    "review_status": "reviewed"
+  },
+  "proteinGapBlock": {
+    "text": "This draft has one or more meals below the minimum protein range. Review the intake and available foods. Approval and client PDF are blocked until the gap is resolved.",
+    "review_status": "reviewed"
+  },
+  "mealProteinGap": {
+    "text": "One or more meals have a protein shortfall today.",
+    "review_status": "reviewed"
+  },
+  "supplementReview": {
+    "text": "Optional: review a suitable protein product label and allergens. Selecting a supplement never fills the calculated gap or enters a dose.",
+    "review_status": "reviewed"
+  },
+  "addSuggestion": {
+    "text": "Add",
+    "review_status": "reviewed"
+  },
+  "noProteinStock": {
+    "text": "No compatible protein category is configured in gym stock.",
+    "review_status": "reviewed"
+  },
+  "portionLimit": {
+    "text": "This portion exceeds the proposed per-meal limit.",
+    "review_status": "reviewed"
+  },
+  "editIntake": {
+    "text": "Edit intake and start new draft",
+    "review_status": "reviewed"
+  },
+  "otherDayGap": {
+    "text": "Protein gap on another day",
+    "review_status": "reviewed"
+  },
+  "raw": {
+    "text": "raw",
+    "review_status": "reviewed"
+  },
+  "cooked": {
+    "text": "cooked",
+    "review_status": "reviewed"
+  },
+  "acceptedProteinRange": {
+    "text": "Range",
+    "review_status": "reviewed"
   }
 }

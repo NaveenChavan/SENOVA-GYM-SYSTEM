@@ -10,14 +10,15 @@ const {localDateStr}=require("../shared/dates");
 const {languages}=require("../backend/diet/translations");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
-const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan");
+const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan"),proposed=process.argv.includes("--proposed");
 const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","save-draft":"save","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
-  assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");assert.ok(!showPlan||interactive,"Example plan requires interactive demo");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
+  assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");assert.ok(!showPlan||interactive,"Example plan requires interactive demo");assert.ok(!proposed||demo,"Proposed policy is demo-only");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
   for(const c of ["A","B","C"])insertMember(fixture.db,{name:"Review member "+c});
-  const a=previewAssets(),actor={role:"owner",session:"smoke"};
+  const a=previewAssets({proposed}),actor={role:"owner",session:"smoke"};
   const context={actor,demo};
+  if(proposed)fixture.db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('dietProteinStock',?)").run(JSON.stringify(["plant_protein","whey_protein","casein"]));
   if(showPlan){
     const memberId=1,today=localDateStr();
     const sampleForm={age:30,kg:70.5,cm:175,sex:"male",goal:"maintain",days:[],time:"07:00",minutes:30,intensity:"moderate",screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(a.policy).map(key=>[key,"no"]))};
@@ -28,7 +29,7 @@ async function run(){
     const started=sample("start",{start:today,weeks:4,fast:{form:sampleForm,quiz:sampleQuiz}});
     sample("generate",{revision:started.revision,version:1,confirm:true});
   }
-  let failNextGeneration=!interactive;
+  let failNextGeneration=!interactive&&!proposed;
   ipcMain.handle("diet-ui-smoke",(_event,ch,payload)=>{
     try{
       if(ch==="diet-generate-rotation"&&failNextGeneration){failNextGeneration=false;return {success:false,error:"NO_FIT"};}
@@ -58,6 +59,58 @@ async function run(){
     await click("Generate Diet Plan");
     assert.ok(await js("document.querySelector('.workspace-sidebar button[aria-current=page]')?.textContent.includes('Generate Diet Plan')"));
     await snapshot("demo-sidebar");
+  }
+  if(proposed){
+    const t=k=>languages.en[k]?.text??k;
+    async function intake(member,experience,diet){
+      await field("Language","en");
+      await field(t("member"),member);await wait(t("consent"));await click(t("consent"));await wait(t("memberDetails"));
+      await field(t("age"),30);await field(t("sex"),"male");await field(t("height"),175);await field(t("weight"),70);
+      await click(t("noHealthConcerns"));
+      for(const j of [0,2,4]){
+        await js("document.querySelectorAll('.fast-week')[0].querySelectorAll('button')["+j+"].click()");
+        await new Promise(r=>setTimeout(r,80));
+      }
+      await field(t("duration"),45);await click(t("experience."+experience));await field(t("diet"),diet);
+      assert.ok(await js("document.querySelector('.simple-experience button[aria-pressed=true]')!==null"));
+      await snapshot("en-"+experience+"-intake",".simple-experience");
+      await click(t("generatePlan"));await wait(t("generatedPlan"));await wait(t("proteinTarget"));
+      assert.ok(await js("document.querySelectorAll('.fast-meal').length===3"));
+    }
+    await intake(1,"beginner","vegetarian");
+    await wait("98.0 g");
+    await js("document.querySelector('.fast-meal details summary').click()");
+    await new Promise(resolve=>setTimeout(resolve,120));
+    assert.ok(await js("document.querySelector('.fast-meal details').open && document.querySelector('.simple-ingredient-list li').getBoundingClientRect().height>0"));
+    await snapshot("en-ingredient-detail",".fast-meal");
+    await js("document.querySelector('.fast-meal details summary').click()");
+    for(const lang of ["en","hi","kn"]){
+      await field("Language",lang);await wait(languages[lang].proteinTarget.text);
+      await snapshot(lang+"-beginner-review",".generated-plan");
+    }
+    await intake(2,"experienced","vegan");
+    await wait(t("proteinGapBlock"));
+    await wait("112.0 g");
+    const review=JSON.parse(fixture.db.prepare("SELECT calculated_json FROM diet_plan_revisions WHERE member_id=2 AND state='draft'").pluck().get());
+    const gapDay=review.proteinGap.days.findIndex(day=>day.grams>0);
+    assert.ok(gapDay>=0,"Real catalog has a daily shortfall");
+    await field(t("day"),gapDay+1);
+    await wait(t("proteinGap")+" "+review.proteinGap.days[gapDay].grams.toFixed(1));
+    assert.ok(await js("document.querySelector('.protein-gap')!==null"));
+    assert.ok(await js("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Approve').disabled"));
+    for(const lang of ["en","hi","kn"]){
+      await field("Language",lang);await wait(languages[lang].proteinGapBlock.text);
+      await snapshot(lang+"-protein-gap",".protein-gap");
+    }
+    await field("Language","en");
+    await click(t("addSuggestion")+" "+t("supp.plant_protein"));
+    await wait(t("supp.plant_protein"));
+    assert.ok(await js("document.querySelector('.simple-supplement-list')?.textContent.includes("+JSON.stringify(t("supp.plant_protein"))+")"));
+    assert.ok(await js("document.querySelector('.protein-gap')!==null"));
+    await field(t("day"),gapDay+1);
+    await snapshot("en-gap-supplement",".protein-gap");
+    console.log("Proposed policy UI smoke: "+count+" screenshots; experience tiers, protein gap and stock suggestion verified.");
+    return;
   }
   for(const [i,lang] of ["en","hi","kn"].entries()){
     const t=k=>languages[lang][k]?.text??String(k);

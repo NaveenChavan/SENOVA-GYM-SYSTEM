@@ -1,4 +1,4 @@
-const {generationReason,slotAllows,check,targets,validate,rotate,rotationSeed,compatible,total,dayTarget,slotCount,slotTarget} = require("./engine");
+const {generationReason,slotAllows,check,targets,validate,rotateReview,proteinGaps,rotationSeed,compatible,total,dayTarget,slotCount,slotTarget} = require("./engine");
 const {addDays,daysBetween} = require("../../shared/dates.js");
 const {appendAudit} = require("../audit");
 const {regionalFoods}=require("./prices");
@@ -12,6 +12,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
   const actor=context?.actor??{role,session:"test"};
   const isolatedTest=assets?.mode==="test"&&!context;
   check(assets,"DISABLED");
+  check(assets.mode!=="proposed"||context?.demo===true,"DISABLED");
   if(context&&assets.foods.some(F.isSynthetic))throw Error("SYNTHETIC_BLOCKED");
   if(op==="status") return {enabled:true};
   require("./requests").validateRequest(op,x);
@@ -38,7 +39,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     const history=active?db.prepare("SELECT revision,state,edit_version,review_on FROM diet_plan_revisions WHERE member_id=? AND consent_version=? ORDER BY revision DESC").all(id,consent.version):[];
     const weight=active?db.prepare("SELECT takenOn,weightKg FROM measurements WHERE memberId=? AND takenOn BETWEEN ? AND ? AND weightKg IS NOT NULL ORDER BY takenOn DESC,id DESC LIMIT 1").get(id,addDays(today,-policy.weightDays),today):null;
     const saved=active?db.prepare("SELECT payload FROM diet_intake_checkpoints WHERE member_id=? AND consent_version=?").pluck().get(id,consent.version):null;
-    return {checkpoint:saved?JSON.parse(saved):null,active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:screenKeys(policy),policyStatus:policy.status,workoutLimits:{maxLoad:policy.loadUpper.at(-1),points:policy.loadPoints},progress:active?W.readProgress(db,id,consent.version):null,local:active?W.readLocal(db,id,consent.version):[]};
+    return {checkpoint:saved?JSON.parse(saved):null,active,notice,consentVersion:consent?.version??0,history,age:active?member.age:null,weight,flags:screenKeys(policy),policyStatus:policy.status,trainingExperience:!!policy.proteinExperience,proteinStock:require("./supplementSelections").proteinStock(db),workoutLimits:{maxLoad:policy.loadUpper.at(-1),points:policy.loadPoints},progress:active?W.readProgress(db,id,consent.version):null,local:active?W.readLocal(db,id,consent.version):[]};
   }
   check(active,"CONSENT_REQUIRED");
   if(op==="checkpoint")return F.checkpoint(db,id,consent.version,x.payload,now);
@@ -97,6 +98,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
   if(op==="review"){
     check(!context?.demo&&row.edit_version===x.version,"STALE_REVISION");
     if(!isolatedTest)F.assertRealSchedule(schedule,foods);
+    check(!proteinGaps(schedule,intake,policy,foods)?.hasGap,"PROTEIN_GAP");
     validate(schedule,intake,policy,foods,true);
     F.reviewPlan(db,row,actor,now);return {reviewed:true};
   }
@@ -106,7 +108,9 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     check(x.language==null||["en","hi","kn"].includes(x.language));
     if(!isolatedTest)F.assertRealSchedule(schedule,foods);
     if(context&&require("./translations").requiresOverride(x.language??"en",JSON.parse(row.calculated_json)))check(role==="owner"&&x.translationOverride===true,"TRANSLATION_REVIEW_REQUIRED");
-    return {member:member.name,row,schedule,language:x.language??"en",calculated:JSON.parse(row.calculated_json)};
+    const calculated=JSON.parse(row.calculated_json);
+    check(!calculated.proteinGap?.hasGap,"PROTEIN_GAP");
+    return {member:member.name,row,schedule,language:x.language??"en",calculated};
   }
   if(op==="finalize"){
     check(!context?.demo && ["owner","staff"].includes(role) && x.confirm===true && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x.requestId));
@@ -121,13 +125,13 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     const selected=require("./supplementSelections").selectionsForPlan(x.supplementSelections);
     const updated={...intake,preferences:{...intake.preferences,supplement:selected.length?"yes":"no",supplements:selected}};
     if(!isolatedTest)F.assertRealSchedule(schedule,foods);
-    validate(schedule,updated,policy,foods,true);
+    validate(schedule,updated,policy,foods,true,{allowProteinGap:true});
     const calculated={...JSON.parse(row.calculated_json),selectedSupplements:selected};
     db.prepare("UPDATE diet_plan_revisions SET intake_json=?,calculated_json=?,updated_at=?,edit_version=edit_version+1 WHERE plan_id=? AND revision=?").run(JSON.stringify(updated),JSON.stringify(calculated),now,plan.id,row.revision);
     return {revision:row.revision,version:row.edit_version+1};
   }
   if(op==="close"){db.prepare("UPDATE diet_plan_revisions SET state='abandoned',edit_version=edit_version+1 WHERE plan_id=? AND revision=?").run(plan.id,row.revision);return {};}
-  if(op==="generate") {check(x.confirm===true);schedule=computedSchedule??rotate(intake,policy,foods,row.start_on);}
+  if(op==="generate") {check(x.confirm===true);schedule=computedSchedule??rotateReview(intake,policy,foods,row.start_on);}
   if(op==="save")schedule=x.schedule;
   if(op==="swaps" || op==="swap"){
     check(Number.isInteger(x.day)&&schedule[x.day] && Number.isInteger(x.entry)&&schedule[x.day][x.entry]);
@@ -135,7 +139,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     const options=foods.filter(f=>(!intake.preferences||f.source==="SENOVA standard recipe")&&!generationReason(f) && slotAllows(f,intake,policy,original.slot??x.entry) && f.id!==original.id && compatible(f,intake)).flatMap(f=>(f.portionsG??[f.servingG]).map(grams=>({id:f.id,label:f.label,grams,...(original.slot==null?{}:{slot:original.slot})}))).filter(f=>{
       const copy=structuredClone(schedule);const {label:_label,...entry}=f;copy[x.day][x.entry]=entry;
       try {
-        validate(copy,intake,policy,foods,true);
+        validate(copy,intake,policy,foods,true,{allowProteinGap:!!JSON.parse(row.calculated_json).proteinGap?.hasGap});
         if(["v2","v3"].includes(row.algorithm_version)){
           const signature=items=>items.map(e=>e.id).sort().join("|");
           const current=signature(copy[x.day]);
@@ -153,8 +157,16 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
   const confirmed=op==="save" && x.intake ? {...x.intake,screenedOn:today}:intake;
   check(daysBetween(confirmed.screenedOn,today)<=policy.screenDays,"SCREENING_EXPIRED");
   if(!isolatedTest)F.assertRealSchedule(schedule,foods);
-  const totals=validate(schedule,confirmed,policy,foods,op!=="save");
+  const proteinGap=proteinGaps(schedule,confirmed,policy,foods);
+  if(op==="finalize")check(!proteinGap?.hasGap,"PROTEIN_GAP");
+  const totals=validate(schedule,confirmed,policy,foods,op!=="save",{allowProteinGap:op==="generate"||op==="swap"&&!!JSON.parse(row.calculated_json).proteinGap?.hasGap});
+  if(proteinGap?.hasGap)proteinGap.suggestionCategories=require("./supplementSelections").compatibleProteinCategories(confirmed,foods);
   const used=new Set(schedule.flat().map(e=>e.id));
+  const byId=new Map(foods.map(food=>[food.id,food]));
+  const recipeComponents=Object.fromEntries(foods.filter(food=>used.has(food.id)&&food.recipe).map(food=>[food.id,{
+    yieldG:food.yieldG,
+    parts:food.recipe.map(part=>({label:byId.get(part.id)?.label??part.id,basis:part.basis,purchasedG:part.purchasedG}))
+  }]));
   const days=schedule.map(day=>{
     const priceKnown=day.length>0 && day.every(e=>foods.find(f=>f.id===e.id).paisePer100!=null);
     const estimatedPaise=priceKnown?Math.round(day.reduce((sum,e)=>sum+foods.find(f=>f.id===e.id).paisePer100*e.grams/100,0)):null;
@@ -171,7 +183,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     }else{const label=food.label+" ("+food.basis+")";shoppingMap.set(label,(shoppingMap.get(label)??0)+entry.grams);}
   }
   const varietyLimited=foods.some(f=>f.source==="SENOVA standard recipe")&&schedule.some((day,d)=>new Set(day.map(e=>e.id)).size!==day.length||day.some(e=>schedule.slice(Math.max(0,d-2),d).some(prev=>prev.some(old=>old.id===e.id))));
-  const calculated={selectedSupplements:confirmed.preferences?.supplements??[],varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
+  const calculated={...(proteinGap?{proteinGap,recipeComponents}:{}),selectedSupplements:confirmed.preferences?.supplements??[],varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
   return db.transaction(()=>{
     if(op==="finalize"){
       db.prepare("UPDATE diet_plan_revisions SET state='superseded' WHERE plan_id=? AND state='finalized'").run(plan.id);

@@ -1298,6 +1298,7 @@ ipcMain.on("save-settings", (event, settingsData) => {
   if (denied) return event.reply("save-settings-response", { success: false, error: denied.error });
   try {
     if (Object.hasOwn(settingsData, "gymLogo")) validateGymLogo(settingsData.gymLogo);
+    if (Object.hasOwn(settingsData,"dietProteinStock") && !require("./backend/diet/supplementSelections").validProteinStock(settingsData.dietProteinStock)) throw new Error("Choose valid supplement stock categories.");
     const hasProviderChange = Object.hasOwn(settingsData, "whatsappProvider");
     if (hasProviderChange && !PROVIDER_IDS.includes(settingsData.whatsappProvider)) throw new Error("Choose a valid messaging provider.");
     const previousProvider = hasProviderChange ? activeMessagingProvider() : null;
@@ -2484,7 +2485,7 @@ async function dietRequest(event, operation, payload) {
     })();
     return {success:true,data:{revision:payload.revision}};
   } catch (err) {
-    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","NO_FIT","VARIETY_UNAVAILABLE","CATALOG_TOO_SMALL","MEASUREMENT_INCOMPLETE","MEASUREMENT_YIELD","MEASUREMENT_SOURCE","MEASUREMENT_OIL","SYNTHETIC_BLOCKED","REVIEW_REQUIRED","TRANSLATION_REVIEW_REQUIRED","SEARCH_LIMIT","PRICE_UNKNOWN"];
+    const allowed = ["EXCLUSION_UNKNOWN","BUSY","INVALID_INPUT","DISABLED","NOT_FOUND","CONSENT_STALE","CONSENT_REQUIRED","REFERRAL_REQUIRED","OUTSIDE_POLICY","DRAFT_EXISTS","ASSETS_CHANGED","INVALID_STATE","IDEMPOTENCY_CONFLICT","STALE_REVISION","SCREENING_EXPIRED","UNSAFE_INGREDIENT","PLAN_INVALID","PORTION_LIMIT","PROTEIN_GAP","NO_FIT","VARIETY_UNAVAILABLE","CATALOG_TOO_SMALL","MEASUREMENT_INCOMPLETE","MEASUREMENT_YIELD","MEASUREMENT_SOURCE","MEASUREMENT_OIL","SYNTHETIC_BLOCKED","REVIEW_REQUIRED","TRANSLATION_REVIEW_REQUIRED","SEARCH_LIMIT","PRICE_UNKNOWN"];
     const code = allowed.includes(err.message) ? err.message : "DIET_OPERATION_FAILED";
     return {success:false,error:code,code};
   }

@@ -40,7 +40,7 @@ export function SupplementPicker({selections,onChange,t,disabled=false,onSave,di
   </details>;
 }
 
-export default function GeneralDietForm({form,setForm,preferences,setPreferences,flags,ready,referral,workoutOutOfRange,errorText,errorNotice,busy,readOnly,lang,t,onGenerate}){
+export default function GeneralDietForm({form,setForm,preferences,setPreferences,flags,ready,referral,experienceEnabled,workoutOutOfRange,errorText,errorNotice,busy,readOnly,lang,t,onGenerate}){
   const [showMedical,setShowMedical]=useState(Object.values(form.screen??{}).some(answer=>answer==="yes"||answer==="unknown"));
   const change=(key,value)=>setForm(previous=>({...previous,[key]:value}));
   const choose=(key,value)=>setPreferences(previous=>({...previous,[key]:value}));
@@ -71,6 +71,10 @@ export default function GeneralDietForm({form,setForm,preferences,setPreferences
               {new Intl.DateTimeFormat(lang,{weekday:"short",timeZone:"UTC"}).format(new Date(Date.UTC(2026,11,13+day)))}
             </button>)}
           </div>
+          {experienceEnabled&&form.days.length>0&&<div className="simple-experience" role="group" aria-label={t("trainingExperience")}>
+            <h3>{t("trainingExperience")}</h3>
+            <div className="fast-week">{["none","beginner","intermediate","experienced"].map(level=><button key={level} type="button" className="dp-button" aria-pressed={form.trainingExperience===level} onClick={()=>change("trainingExperience",level)}>{t("experience."+level)}</button>)}</div>
+          </div>}
           {form.days.length>0&&<div className="dp-form-grid">
             <Field label={t("workoutTime")}><input type="time" value={form.time} onChange={event=>change("time",event.target.value)}/></Field>
             <NumberField label={t("duration")} step="1" value={form.minutes} onChange={value=>change("minutes",value)}/>

@@ -14,18 +14,32 @@ app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
   const out=process.argv[2];
   if(!out || !out.endsWith(".pdf")) throw new Error("Choose a new PDF file path.");
-  const a=previewAssets();
+  const proposed=process.argv.includes("--proposed");
+  const a=previewAssets({proposed});
   const {db,cleanup}=makeTempDb();
   try{
     runMigrations(db);
-    const member=insertMember(db,{name:"PDF review fixture"});
+    const member=insertMember(db,{name:proposed?"DEMO DATA · PDF review fixture":"PDF review fixture"});
     const intake={age:30,cm:175,kg:70,sex:"male",goal:"maintain",activity:"seated",workouts:[],diet:"vegetarian",mealTimes:["08:00","13:00","19:00"],allergies:[],exclude:[],screen:Object.fromEntries(require("../backend/diet/evidence").screenKeys(a.policy).map(k=>[k,"no"]))};
-    const go=(op,x)=>dietService(db,a,op,{memberId:member.id,...x},"owner","2026-12-17");
+    if(proposed)Object.assign(intake,{trainingExperience:"beginner",workouts:[{day:1,minutes:30,intensity:"moderate"}]});
+    const context=proposed?{actor:{role:"owner",session:"pdf-demo"},demo:true}:undefined;
+    const go=(op,x)=>dietService(db,a,op,{memberId:member.id,...x},"owner","2026-12-17",undefined,context);
     go("grant",{confirm:true,expectedConsentVersion:0,notice:"diet.v1"});
     go("start",{start:"2026-12-17",weeks:4,intake});
     go("generate",{revision:1,version:1,confirm:true});
-    go("finalize",{revision:1,version:2,requestId:randomUUID(),confirm:true});
-    const html=dietHtml(go("export",{revision:1,confirm:true,language:process.argv[3]??"en"}));
+    let data;
+    const language=process.argv[3]??"en";
+    if(proposed){
+      // Render a disposable, clearly labeled pending review sample. This is
+      // not a client export, which the proposed demo policy prohibits.
+      const r=go("read",{revision:1});
+      const row=db.prepare("SELECT * FROM diet_plan_revisions WHERE revision=1").get();
+      data={member:"DEMO DATA · PDF review fixture",row,schedule:r.schedule,calculated:r.calculated,language};
+    }else{
+      go("finalize",{revision:1,version:2,requestId:randomUUID(),confirm:true});
+      data=go("export",{revision:1,confirm:true,language});
+    }
+    const html=dietHtml(data);
     const window=new BrowserWindow({show:false,webPreferences:{nodeIntegration:false,contextIsolation:true,javascript:false}});
     try{
       await window.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent(html));

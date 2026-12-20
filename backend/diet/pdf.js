@@ -6,6 +6,7 @@ const path=require("node:path");
 const {whyHtml}=require("./evidence");
 const disclaimer="General diet guidance, not medical advice. If you have a medical condition, consult your doctor.";
 function dietHtml({member,row,schedule,calculated,language="en"}) {
+  if(calculated.proteinGap?.hasGap)throw Error("PROTEIN_GAP");
   const hindi=language==="hi";
   const keys={"Diet plan":"title","Next review":"nextReview","Meal":"meals","protein":"protein","Training":"training","Rest":"rest","Fibre":"fibre","Week":"week","Estimated portions and nutrients":"household","Day":"day","Meal / weighed portion":"household","Day totals":"totals","Shopping list":"shopping","Total planned edible portions. Prepared and raw weights are distinct.":"household","trainer-entered":"trainerEntered","Your nutrition plan":"title","Supplements":"supplements"};
   const t=(en,hi)=>h(keys[en]?text(language,keys[en]):hindi?hi:en);
