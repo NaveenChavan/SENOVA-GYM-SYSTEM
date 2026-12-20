@@ -1,0 +1,2368 @@
+{
+  "sourceReleases": {
+    "survey": {
+      "version": "fndds-2021-2023",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip",
+      "sha256": "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+      "license": "CC0-1.0"
+    },
+    "branded": {
+      "version": "branded-2026-10",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip",
+      "sha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+      "license": "CC0-1.0"
+    },
+    "srLegacy": {
+      "version": "sr-legacy-2018-04",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "sha256": "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef",
+      "license": "CC0-1.0"
+    }
+  },
+  "SurveyFoods": [
+    {
+      "fdcId": 2707713,
+      "description": "Bread, chappatti or roti",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "51300175",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 7.85
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 9.2
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 46.1
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 299
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 9.7
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 299426,
+          "portionDescription": "1 surface inch",
+          "gramWeight": 1
+        },
+        {
+          "id": 299425,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 40
+        },
+        {
+          "id": 299424,
+          "portionDescription": "1 large chappatti or roti (8\")",
+          "gramWeight": 52
+        },
+        {
+          "id": 299423,
+          "portionDescription": "1 medium chappatti or roti (7\")",
+          "gramWeight": 40
+        },
+        {
+          "id": 299422,
+          "portionDescription": "1 small chappatti or roti (6\")",
+          "gramWeight": 27
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 28285,
+          "ingredientDescription": "Bread, chapati or roti, whole wheat, commercially prepared, frozen",
+          "ingredientWeight": 100
+        }
+      ]
+    },
+    {
+      "fdcId": 2707427,
+      "description": "Dal",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "41305050",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 8.6
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.31
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 19.2
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 145
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 7.5
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 298088,
+          "portionDescription": "1 cup",
+          "gramWeight": 240
+        },
+        {
+          "id": 298089,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 240
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 1003,
+          "ingredientDescription": "Butter oil, anhydrous",
+          "ingredientWeight": 4
+        },
+        {
+          "ingredientCode": 16070,
+          "ingredientDescription": "Lentils, mature seeds, cooked, boiled, without salt",
+          "ingredientWeight": 96
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 0.8
+        }
+      ]
+    },
+    {
+      "fdcId": 2707430,
+      "description": "Sambar, vegetable stew",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "41311020",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.33
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.71
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 11.8
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 86.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 298098,
+          "portionDescription": "1 cup",
+          "gramWeight": 248
+        },
+        {
+          "id": 298099,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 124
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 6
+        },
+        {
+          "ingredientCode": 9322,
+          "ingredientDescription": "Tamarinds, raw",
+          "ingredientWeight": 13.75
+        },
+        {
+          "ingredientCode": 16070,
+          "ingredientDescription": "Lentils, mature seeds, cooked, boiled, without salt",
+          "ingredientWeight": 495
+        },
+        {
+          "ingredientCode": 14411,
+          "ingredientDescription": "Beverages, water, tap, drinking",
+          "ingredientWeight": 474
+        },
+        {
+          "ingredientCode": 2009,
+          "ingredientDescription": "Spices, chili powder",
+          "ingredientWeight": 1.25
+        },
+        {
+          "ingredientCode": 99997410,
+          "ingredientDescription": "Tomatoes, cooked, as ingredient",
+          "ingredientWeight": 72
+        },
+        {
+          "ingredientCode": 2024,
+          "ingredientDescription": "Spices, mustard seed, ground",
+          "ingredientWeight": 2.1
+        },
+        {
+          "ingredientCode": 2043,
+          "ingredientDescription": "Spices, turmeric, ground",
+          "ingredientWeight": 1.133
+        },
+        {
+          "ingredientCode": 99997510,
+          "ingredientDescription": "Onions, cooked, as ingredient",
+          "ingredientWeight": 63
+        },
+        {
+          "ingredientCode": 11281,
+          "ingredientDescription": "Okra, frozen, cooked, boiled, drained, without salt",
+          "ingredientWeight": 48
+        },
+        {
+          "ingredientCode": 82101000,
+          "ingredientDescription": "Vegetable oil, NFS",
+          "ingredientWeight": 28
+        },
+        {
+          "ingredientCode": 99997545,
+          "ingredientDescription": "Green beans, cooked, as ingredient",
+          "ingredientWeight": 38
+        },
+        {
+          "ingredientCode": 11674,
+          "ingredientDescription": "Potatoes, baked, flesh and skin, without salt",
+          "ingredientWeight": 46.8
+        }
+      ]
+    },
+    {
+      "fdcId": 2707715,
+      "description": "Bread, paratha",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "51300185",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 6.36
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 13.2
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 45.4
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 326
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 9.6
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 299430,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 70
+        },
+        {
+          "id": 299429,
+          "portionDescription": "1 paratha",
+          "gramWeight": 70
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 28286,
+          "ingredientDescription": "Bread, paratha, whole wheat, commercially prepared, frozen",
+          "ingredientWeight": 100
+        }
+      ]
+    },
+    {
+      "fdcId": 2707613,
+      "description": "Bread, naan",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "51108100",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 11.1
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 7.28
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 50.2
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 311
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 5.2
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 298900,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 44
+        },
+        {
+          "id": 298897,
+          "portionDescription": "1 piece (1/4 of 10\" dia)",
+          "gramWeight": 44
+        },
+        {
+          "id": 298899,
+          "portionDescription": "1 surface inch",
+          "gramWeight": 2.4
+        },
+        {
+          "id": 298898,
+          "portionDescription": "1 Naan (10\" dia)",
+          "gramWeight": 177
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 28287,
+          "ingredientDescription": "Bread, naan, whole wheat, commercially prepared, refrigerated",
+          "ingredientWeight": 100
+        }
+      ]
+    },
+    {
+      "fdcId": 2708346,
+      "description": "Idli",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "55702000",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 6.36
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 0.35
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 25.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 128
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 5.8
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 302639,
+          "portionDescription": "1 item",
+          "gramWeight": 38
+        },
+        {
+          "id": 302640,
+          "portionDescription": "1 surface inch",
+          "gramWeight": 9.8
+        },
+        {
+          "id": 302641,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 76
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 1
+        },
+        {
+          "ingredientCode": 20055,
+          "ingredientDescription": "Rice, white, glutinous, unenriched, cooked",
+          "ingredientWeight": 87
+        },
+        {
+          "ingredientCode": 16086,
+          "ingredientDescription": "Peas, split, mature seeds, cooked, boiled, without salt",
+          "ingredientWeight": 98
+        }
+      ]
+    },
+    {
+      "fdcId": 2708347,
+      "description": "Dosa, plain",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "55702100",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 5.7
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.05
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 37.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 210
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 1.8
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 302646,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 80
+        },
+        {
+          "id": 302642,
+          "portionDescription": "1 small",
+          "gramWeight": 35
+        },
+        {
+          "id": 302644,
+          "portionDescription": "1 large",
+          "gramWeight": 155
+        },
+        {
+          "id": 302645,
+          "portionDescription": "1 surface inch",
+          "gramWeight": 1
+        },
+        {
+          "id": 302643,
+          "portionDescription": "1 medium",
+          "gramWeight": 80
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 16069,
+          "ingredientDescription": "Lentils, raw",
+          "ingredientWeight": 192
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 12
+        },
+        {
+          "ingredientCode": 2024,
+          "ingredientDescription": "Spices, mustard seed, ground",
+          "ingredientWeight": 0.525
+        },
+        {
+          "ingredientCode": 82101000,
+          "ingredientDescription": "Vegetable oil, NFS",
+          "ingredientWeight": 56
+        },
+        {
+          "ingredientCode": 20044,
+          "ingredientDescription": "Rice, white, long-grain, regular, raw, enriched",
+          "ingredientWeight": 555
+        },
+        {
+          "ingredientCode": 14411,
+          "ingredientDescription": "Beverages, water, tap, drinking",
+          "ingredientWeight": 711
+        }
+      ]
+    },
+    {
+      "fdcId": 2709128,
+      "description": "Upma",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "58174000",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 1.98
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.64
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 13.8
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 87.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 1.3
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 305744,
+          "portionDescription": "1 cup, cooked",
+          "gramWeight": 170
+        },
+        {
+          "id": 305745,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 170
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 2014,
+          "ingredientDescription": "Spices, cumin seed",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 11979,
+          "ingredientDescription": "Peppers, jalapeno, raw",
+          "ingredientWeight": 90
+        },
+        {
+          "ingredientCode": 11216,
+          "ingredientDescription": "Ginger root, raw",
+          "ingredientWeight": 1
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 3
+        },
+        {
+          "ingredientCode": 8102,
+          "ingredientDescription": "Cereals, CREAM OF WHEAT, regular, 10 minute cooking, dry",
+          "ingredientWeight": 175
+        },
+        {
+          "ingredientCode": 11282,
+          "ingredientDescription": "Onions, raw",
+          "ingredientWeight": 220
+        },
+        {
+          "ingredientCode": 2024,
+          "ingredientDescription": "Spices, mustard seed, ground",
+          "ingredientWeight": 1.575
+        },
+        {
+          "ingredientCode": 82101000,
+          "ingredientDescription": "Vegetable oil, NFS",
+          "ingredientWeight": 28
+        },
+        {
+          "ingredientCode": 11529,
+          "ingredientDescription": "Tomatoes, red, ripe, raw, year round average",
+          "ingredientWeight": 246
+        },
+        {
+          "ingredientCode": 14411,
+          "ingredientDescription": "Beverages, water, tap, drinking",
+          "ingredientWeight": 474
+        }
+      ]
+    },
+    {
+      "fdcId": 2705740,
+      "description": "Cheese, paneer",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "14110050",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 15.9
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 15.5
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 22.5
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 299
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 291772,
+          "portionDescription": "1 cup",
+          "gramWeight": 246
+        },
+        {
+          "id": 291773,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 123
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 1077,
+          "ingredientDescription": "Milk, whole, 3.25% milkfat, with added vitamin D",
+          "ingredientWeight": 97
+        },
+        {
+          "ingredientCode": 2053,
+          "ingredientDescription": "Vinegar, distilled",
+          "ingredientWeight": 3
+        }
+      ]
+    },
+    {
+      "fdcId": 2709631,
+      "description": "Palak Paneer",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "72125310",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 5.42
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 7.02
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 4.28
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 101
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.9
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 307719,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 100
+        },
+        {
+          "id": 307718,
+          "portionDescription": "1 cup",
+          "gramWeight": 200
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 11216,
+          "ingredientDescription": "Ginger root, raw",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 11282,
+          "ingredientDescription": "Onions, raw",
+          "ingredientWeight": 150
+        },
+        {
+          "ingredientCode": 1003,
+          "ingredientDescription": "Butter oil, anhydrous",
+          "ingredientWeight": 4.667
+        },
+        {
+          "ingredientCode": 2012,
+          "ingredientDescription": "Spices, coriander leaf, dried",
+          "ingredientWeight": 1.2
+        },
+        {
+          "ingredientCode": 11529,
+          "ingredientDescription": "Tomatoes, red, ripe, raw, year round average",
+          "ingredientWeight": 182
+        },
+        {
+          "ingredientCode": 2014,
+          "ingredientDescription": "Spices, cumin seed",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 3
+        },
+        {
+          "ingredientCode": 11215,
+          "ingredientDescription": "Garlic, raw",
+          "ingredientWeight": 5.625
+        },
+        {
+          "ingredientCode": 11457,
+          "ingredientDescription": "Spinach, mature",
+          "ingredientWeight": 500
+        },
+        {
+          "ingredientCode": 82101000,
+          "ingredientDescription": "Vegetable oil, NFS",
+          "ingredientWeight": 70
+        },
+        {
+          "ingredientCode": 1012,
+          "ingredientDescription": "Cottage cheese, full fat, large or small curd",
+          "ingredientWeight": 500
+        }
+      ]
+    },
+    {
+      "fdcId": 2709632,
+      "description": "Channa Saag",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "72125500",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.1
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.33
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 8.79
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 89.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 3.0
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 307720,
+          "portionDescription": "1 cup",
+          "gramWeight": 245
+        },
+        {
+          "id": 307721,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 122
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 41302020,
+          "ingredientDescription": "Chickpeas, from dried, no added fat",
+          "ingredientWeight": 164
+        },
+        {
+          "ingredientCode": 11215,
+          "ingredientDescription": "Garlic, raw",
+          "ingredientWeight": 3
+        },
+        {
+          "ingredientCode": 82101000,
+          "ingredientDescription": "Vegetable oil, NFS",
+          "ingredientWeight": 28
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 3
+        },
+        {
+          "ingredientCode": 2014,
+          "ingredientDescription": "Spices, cumin seed",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 11216,
+          "ingredientDescription": "Ginger root, raw",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 99997210,
+          "ingredientDescription": "Spinach, cooked, as ingredient",
+          "ingredientWeight": 540
+        },
+        {
+          "ingredientCode": 11282,
+          "ingredientDescription": "Onions, raw",
+          "ingredientWeight": 110
+        },
+        {
+          "ingredientCode": 2009,
+          "ingredientDescription": "Spices, chili powder",
+          "ingredientWeight": 2.5
+        }
+      ]
+    },
+    {
+      "fdcId": 2708985,
+      "description": "Biryani with vegetables",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "58160000",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 1.93
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 3.2
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 17.9
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 109
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 1.2
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 305450,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 215
+        },
+        {
+          "id": 305449,
+          "portionDescription": "1 cup",
+          "gramWeight": 172
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 1001,
+          "ingredientDescription": "Butter, stick, salted",
+          "ingredientWeight": 56
+        },
+        {
+          "ingredientCode": 2014,
+          "ingredientDescription": "Spices, cumin seed",
+          "ingredientWeight": 2
+        },
+        {
+          "ingredientCode": 11352,
+          "ingredientDescription": "Potatoes, flesh and skin, raw",
+          "ingredientWeight": 75
+        },
+        {
+          "ingredientCode": 11124,
+          "ingredientDescription": "Carrots, mature, raw",
+          "ingredientWeight": 64
+        },
+        {
+          "ingredientCode": 2043,
+          "ingredientDescription": "Spices, turmeric, ground",
+          "ingredientWeight": 2.267
+        },
+        {
+          "ingredientCode": 11304,
+          "ingredientDescription": "Peas, green, raw",
+          "ingredientWeight": 72.5
+        },
+        {
+          "ingredientCode": 11529,
+          "ingredientDescription": "Tomatoes, red, ripe, raw, year round average",
+          "ingredientWeight": 123
+        },
+        {
+          "ingredientCode": 2010,
+          "ingredientDescription": "Spices, cinnamon, ground",
+          "ingredientWeight": 3.9
+        },
+        {
+          "ingredientCode": 14411,
+          "ingredientDescription": "Beverages, water, tap, drinking",
+          "ingredientWeight": 711
+        },
+        {
+          "ingredientCode": 11282,
+          "ingredientDescription": "Onions, raw",
+          "ingredientWeight": 150
+        },
+        {
+          "ingredientCode": 2047,
+          "ingredientDescription": "Salt, table",
+          "ingredientWeight": 6
+        },
+        {
+          "ingredientCode": 20044,
+          "ingredientDescription": "Rice, white, long-grain, regular, raw, enriched",
+          "ingredientWeight": 277.5
+        }
+      ]
+    },
+    {
+      "fdcId": 2709129,
+      "description": "Dosa, with filling",
+      "dataType": "Survey (FNDDS)",
+      "foodCode": "58174100",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 5.46
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.27
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 30.8
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 184
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 2.2
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 305748,
+          "portionDescription": "1 large",
+          "gramWeight": 523
+        },
+        {
+          "id": 305747,
+          "portionDescription": "1 medium",
+          "gramWeight": 267
+        },
+        {
+          "id": 305749,
+          "portionDescription": "1 surface inch",
+          "gramWeight": 3.4
+        },
+        {
+          "id": 305750,
+          "portionDescription": "Quantity not specified",
+          "gramWeight": 267
+        },
+        {
+          "id": 305746,
+          "portionDescription": "1 small",
+          "gramWeight": 113
+        }
+      ],
+      "inputFoods": [
+        {
+          "ingredientCode": 55702100,
+          "ingredientDescription": "Dosa, plain",
+          "ingredientWeight": 70
+        },
+        {
+          "ingredientCode": 75440400,
+          "ingredientDescription": "Pakora",
+          "ingredientWeight": 30
+        }
+      ]
+    }
+  ],
+  "BrandedFoods": [
+    {
+      "fdcId": 2031587,
+      "description": "DAL TADKA LENTIL CURRY",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 6.2
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.2
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 15.9
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 126
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 3.4
+        }
+      ],
+      "brandOwner": "V Patel & Sons Inc",
+      "brandName": "PATEL'S",
+      "gtinUpc": "051179125056",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "SPLIT RED LENTILS, ONION, TOMATOES, VEGETABLE OIL, BUTTER, SALT, GREEN CHILIES, GARLIC, TURMERIC POWDER, LIME JUICE, CUMIN, DRIED RED CHILIES, CORIANDER, CINNAMON, CLOVE, BLACK PEPPER, FENUGREEK LEAVES, ASAFETIDA.",
+      "servingSize": 100,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "100 GRM"
+    },
+    {
+      "fdcId": 2429412,
+      "description": "MILD RAJMA MASALA, MILD",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 5.33
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 11.3
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 107
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 4.7
+        }
+      ],
+      "brandOwner": "Galaxy Distributors of Suffolk County Inc.",
+      "brandName": "WAAH ORGANIC",
+      "gtinUpc": "856530008012",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "WATER, TOMATOES* (30.83%), RED KIDNEY BEANS* (21.20%), ONIONS* (18.50%), SUNFLOWER OIL*, SALT, GARLIC*, COCONUT MILK*, GINGER*, CORIANDER LEAVES*, CHILLIES*, RED CHILLI POWDER*, GREEN CHILLIES*, CUMIN SEEDS*, CARDAMOM*, CORIANDER*, TURMERIC POWDER*, BAY LEAVES*, CUMIN POWDER*, CINNAMON POWDER*, CLOVE POWDER*, BLACK PEPPER*, MACE POWDER*, NUTMEG POWDER*.",
+      "servingSize": 150,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "5.3 ONZ"
+    },
+    {
+      "fdcId": 1909503,
+      "description": "KITCHENS OF INDIA, RED KIDNEY BEANS CURRY, RAJMA MASALA",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.8
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 13.6
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 96.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.8
+        }
+      ],
+      "brandOwner": "Axiom Apparel Group Inc. ",
+      "brandName": "KITCHENS OF INDIA",
+      "gtinUpc": "841905010516",
+      "marketCountry": "United States",
+      "publicationDate": "7/29/2021",
+      "ingredients": "WATER, TOMATOES, ONIONS, RED KIDNEY BEANS, SUNFLOWER OIL, GARLIC, SPICES, SALT AND GINGER",
+      "servingSize": 125,
+      "servingSizeUnit": "g",
+      "householdServingFullText": ".5 cup"
+    },
+    {
+      "fdcId": 2433588,
+      "description": "CHANA MATAR CHOLE",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.62
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.69
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 16.9
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 108
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 4.6
+        }
+      ],
+      "brandOwner": "Hanover Foods Corporation",
+      "brandName": "HANOVER",
+      "gtinUpc": "028800164784",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "PREPARED CHICK PEAS, WATER, ONIONS, TOMATO PASTE, SOYBEAN OIL, SALT, ONION POWDER, MODIFIED CORN STARCH, GARAM MARSALA (INCLUDES CLOVE, CORIANDER, AND OTHER SPICES), SPICES, GARLIC POWDER, LEMON JUICE POWDER (CORN SYRUP, LEMON JUICE, LEMON OIL), AND TURMERIC.",
+      "servingSize": 130,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.5 cup"
+    },
+    {
+      "fdcId": 2030171,
+      "description": "JYOTI NATURAL FOODS, MADRAS SAMBAR",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 5.63
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 4.23
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 15.5
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 113
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 1.4
+        }
+      ],
+      "brandOwner": "Gourmail Inc.",
+      "brandName": "JYOTI NATURAL FOODS",
+      "gtinUpc": "077502156153",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "WATER, TOOR DAL (AN INDIAN LENTIL), VEGETABLES (ONION, BELL PEPPER, EGG PLANT, CAR-ROT, OKRA), SOYBEAN OIL, TOMATO PUREE, SALT, TAMARIND, COCONUT AND SPICES.",
+      "servingSize": 71,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "2.5 ONZ"
+    },
+    {
+      "fdcId": 2053888,
+      "description": "DEEP, INDIAN GOURMET PANEER",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 21.4
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 17.9
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 3.57
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 286
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433134811",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "PASTEURIZED WHOLE MILK, SKIM MILK, VINEGAR, SALT.",
+      "servingSize": 28,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 ONZ"
+    },
+    {
+      "fdcId": 2429587,
+      "description": "PANEER",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 25.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 25.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 3.57
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 321
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        }
+      ],
+      "brandOwner": "Karoun Dairies Inc.",
+      "brandName": "GOPI",
+      "gtinUpc": "796252702143",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "PASTEURIZED GRADE A MILK AND VINEGAR.",
+      "servingSize": 28,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 ONZ"
+    },
+    {
+      "fdcId": 2063952,
+      "description": "DEEP, DAHI HOMESTYLE LOWFAT YOGURT",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 3.52
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 1.54
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 4.85
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 48.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433119726",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "CULTURED, PASTEURIZED SKIM MILK, SKIM MILK POWDER, CREAM.",
+      "servingSize": 227,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 cup"
+    },
+    {
+      "fdcId": 2063954,
+      "description": "DEEP, DAHI HOMESTYLE, WHOLE MILK YOGURT",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 3.52
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 3.52
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 4.85
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 66.0
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433119740",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "CULTURED, PASTEURIZED SKIM MILK, SKIM MILK POWDER, CREAM.",
+      "servingSize": 227,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 cup"
+    },
+    {
+      "fdcId": 2068596,
+      "description": "PALAK PANEER",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 7.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 11.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 9.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 163
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 2.0
+        }
+      ],
+      "brandOwner": "DE Global Inc ",
+      "brandName": "KOHINOOR",
+      "gtinUpc": "810347032226",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "WATER, SPINACH, INDIAN COTTAGE CHEESE (PANEER), ONION, TOMATO, REFINED SUNFLOWER OIL, GARLIC, BUTTER OIL, GINGER, CORIANDER LEAVES, GREEN CHILI, SALT, MINT LEAVES, CREAM, GARAM MASALA, CORIANDER POWDER, MANGO POWDER, FENUGREEK LEAVES, CUMIN, CARDAMOM, CINNAMON AND CLOVE",
+      "servingSize": 100,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "100 GRM"
+    },
+    {
+      "fdcId": 2030168,
+      "description": "JYOTI NATURAL FOODS, MATAR-PANEER",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 3.51
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 9.65
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 7.89
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 123
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 1.8
+        }
+      ],
+      "brandOwner": "Gourmail Inc.",
+      "brandName": "JYOTI NATURAL FOODS",
+      "gtinUpc": "077502036103",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "GREEN PEAS, WATER, PANEER CHEESE (MILK), ONION, SOUR CREAM (CULTURED MILK, CREAM AND NONFAT MILK), SOYBEAN OIL, TOMATO PASTE, LEMON JUICE, SALT, SPICES, CORN STARCH, GARLIC AND GINGER.",
+      "servingSize": 114,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.5 cup"
+    },
+    {
+      "fdcId": 2396366,
+      "description": "MEDIUM SPICE FERMENTED LENTIL CREPE, POTATOES, SPICES, COCONUT CHUTNEY MASALA DOSA, MEDIUM SPICE",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 8.08
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 11.1
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 34.3
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 273
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 2.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP INDIAN KITCHEN",
+      "gtinUpc": "011433150798",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "DOSA - POTATOES, WATER, RICE, ONIONS, SUNFLOWER OIL, SPLIT MATPE BEANS, SALT, SPLIT CHICKPEAS, COCONUT, GREEN CHILLIES, CORIANDER LEAVES, SPICES, CURRY LEAVES, MUSTARD SEEDS, TURMERIC, CUMIN SEEDS, CITRIC ACID (FOR FLAVOR). CHUTNEY - WATER, COCONUT, ROASTED SPLIT CHICKPEAS, SPLIT MATPE BEANS, SPICES, SUNFLOWER OIL, GREEN CHILLIES, CORIANDER LEAVES, SALT, CURRY LEAVES, CUMIN SEEDS, MUSTARD SEEDS, RED CHILI POWDER, CITRIC ACID (FOR FLAVOR)",
+      "servingSize": 99,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 DOSA + 1 TSP CHUTNEY"
+    },
+    {
+      "fdcId": 484211,
+      "description": "ALOO PARATHA",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 5.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 7.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 37.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 230
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 3.0
+        }
+      ],
+      "brandOwner": "HALDIRAM SNACKS PVT. LTD",
+      "brandName": null,
+      "gtinUpc": "8904063281135",
+      "marketCountry": "United States",
+      "publicationDate": "4/1/2019",
+      "ingredients": "POTATOES (45%), WHOLE WHEAT FLOUR (38%), REFINED SUNFLOWER OIL, WATER, SALT, CORIANDER LEAVES, GINGER, GREEN CHILI, RED CHILI POWDER AND SPICES (CORIANDER, CUMIN, MANGO POWDER, DRIED FENUGREEK LEAVES, BLACK PEPPER POWDER).",
+      "servingSize": 100,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "1 PIECES"
+    },
+    {
+      "fdcId": 2265565,
+      "description": "THICK POHA",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 6.67
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 0.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 76.7
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 333
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 6.7
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "BANSI",
+      "gtinUpc": "011433115674",
+      "marketCountry": "United States",
+      "publicationDate": "5/23/2022",
+      "ingredients": "PRESSED RICE - THICK.",
+      "servingSize": 30,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.25 cup"
+    },
+    {
+      "fdcId": 2443221,
+      "description": "IDLI MIX",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 12.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 72.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 360
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433117272",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "RICE FLOUR (72%), MATPE BEANS FLOUR (URAD DAL) (19%), SALT, CITRIC ACID, SODIUM BICARBONATE.",
+      "servingSize": 25,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.25 cup"
+    },
+    {
+      "fdcId": 2073049,
+      "description": "DOSA MIX",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 12.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.0
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 72.0
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 360
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433117258",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "RICE FLOUR (64%), MATPE BEANS FLOUR (URAD DAL) (15%), WHEAT FLOUR (15%), SALT, CITRIC ACID, SODIUM BICARBONATE.",
+      "servingSize": 25,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.25 cup"
+    },
+    {
+      "fdcId": 2071277,
+      "description": "ROASTED UPMA MIX",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 10.9
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 2.17
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 78.3
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 380
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 2.2
+        }
+      ],
+      "brandOwner": "Deep Foods Inc.",
+      "brandName": "DEEP",
+      "gtinUpc": "011433156592",
+      "marketCountry": "United States",
+      "publicationDate": "10/28/2021",
+      "ingredients": "WHEAT, SALT, PALMOLEIN OIL.",
+      "servingSize": 46,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "0.25 cup"
+    },
+    {
+      "fdcId": 2429370,
+      "description": "DAL TADKA A ROBUST LENTIL STEW MADE COOKED WITH ONIONS, GARLIC, FLAVORED WITH A GENEROUS TEMPERING OF GHEE AND SPICES, MILD",
+      "dataType": "Branded",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 4.0
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 3.33
+        },
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 13.3
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 100
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 6.7
+        }
+      ],
+      "brandOwner": "Galaxy Distributors of Suffolk County Inc.",
+      "brandName": "WAAH ORGANIC",
+      "gtinUpc": "856530008036",
+      "marketCountry": "United States",
+      "publicationDate": "12/22/2022",
+      "ingredients": "WATER, ONIONS* (9.75%), TOMATOES*, LENTILS/MASOOR DAL* (8.68%), PIGEON PEAS/ARHAR* (8.68%), GARLIC* (2.30%), SUNFLOWER OIL*, SPLIT BENGAL GRAM/ CHANA DAL* (1.26%), SALT, GINGER*, CHILLIES*, CUMIN SEEDS*, TURMERIC POWDER*, CORIANDER LEAVES*, COCONUT MILK*.",
+      "servingSize": 150,
+      "servingSizeUnit": "g",
+      "householdServingFullText": "5.3 ONZ"
+    }
+  ],
+  "SRLegacyPortions": [
+    {
+      "fdcId": 168409,
+      "description": "Cucumber, with peel, raw",
+      "portion": {
+        "id": 83049,
+        "amount": 0.5,
+        "modifier": "cup slices",
+        "gramWeight": 52.0
+      }
+    },
+    {
+      "fdcId": 168463,
+      "description": "Spinach, cooked, boiled, drained, without salt",
+      "portion": {
+        "id": 83136,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 180.0
+      }
+    },
+    {
+      "fdcId": 168917,
+      "description": "Quinoa, cooked",
+      "portion": {
+        "id": 83990,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 185.0
+      }
+    },
+    {
+      "fdcId": 168935,
+      "description": "Rice, white, long-grain, regular, cooked, unenriched, with salt",
+      "portion": {
+        "id": 84023,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 158.0
+      }
+    },
+    {
+      "fdcId": 170394,
+      "description": "Carrots, cooked, boiled, drained, without salt",
+      "portion": {
+        "id": 86565,
+        "amount": 0.5,
+        "modifier": "cup slices",
+        "gramWeight": 78.0
+      }
+    },
+    {
+      "fdcId": 170397,
+      "description": "Cauliflower, cooked, boiled, drained, without salt",
+      "portion": {
+        "id": 86573,
+        "amount": 0.5,
+        "modifier": "cup (1\" pieces)",
+        "gramWeight": 62.0
+      }
+    },
+    {
+      "fdcId": 170567,
+      "description": "Nuts, almonds",
+      "portion": {
+        "id": 86867,
+        "amount": 1.0,
+        "modifier": "oz (23 whole kernels)",
+        "gramWeight": 28.35
+      }
+    },
+    {
+      "fdcId": 170886,
+      "description": "Yogurt, plain, low fat",
+      "portion": {
+        "id": 87497,
+        "amount": 1.0,
+        "modifier": "cup (8 fl oz)",
+        "gramWeight": 245.0
+      }
+    },
+    {
+      "fdcId": 170887,
+      "description": "Yogurt, plain, skim milk",
+      "portion": {
+        "id": 87500,
+        "amount": 1.0,
+        "modifier": "cup (8 fl oz)",
+        "gramWeight": 245.0
+      }
+    },
+    {
+      "fdcId": 172186,
+      "description": "Egg, whole, cooked, poached",
+      "portion": {
+        "id": 90049,
+        "amount": 1.0,
+        "modifier": "large",
+        "gramWeight": 50.0
+      }
+    },
+    {
+      "fdcId": 173424,
+      "description": "Egg, whole, cooked, hard-boiled",
+      "portion": {
+        "id": 92500,
+        "amount": 1.0,
+        "modifier": "large",
+        "gramWeight": 50.0
+      }
+    },
+    {
+      "fdcId": 173757,
+      "description": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+      "portion": {
+        "id": 93226,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 164.0
+      }
+    },
+    {
+      "fdcId": 173806,
+      "description": "Peanuts, all types, dry-roasted, without salt",
+      "portion": {
+        "id": 93281,
+        "amount": 1.0,
+        "modifier": "oz",
+        "gramWeight": 28.35
+      }
+    },
+    {
+      "fdcId": 173944,
+      "description": "Bananas, raw",
+      "portion": {
+        "id": 93515,
+        "amount": 1.0,
+        "modifier": "medium (7\" to 7-7/8\" long)",
+        "gramWeight": 118.0
+      }
+    },
+    {
+      "fdcId": 174257,
+      "description": "Mung beans, mature seeds, cooked, boiled, without salt",
+      "portion": {
+        "id": 94032,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 202.0
+      }
+    },
+    {
+      "fdcId": 174271,
+      "description": "Soybeans, mature cooked, boiled, without salt",
+      "portion": {
+        "id": 94059,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 172.0
+      }
+    },
+    {
+      "fdcId": 175194,
+      "description": "Beans, kidney, red, mature seeds, cooked, boiled, without salt",
+      "portion": {
+        "id": 95822,
+        "amount": 1.0,
+        "modifier": "cup",
+        "gramWeight": 177.0
+      }
+    },
+    {
+      "fdcId": 172451,
+      "description": "Tofu, fried",
+      "portion": {
+        "id": 90648,
+        "amount": 1.0,
+        "modifier": "piece",
+        "gramWeight": 13.0
+      }
+    }
+  ],
+  "SRLegacyFoods": [
+    {
+      "fdcId": 172451,
+      "description": "Tofu, fried",
+      "foodNutrients": [
+        {
+          "nutrient": {
+            "id": 1005,
+            "unitName": "g"
+          },
+          "amount": 8.86
+        },
+        {
+          "nutrient": {
+            "id": 1008,
+            "unitName": "kcal"
+          },
+          "amount": 270
+        },
+        {
+          "nutrient": {
+            "id": 1003,
+            "unitName": "g"
+          },
+          "amount": 18.8
+        },
+        {
+          "nutrient": {
+            "id": 1004,
+            "unitName": "g"
+          },
+          "amount": 20.2
+        },
+        {
+          "nutrient": {
+            "id": 1079,
+            "unitName": "g"
+          },
+          "amount": 3.9
+        }
+      ],
+      "foodPortions": [
+        {
+          "id": 90647,
+          "value": 1.0,
+          "measureUnit": {
+            "id": 9999,
+            "name": "undetermined",
+            "abbreviation": "undetermined"
+          },
+          "modifier": "oz",
+          "gramWeight": 28.35,
+          "sequenceNumber": 1,
+          "amount": 1.0
+        },
+        {
+          "id": 90648,
+          "value": 1.0,
+          "measureUnit": {
+            "id": 9999,
+            "name": "undetermined",
+            "abbreviation": "undetermined"
+          },
+          "modifier": "piece",
+          "gramWeight": 13.0,
+          "sequenceNumber": 2,
+          "amount": 1.0
+        }
+      ]
+    }
+  ]
+}

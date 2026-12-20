@@ -1,0 +1,2358 @@
+{
+  "version": "senova-regional-plates-v1",
+  "reviewStatus": "pending owner review",
+  "method": "Assemble the specified ready-to-eat source variants or reheat the named packaged items as directed without adding ingredients. Quantities are SENOVA standard plate definitions, not measured household cooking yields. Exact product and survey variant provenance is retained.",
+  "recipes": [
+    {
+      "id": "regional-roti-deep-paneer-spinach",
+      "label": "Whole-wheat roti, Deep paneer and spinach",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 282,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 90
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-gopi-paneer-carrot",
+      "label": "Whole-wheat roti, Gopi paneer and carrot",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 270,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2429587",
+          "grams": 112
+        },
+        {
+          "id": "fdc-170394",
+          "grams": 78
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-patel-dal-paneer",
+      "label": "Whole-wheat roti, Patel’s dal tadka and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 364,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 200
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rajma-paneer",
+      "label": "Whole-wheat roti, Waah rajma and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 342,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2429412",
+          "grams": 150
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-chole-soy",
+      "label": "Whole-wheat roti, Hanover chole and cooked soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 391,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 130
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rajma-soy",
+      "label": "Whole-wheat roti, Kitchens of India rajma and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 429,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-1909503",
+          "grams": 125
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-channa-saag-soy",
+      "label": "Whole-wheat roti, survey channa saag and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 402,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2709632",
+          "grams": 122
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-dal-eggs",
+      "label": "Whole-wheat roti, Patel’s dal tadka and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 430,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 200
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-paneer-egg",
+      "label": "Whole-wheat roti, Deep paneer and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 316,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 100
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-palak-paneer",
+      "label": "Rice, Kohinoor palak paneer and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 427,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2068596",
+          "grams": 100
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 56
+        },
+        {
+          "id": "fdc-170886",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-matar-paneer",
+      "label": "Rice, Jyoti matar paneer and cooked soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 401,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2030168",
+          "grams": 114
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-patel-dal-egg",
+      "label": "Rice, Patel’s dal tadka and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 508,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 200
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-waah-rajma-soy",
+      "label": "Rice, Waah rajma, soybeans and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 465,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2429412",
+          "grams": 150
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-kitchens-rajma-paneer",
+      "label": "Rice, Kitchens of India rajma and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 395,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-1909503",
+          "grams": 125
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-chole-egg",
+      "label": "Rice, Hanover chole and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 551,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 130
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-chole-soy",
+      "label": "Rice, Hanover chole, soybeans and sesame",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 475,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 130
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-170151",
+          "grams": 15
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-sambar-paneer",
+      "label": "Rice, Jyoti Madras sambar and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 412,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-sambar-egg",
+      "label": "Rice, Jyoti Madras sambar and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 563,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170886",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-survey-sambar-soy",
+      "label": "Rice, survey sambar and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 482,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2707430",
+          "grams": 124
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-jyoti-sambar-soy",
+      "label": "Survey plain dosa, Jyoti sambar and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 431,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-jyoti-sambar-egg",
+      "label": "Survey plain dosa, Jyoti sambar and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 452,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-paneer-dahi",
+      "label": "Survey plain dosa, Deep paneer and Deep low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 385,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-masala-dosa-soy-sambar",
+      "label": "Deep masala dosa with chutney, Jyoti sambar and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 413,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2396366",
+          "grams": 99
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        }
+      ]
+    },
+    {
+      "id": "regional-masala-dosa-paneer",
+      "label": "Deep masala dosa with chutney, Deep paneer and cucumber",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 263,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2396366",
+          "grams": 99
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    },
+    {
+      "id": "regional-masala-dosa-egg-yogurt",
+      "label": "Deep masala dosa with chutney, boiled eggs and plain yogurt",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 419,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2396366",
+          "grams": 99
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170886",
+          "grams": 170
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-paneer-dahi",
+      "label": "Survey upma, Deep paneer and Deep dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 395,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack",
+        "lunch"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-soy-peanuts",
+      "label": "Survey upma, cooked soybeans and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 370,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack",
+        "lunch"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-eggs-dahi",
+      "label": "Survey upma, boiled eggs and Deep low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 490,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack",
+        "lunch"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 170
+        }
+      ]
+    },
+    {
+      "id": "regional-paratha-paneer-dahi",
+      "label": "Survey paratha, Deep paneer and Deep low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 295,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707715",
+          "grams": 70
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-aloo-paratha-egg",
+      "label": "Haldiram aloo paratha, boiled eggs and plain yogurt",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 363,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-484211",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170886",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-aloo-paratha-soy",
+      "label": "Haldiram aloo paratha, cooked soybeans and cucumber",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 376,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-484211",
+          "grams": 100
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 104
+        }
+      ]
+    },
+    {
+      "id": "regional-naan-paneer-chole",
+      "label": "Survey naan, Deep paneer and Hanover chole",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 302,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707613",
+          "grams": 88
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 130
+        }
+      ]
+    },
+    {
+      "id": "regional-naan-egg-dal",
+      "label": "Survey naan, Patel’s dal tadka and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 388,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707613",
+          "grams": 88
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 150
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "regional-biryani-deep-paneer",
+      "label": "Survey vegetable biryani and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 336,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708985",
+          "grams": 172
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    },
+    {
+      "id": "regional-biryani-egg-dahi",
+      "label": "Survey vegetable biryani, boiled eggs and Deep low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 435,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708985",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-channa-saag-paneer",
+      "label": "Rice, survey channa saag and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 392,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2709632",
+          "grams": 122
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 112
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-roasted-peanut-dahi",
+      "label": "Whole-wheat roti, Deep low-fat dahi and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 408,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 200
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        },
+        {
+          "id": "fdc-174257",
+          "grams": 100
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-gopi-paneer-eggs",
+      "label": "Whole-wheat roti, Gopi paneer and poached eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 264,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-2429587",
+          "grams": 84
+        },
+        {
+          "id": "fdc-172186",
+          "grams": 100
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-chana-soy",
+      "label": "Survey plain dosa, Hanover chole and cooked soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 419,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 130
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-survey-dal-gopi",
+      "label": "Rice, survey thick lentil dal and Gopi paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 390,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2707427",
+          "grams": 120
+        },
+        {
+          "id": "fdc-2429587",
+          "grams": 112
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rice-paneer-spinach",
+      "label": "Whole-wheat roti, rice, Deep paneer and spinach",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 412,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 90
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rice-gopi-dahi",
+      "label": "Whole-wheat roti, rice, Gopi paneer and Deep low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 435,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2429587",
+          "grams": 84
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rice-dal-paneer",
+      "label": "Whole-wheat roti, rice, Patel’s dal and Deep paneer",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 422,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 100
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-rajma-paneer-roti",
+      "label": "Rice, Waah rajma, Deep paneer and roti",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 472,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2429412",
+          "grams": 150
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-sambar-paneer-naan",
+      "label": "Rice, Jyoti sambar, Deep paneer and commercial naan",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 472,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 142
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-2707613",
+          "grams": 88
+        }
+      ]
+    },
+    {
+      "id": "regional-paratha-paneer-banana-almond",
+      "label": "Survey paratha, Deep paneer, banana, almonds and low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 413,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707715",
+          "grams": 70
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 28
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-paneer-banana",
+      "label": "Survey upma, Deep paneer, banana, almonds and low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 570,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 28
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 170
+        }
+      ]
+    },
+    {
+      "id": "regional-masala-dosa-dahi-banana",
+      "label": "Deep masala dosa with chutney, Deep paneer, low-fat dahi and banana",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 513,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2396366",
+          "grams": 198
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 113
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        }
+      ]
+    },
+    {
+      "id": "regional-plain-dosa-paneer-peanuts",
+      "label": "Survey plain dosa, Deep paneer, banana, peanuts and low-fat dahi",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 560,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-2053888",
+          "grams": 84
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        },
+        {
+          "id": "fdc-2063952",
+          "grams": 170
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-soy-rice-rajma",
+      "label": "Whole-wheat roti, rice, Waah rajma, soybeans and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 433,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2429412",
+          "grams": 75
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-soy-rice-chole",
+      "label": "Whole-wheat roti, rice, Hanover chole, soybeans and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 423,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 65
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 20
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-rice-soy-sambar",
+      "label": "Survey plain dosa, rice, Jyoti sambar and soybeans",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 518,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 71
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 129
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-soy-banana-peanuts",
+      "label": "Survey upma, cooked soybeans, banana and peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 488,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-rice-eggs-dal",
+      "label": "Whole-wheat roti, rice, Patel’s dal and boiled eggs",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 488,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-2031587",
+          "grams": 100
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-eggs-yogurt-banana",
+      "label": "Survey plain dosa, boiled eggs, yogurt and banana",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 598,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-173424",
+          "grams": 150
+        },
+        {
+          "id": "fdc-170886",
+          "grams": 170
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-red-bean-peanut",
+      "label": "Rice, cooked kidney beans and roasted peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 530,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-175194",
+          "grams": 265
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-chickpea-peanut",
+      "label": "Rice, cooked chickpeas and roasted peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 511,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-173757",
+          "grams": 246
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-mung-almond",
+      "label": "Rice, cooked mung beans and almonds",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 555,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-174257",
+          "grams": 290
+        },
+        {
+          "id": "fdc-170567",
+          "grams": 28
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-soy-peanut-spinach",
+      "label": "Rice, cooked soybeans, roasted peanuts and spinach",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 527,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-174271",
+          "grams": 172
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 28
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 90
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-tofu-sambar",
+      "label": "Rice, fried tofu and Jyoti Madras sambar",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 464,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 156
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 71
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-tofu-rajma",
+      "label": "Whole-wheat roti, fried tofu and Waah rajma",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 311,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 156
+        },
+        {
+          "id": "fdc-2429412",
+          "grams": 75
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-tofu-chole",
+      "label": "Rice, fried tofu and Hanover chole",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 458,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 156
+        },
+        {
+          "id": "fdc-2433588",
+          "grams": 65
+        }
+      ]
+    },
+    {
+      "id": "regional-dosa-tofu-sambar",
+      "label": "Survey plain dosa, fried tofu and Jyoti Madras sambar",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 387,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2708347",
+          "grams": 160
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 156
+        },
+        {
+          "id": "fdc-2030171",
+          "grams": 71
+        }
+      ]
+    },
+    {
+      "id": "regional-upma-tofu-banana",
+      "label": "Survey upma, fried tofu and banana",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 444,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2709128",
+          "grams": 170
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 156
+        },
+        {
+          "id": "fdc-173944",
+          "grams": 118
+        }
+      ]
+    },
+    {
+      "id": "regional-masala-dosa-tofu",
+      "label": "Deep masala dosa with chutney and fried tofu",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 302,
+        "approximate": true
+      },
+      "slots": [
+        "breakfast",
+        "dinner"
+      ],
+      "cuisine": "south",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2396366",
+          "grams": 198
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 104
+        }
+      ]
+    },
+    {
+      "id": "regional-rice-tofu-spinach-peanuts",
+      "label": "Rice, fried tofu, spinach and roasted peanuts",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 471,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "mixed",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-168935",
+          "grams": 237
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 130
+        },
+        {
+          "id": "fdc-168463",
+          "grams": 90
+        },
+        {
+          "id": "fdc-173806",
+          "grams": 14
+        }
+      ]
+    },
+    {
+      "id": "regional-roti-tofu-rice-cucumber",
+      "label": "Whole-wheat roti, rice, fried tofu and cucumber",
+      "standardPortion": {
+        "unit": "plate",
+        "grams": 420,
+        "approximate": true
+      },
+      "slots": [
+        "lunch",
+        "dinner"
+      ],
+      "cuisine": "north",
+      "foodSources": [
+        "home",
+        "mess",
+        "hostel"
+      ],
+      "parts": [
+        {
+          "id": "fdc-2707713",
+          "grams": 80
+        },
+        {
+          "id": "fdc-168935",
+          "grams": 158
+        },
+        {
+          "id": "fdc-172451",
+          "grams": 130
+        },
+        {
+          "id": "fdc-168409",
+          "grams": 52
+        }
+      ]
+    }
+  ]
+}

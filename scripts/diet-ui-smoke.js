@@ -10,13 +10,13 @@ const {localDateStr}=require("../shared/dates");
 const {languages}=require("../backend/diet/translations");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
-const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan"),proposed=process.argv.includes("--proposed");
+const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan"),regional=process.argv.includes("--regional"),proposed=regional||process.argv.includes("--proposed");
 const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","save-draft":"save","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
   assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");assert.ok(!showPlan||interactive,"Example plan requires interactive demo");assert.ok(!proposed||demo,"Proposed policy is demo-only");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
   for(const c of ["A","B","C"])insertMember(fixture.db,{name:"Review member "+c});
-  const a=previewAssets({proposed}),actor={role:"owner",session:"smoke"};
+  const a=previewAssets({proposed,regional}),actor={role:"owner",session:"smoke"};
   const context={actor,demo};
   if(proposed)fixture.db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('dietProteinStock',?)").run(JSON.stringify(["plant_protein","whey_protein","casein"]));
   if(showPlan){
@@ -87,6 +87,15 @@ async function run(){
     for(const lang of ["en","hi","kn"]){
       await field("Language",lang);await wait(languages[lang].proteinTarget.text);
       await snapshot(lang+"-beginner-review",".generated-plan");
+    }
+    if(regional){
+      const state=JSON.parse(fixture.db.prepare("SELECT calculated_json FROM diet_plan_revisions WHERE member_id=1 AND state='draft'").pluck().get());
+      assert.ok(Object.keys(state.recipeComponents).some(id=>id.startsWith("regional-")));
+      assert.equal(state.why.generalCandidate,true);
+      assert.equal(state.why.approved,false);
+      assert.ok(Object.values(state.recipeComponents).flatMap(recipe=>recipe.parts).some(part=>part.sourcePortion&&part.sourceNote));
+      console.log("Regional catalog UI smoke: "+count+" screenshots; sourced portions, plan and language switching verified.");
+      return;
     }
     await intake(2,"experienced","vegan");
     await wait(t("proteinGapBlock"));

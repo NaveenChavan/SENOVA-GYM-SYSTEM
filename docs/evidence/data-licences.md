@@ -1,6 +1,6 @@
 # Food data licence review
 
-This document records source terms and release blockers. Verified bibliographic records do not grant product rights. No database rows were imported. Terms should be checked against the exact dataset/version before a release.
+This document records source terms and release blockers. Verified bibliographic records do not grant product rights. The original evidence review imported no database rows. The current regional catalog imports a CC0 USDA subset only. Terms should be checked against the exact dataset/version before a release.
 
 | Source | Status | Allowed subject to terms | Clearance still needed |
 | --- | --- | --- | --- |
@@ -13,3 +13,8 @@ This document records source terms and release blockers. Verified bibliographic 
 | ICMR-NIN guidelines/RDA (E-058, E-097) | Written permission needed for product reproduction; RDA reference only verified at catalog level | Citation and short original summaries | Obtain written storage/reproduction rights before any data extraction or product import. Review full RDA report with dietitian. |
 
 Keep exact source version, row provenance, licensing and approval records. Exclude IFCT, NIN guidelines/RDA and INDB from product data until clearance. Public accessibility of a paper or dataset is not proof of redistribution rights.
+
+
+## Regional source release
+
+USDA FoodData Central [data downloads](https://fdc.nal.usda.gov/download-datasets/) provide SR Legacy, FNDDS and Branded Foods data under the USDA public-domain/CC0 terms. The regional source manifest records the archive version and SHA-256 for each. The original ingredient data and exact selected portions are stored as small source-record excerpts. Branded records are historical manufacturer-supplied labels, including the market, publication date and product code; do not reuse brand imagery or infer equivalence to other products. No additional permissions were invoked for IFCT, ICMR-NIN or INDB, and none of those datasets is included.

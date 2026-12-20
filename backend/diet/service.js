@@ -1,4 +1,4 @@
-const {generationReason,slotAllows,check,targets,validate,rotateReview,proteinGaps,rotationSeed,compatible,total,dayTarget,slotCount,slotTarget} = require("./engine");
+const {generationReason,slotAllows,check,targets,validate,rotateReview,proteinGaps,rotationSeed,compatible,total,exactTotal,dayTarget,slotCount,slotTarget} = require("./engine");
 const {addDays,daysBetween} = require("../../shared/dates.js");
 const {appendAudit} = require("../audit");
 const {regionalFoods}=require("./prices");
@@ -165,13 +165,20 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
   const byId=new Map(foods.map(food=>[food.id,food]));
   const recipeComponents=Object.fromEntries(foods.filter(food=>used.has(food.id)&&food.recipe).map(food=>[food.id,{
     yieldG:food.yieldG,
-    parts:food.recipe.map(part=>({label:byId.get(part.id)?.label??part.id,basis:part.basis,purchasedG:part.purchasedG}))
+    parts:food.recipe.map(part=>{
+      const ingredient=byId.get(part.id);
+      return {label:ingredient?.label??part.id,displayLabel:ingredient?.displayLabel??ingredient?.label??part.id,basis:part.basis,purchasedG:part.purchasedG,sourcePortion:ingredient?.sourcePortion,sourceNote:ingredient?.provenance?.sourceNote,sourceId:ingredient?.provenance?.recordId,marketCountry:ingredient?.provenance?.marketCountry,publicationDate:ingredient?.provenance?.publicationDate};
+    })
   }]));
   const days=schedule.map(day=>{
     const priceKnown=day.length>0 && day.every(e=>foods.find(f=>f.id===e.id).paisePer100!=null);
     const estimatedPaise=priceKnown?Math.round(day.reduce((sum,e)=>sum+foods.find(f=>f.id===e.id).paisePer100*e.grams/100,0)):null;
     const fibre=day.reduce((sum,e)=>{const food=foods.find(f=>f.id===e.id);return E.add(sum,E.div(E.mul(E.q(food.exactNaturalFibrePer100??food.naturalFibrePer100??0),E.q(e.grams)),E.q(100)));},E.q(0));
-    return {estimatedPaise,fibreGuidance:E.cmp(fibre,E.q(policy.fibreG))<0,distributionGuidance:day.length<3};
+    const estimatedFibre=policy.fibreReviewThresholdG==null?null:exactTotal(day,foods)[4];
+    const fibreReview=estimatedFibre==null?undefined:E.cmp(estimatedFibre,E.q(policy.fibreReviewThresholdG))>0;
+    const fibreBelowGuide=estimatedFibre==null?undefined:E.cmp(estimatedFibre,E.q(policy.fibreG))<0;
+    const naturalFibreKnown=day.every(e=>byId.get(e.id).naturalFibrePer100!=null);
+    return {estimatedPaise,fibreReview,fibreBelowGuide,fibreGuidance:policy.fibreReviewThresholdG!=null&&!naturalFibreKnown?null:E.cmp(fibre,E.q(policy.fibreG))<0,distributionGuidance:day.length<3};
   });
   const mealDetails=schedule.map((day,d)=>({target:dayTarget(confirmed,policy,addDays(row.start_on,d)),slotTarget:slotTarget(targets(confirmed,policy),slotCount(confirmed,policy)),entries:day.map(e=>total([e],foods))}));
   const shoppingMap=new Map();
@@ -183,7 +190,7 @@ function dietService(db,assets,op,x,role,today,computedSchedule,context=null) {
     }else{const label=food.label+" ("+food.basis+")";shoppingMap.set(label,(shoppingMap.get(label)??0)+entry.grams);}
   }
   const varietyLimited=foods.some(f=>f.source==="SENOVA standard recipe")&&schedule.some((day,d)=>new Set(day.map(e=>e.id)).size!==day.length||day.some(e=>schedule.slice(Math.max(0,d-2),d).some(prev=>prev.some(old=>old.id===e.id))));
-  const calculated={...(proteinGap?{proteinGap,recipeComponents}:{}),selectedSupplements:confirmed.preferences?.supplements??[],varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
+  const calculated={...(proteinGap?{proteinGap}:{}),...((proteinGap||policy.reviewMode==="owner-general-guidance")?{recipeComponents}:{}),selectedSupplements:confirmed.preferences?.supplements??[],varietyLimited,standardPortions:Object.fromEntries(foods.filter(f=>used.has(f.id)&&f.standardPortion).map(f=>[f.id,f.standardPortion])),flexibleTimes:!!confirmed.flexibleTimes,shopping:[...shoppingMap].map(([label,grams])=>({label,grams})),supplements:local.filter(r=>r.kind==="supplement"&&r.data.revision===row.revision).map(r=>r.data),mealDetails,why:whySnapshot(policy,confirmed,assets.policyApproval),days,mealTimes:confirmed.mealTimes??policy.mealTimes,target:targets(confirmed,policy),totals,labels:Object.fromEntries(foods.filter(f=>used.has(f.id)).map(f=>[f.id,f.label+" ("+f.basis+")"]))};
   return db.transaction(()=>{
     if(op==="finalize"){
       db.prepare("UPDATE diet_plan_revisions SET state='superseded' WHERE plan_id=? AND state='finalized'").run(plan.id);

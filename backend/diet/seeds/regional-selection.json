@@ -1,0 +1,645 @@
+{
+  "version": "senova-regional-foods-v1",
+  "survey": [
+    {
+      "fdcId": 2707713,
+      "expectedDescription": "Bread, chappatti or roti",
+      "foodCode": "51300175",
+      "portionDescription": "1 medium chappatti or roti (7\")",
+      "portionGrams": 40,
+      "diet": "vegetarian",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Survey whole-wheat commercial frozen roti model. Medium 7-inch reference; not homemade oil-free roti.",
+      "manualOnly": false,
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2707427,
+      "expectedDescription": "Dal",
+      "foodCode": "41305050",
+      "portionDescription": "1 cup",
+      "portionGrams": 240,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Survey thick boiled-lentil and ghee dal; not a watery household dal tadka or raw-to-cooked yield.",
+      "manualOnly": false,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2707430,
+      "expectedDescription": "Sambar, vegetable stew",
+      "foodCode": "41311020",
+      "portionDescription": "1 cup",
+      "portionGrams": 248,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Survey sambar model uses cooked generic lentils and vegetables; a representative variant, not a traditional toor-dal recipe.",
+      "manualOnly": false,
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2707715,
+      "expectedDescription": "Bread, paratha",
+      "foodCode": "51300185",
+      "portionDescription": "1 paratha",
+      "portionGrams": 70,
+      "diet": "vegetarian",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Survey commercially prepared frozen whole-wheat paratha model; product preparation may vary.",
+      "manualOnly": false,
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2707613,
+      "expectedDescription": "Bread, naan",
+      "foodCode": "51108100",
+      "portionDescription": "1 piece (1/4 of 10\" dia)",
+      "portionGrams": 44,
+      "diet": "vegetarian",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Survey commercial naan model; selected reference is a quarter of a ten-inch naan.",
+      "manualOnly": false,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2708346,
+      "expectedDescription": "Idli",
+      "foodCode": "55702000",
+      "portionDescription": "1 item",
+      "portionGrams": 38,
+      "diet": "vegetarian",
+      "allergens": {},
+      "sourceNote": "Reference only: survey idli model uses split peas rather than verified urad dal. No local steamed idli equivalence.",
+      "manualOnly": true,
+      "slots": [
+        "breakfast",
+        "snack"
+      ]
+    },
+    {
+      "fdcId": 2708347,
+      "expectedDescription": "Dosa, plain",
+      "foodCode": "55702100",
+      "portionDescription": "1 medium",
+      "portionGrams": 80,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Survey rice-and-generic-lentil plain dosa model; not a verified urad-dal household recipe.",
+      "manualOnly": false,
+      "slots": [
+        "breakfast",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2709128,
+      "expectedDescription": "Upma",
+      "foodCode": "58174000",
+      "portionDescription": "1 cup, cooked",
+      "portionGrams": 170,
+      "diet": "vegan",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Survey upma uses Cream of Wheat, vegetables and oil; not a measured local semolina preparation.",
+      "manualOnly": false,
+      "slots": [
+        "breakfast",
+        "snack"
+      ]
+    },
+    {
+      "fdcId": 2705740,
+      "expectedDescription": "Cheese, paneer",
+      "foodCode": "14110050",
+      "portionDescription": "1 cup",
+      "portionGrams": 246,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Reference only: milk/vinegar survey model has an unusual carbohydrate estimate; prefer exact branded paneer labels.",
+      "manualOnly": true,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2709631,
+      "expectedDescription": "Palak Paneer",
+      "foodCode": "72125310",
+      "portionDescription": "1 cup",
+      "portionGrams": 200,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Reference only: survey palak paneer contains full-fat cottage cheese as the model ingredient, not verified Indian paneer.",
+      "manualOnly": true,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2709632,
+      "expectedDescription": "Channa Saag",
+      "foodCode": "72125500",
+      "portionDescription": "1 cup",
+      "portionGrams": 245,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Survey channa saag with chickpeas, spinach and spices; oil and local preparation may vary.",
+      "manualOnly": false,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2708985,
+      "expectedDescription": "Biryani with vegetables",
+      "foodCode": "58160000",
+      "portionDescription": "1 cup",
+      "portionGrams": 172,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Survey vegetable biryani model includes butter. Not a vegan or specific restaurant recipe.",
+      "manualOnly": false,
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2709129,
+      "expectedDescription": "Dosa, with filling",
+      "foodCode": "58174100",
+      "portionDescription": "1 medium",
+      "portionGrams": 267,
+      "diet": "vegetarian",
+      "allergens": {},
+      "sourceNote": "Reference only: survey filled dosa model combines plain dosa and pakora, not verified masala dosa.",
+      "manualOnly": true,
+      "slots": [
+        "breakfast",
+        "lunch"
+      ]
+    }
+  ],
+  "branded": [
+    {
+      "fdcId": 2031587,
+      "expectedDescription": "DAL TADKA LENTIL CURRY",
+      "brandOwner": "V Patel & Sons Inc",
+      "gtinUpc": "051179125056",
+      "portionGrams": 100,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Patel’s Dal Tadka, exact prepared label. Butter and split red lentil; use the named product and verify the current pack.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2429412,
+      "expectedDescription": "MILD RAJMA MASALA, MILD",
+      "brandOwner": "Galaxy Distributors of Suffolk County Inc.",
+      "gtinUpc": "856530008012",
+      "portionGrams": 150,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Waah Organic mild Rajma Masala, exact prepared label, not a generic homemade rajma.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 1909503,
+      "expectedDescription": "KITCHENS OF INDIA, RED KIDNEY BEANS CURRY, RAJMA MASALA",
+      "brandOwner": "Axiom Apparel Group Inc. ",
+      "gtinUpc": "841905010516",
+      "portionGrams": 125,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Kitchens of India Rajma Masala, exact prepared label; check the current package.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2433588,
+      "expectedDescription": "CHANA MATAR CHOLE",
+      "brandOwner": "Hanover Foods Corporation",
+      "gtinUpc": "028800164784",
+      "portionGrams": 130,
+      "diet": "vegan",
+      "allergens": {
+        "soy": "contains"
+      },
+      "sourceNote": "Hanover Chana Matar Chole label contains soybean oil; exact prepared product only.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2030171,
+      "expectedDescription": "JYOTI NATURAL FOODS, MADRAS SAMBAR",
+      "brandOwner": "Gourmail Inc.",
+      "gtinUpc": "077502156153",
+      "portionGrams": 71,
+      "diet": "vegan",
+      "allergens": {
+        "soy": "contains"
+      },
+      "sourceNote": "Jyoti Madras Sambar label lists toor dal, vegetables and soybean oil; exact product only.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2053888,
+      "expectedDescription": "DEEP, INDIAN GOURMET PANEER",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433134811",
+      "portionGrams": 28,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Deep Indian Gourmet Paneer, exact US-market package label as sold; use only the matching product formulation.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "raw",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2429587,
+      "expectedDescription": "PANEER",
+      "brandOwner": "Karoun Dairies Inc.",
+      "gtinUpc": "796252702143",
+      "portionGrams": 28,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Gopi Paneer, exact US-market package label as sold; use only the matching product formulation.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "raw",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2063952,
+      "expectedDescription": "DEEP, DAHI HOMESTYLE LOWFAT YOGURT",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433119726",
+      "portionGrams": 227,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Deep low-fat homestyle dahi, exact label as sold; check the current package.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "raw",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ]
+    },
+    {
+      "fdcId": 2063954,
+      "expectedDescription": "DEEP, DAHI HOMESTYLE, WHOLE MILK YOGURT",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433119740",
+      "portionGrams": 227,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Deep whole-milk homestyle dahi, exact label as sold; check current package.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "raw",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+      ]
+    },
+    {
+      "fdcId": 2068596,
+      "expectedDescription": "PALAK PANEER",
+      "brandOwner": "DE Global Inc ",
+      "gtinUpc": "810347032226",
+      "portionGrams": 100,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains"
+      },
+      "sourceNote": "Kohinoor Palak Paneer, exact prepared branded label with paneer; not the survey cottage-cheese proxy.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2030168,
+      "expectedDescription": "JYOTI NATURAL FOODS, MATAR-PANEER",
+      "brandOwner": "Gourmail Inc.",
+      "gtinUpc": "077502036103",
+      "portionGrams": 114,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "contains",
+        "soy": "contains"
+      },
+      "sourceNote": "Jyoti Matar-Paneer, exact prepared label with paneer, sour cream and soybean oil.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2396366,
+      "expectedDescription": "MEDIUM SPICE FERMENTED LENTIL CREPE, POTATOES, SPICES, COCONUT CHUTNEY MASALA DOSA, MEDIUM SPICE",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433150798",
+      "portionGrams": 99,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Deep Indian Kitchen masala dosa and coconut chutney, exact package serving: one dosa plus one teaspoon chutney. Heat per package; additional oil not included.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 484211,
+      "expectedDescription": "ALOO PARATHA",
+      "brandOwner": "HALDIRAM SNACKS PVT. LTD",
+      "gtinUpc": "8904063281135",
+      "portionGrams": 100,
+      "diet": "vegan",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Haldiram Aloo Paratha, exact package formulation. Portion is the label serving, heat as directed without additional oil.",
+      "manualOnly": false,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ]
+    },
+    {
+      "fdcId": 2265565,
+      "expectedDescription": "THICK POHA",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433115674",
+      "portionGrams": 30,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Bansi Thick Poha dry pressed rice; cooked yield and added ingredients unknown. Ingredient data only.",
+      "manualOnly": false,
+      "ingredientOnly": true,
+      "basis": "raw",
+      "slots": [
+        "breakfast"
+      ]
+    },
+    {
+      "fdcId": 2443221,
+      "expectedDescription": "IDLI MIX",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433117272",
+      "portionGrams": 25,
+      "diet": "vegan",
+      "allergens": {},
+      "sourceNote": "Deep Idli Mix dry rice and urad flour; no verified cooked yield. Ingredient data only.",
+      "manualOnly": false,
+      "ingredientOnly": true,
+      "basis": "raw",
+      "slots": [
+        "breakfast"
+      ]
+    },
+    {
+      "fdcId": 2073049,
+      "expectedDescription": "DOSA MIX",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433117258",
+      "portionGrams": 25,
+      "diet": "vegan",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Deep Dosa Mix dry rice, urad and wheat flour; prepared yield unknown. Ingredient data only.",
+      "manualOnly": false,
+      "ingredientOnly": true,
+      "basis": "raw",
+      "slots": [
+        "breakfast"
+      ]
+    },
+    {
+      "fdcId": 2071277,
+      "expectedDescription": "ROASTED UPMA MIX",
+      "brandOwner": "Deep Foods Inc.",
+      "gtinUpc": "011433156592",
+      "portionGrams": 46,
+      "diet": "vegan",
+      "allergens": {
+        "wheat": "contains"
+      },
+      "sourceNote": "Deep Roasted Upma Mix dry wheat product; prepared yield unknown. Ingredient data only.",
+      "manualOnly": false,
+      "ingredientOnly": true,
+      "basis": "raw",
+      "slots": [
+        "breakfast"
+      ]
+    },
+    {
+      "fdcId": 2429370,
+      "expectedDescription": "DAL TADKA A ROBUST LENTIL STEW MADE COOKED WITH ONIONS, GARLIC, FLAVORED WITH A GENEROUS TEMPERING OF GHEE AND SPICES, MILD",
+      "brandOwner": "Galaxy Distributors of Suffolk County Inc.",
+      "gtinUpc": "856530008036",
+      "portionGrams": 150,
+      "diet": "vegetarian",
+      "allergens": {
+        "milk": "may_contain"
+      },
+      "sourceNote": "Reference only: title mentions ghee but ingredient list omits it. Conflicting source fields require pack verification.",
+      "manualOnly": true,
+      "ingredientOnly": false,
+      "basis": "cooked",
+      "slots": [
+        "lunch",
+        "dinner"
+      ]
+    }
+  ],
+  "sourceReleases": {
+    "survey": {
+      "version": "fndds-2021-2023",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip",
+      "sha256": "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb",
+      "license": "CC0-1.0"
+    },
+    "branded": {
+      "version": "branded-2026-10",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip",
+      "sha256": "149e0bce3477e90953d90b65b1af69b16407bfadc86926a9f4e16ba7dc227f4e",
+      "license": "CC0-1.0"
+    },
+    "srLegacy": {
+      "version": "sr-legacy-2018-04",
+      "url": "https://fdc.nal.usda.gov/download-datasets/",
+      "sha256": "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef",
+      "license": "CC0-1.0"
+    }
+  },
+  "srLegacyFoods": [
+    {
+      "fdcId": 172451,
+      "expectedDescription": "Tofu, fried",
+      "basis": "cooked",
+      "diet": "vegan",
+      "allergens": {
+        "soy": "contains"
+      },
+      "servingG": 13,
+      "portionsG": [
+        13,
+        26,
+        52,
+        78,
+        104,
+        130,
+        156
+      ],
+      "slots": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "sourceNote": "Exact SR Legacy fried tofu, not paneer or soya chunks. Already cooked, use only without additional cooking oil."
+    }
+  ],
+  "displayNames": {
+    "168935": "Cooked rice",
+    "173757": "Cooked chickpeas",
+    "175194": "Cooked kidney beans",
+    "174257": "Cooked mung beans",
+    "174271": "Cooked soybeans",
+    "170886": "Plain low-fat yogurt",
+    "173424": "Boiled egg",
+    "172186": "Poached egg",
+    "168409": "Cucumber",
+    "170394": "Cooked carrot",
+    "168463": "Cooked spinach",
+    "173944": "Banana",
+    "170567": "Almonds",
+    "170151": "Roasted sesame",
+    "173806": "Roasted peanuts",
+    "172451": "Fried tofu",
+    "2707713": "Survey whole-wheat roti",
+    "2707427": "Survey dal",
+    "2707430": "Survey sambar",
+    "2707715": "Survey paratha",
+    "2707613": "Survey naan",
+    "2708347": "Survey dosa",
+    "2709128": "Survey upma",
+    "2709632": "Survey channa saag",
+    "2708985": "Survey vegetable biryani",
+    "2031587": "Patel dal tadka",
+    "2429412": "Waah rajma",
+    "1909503": "Kitchens of India rajma",
+    "2433588": "Hanover chole",
+    "2030171": "Jyoti Madras sambar",
+    "2053888": "Deep paneer",
+    "2429587": "Gopi paneer",
+    "2063952": "Deep low-fat dahi",
+    "2068596": "Kohinoor palak paneer",
+    "2030168": "Jyoti matar paneer",
+    "2396366": "Deep masala dosa with chutney",
+    "484211": "Haldiram aloo paratha"
+  }
+}

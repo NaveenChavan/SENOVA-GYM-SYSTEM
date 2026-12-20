@@ -5,7 +5,16 @@ function permittedSource(row,synthetic){
   const identity=JSON.stringify([row.source,row.provenance]);
   if(/\bIFCT\b|ICMR|National Institute of Nutrition|\bINDB\b|nin\.res\.in|Indian Food Composition Tables/i.test(identity))return false;
   if(synthetic && row.license==="synthetic")return true;
-  if(row.source==="USDA FoodData Central")return row.license==="CC0-1.0" && row.sourceVersion==="sr-legacy-2018-04" && row.provenance?.kind==="USDA SR Legacy" && row.id==="fdc-"+row.provenance.recordId && row.label===row.provenance.description && !row.recipe;
+  if(row.source==="USDA FoodData Central"){
+    const pr=row.provenance;
+    if(row.license!=="CC0-1.0"||!pr||row.id!=="fdc-"+pr.recordId||row.label!==pr.description||row.recipe)return false;
+    if(row.sourceVersion==="sr-legacy-2018-04")return pr.kind==="USDA SR Legacy";
+    const portion=pr.sourcePortion;
+    if(!portion||portion.grams!==row.servingG||portion.grams!==row.sourcePortion?.grams||portion.description!==row.sourcePortion?.description||!pr.sourceNote)return false;
+    if(row.sourceVersion==="fndds-2021-2023")return pr.kind==="USDA FNDDS"&&/^[0-9]{8}$/.test(pr.foodCode)&&Array.isArray(pr.inputFoods)&&pr.inputFoods.length>0;
+    if(row.sourceVersion==="branded-2026-10")return pr.kind==="USDA Branded label"&&!!pr.brandOwner&&!!pr.ingredientsText&&!!pr.gtinUpc;
+    return false;
+  }
   if(row.source==="SENOVA standard recipe")return row.license==="SENOVA-STANDARD" && row.provenance?.kind==="SENOVA standard recipe" && row.provenance?.recordId===row.id && row.standardPortion?.approximate===true && !!row.recipe;
   if(row.source==="Owner measured")return row.license==="OWNER-MEASURED" && row.provenance?.kind==="Owner measured" && !!row.recipe && !!row.provenance.cookedBy && !!row.provenance.date;
   return row.source==="member-supplied product label" && row.license==="STAFF-LABEL" && row.provenance?.kind==="label" && !row.recipe;
@@ -65,7 +74,18 @@ function approved(bundle, digest) {
   return !!(digest && bundle?.approval?.approver && /^\d{4}-\d{2}-\d{2}$/.test(bundle.approval.date)
     && hash(bundle.content)===bundle.approval.hash && hash(bundle)===digest);
 }
-function previewAssets({proposed=false}={}){const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:proposed?require("./policy-proposed.json"):require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:proposed?"proposed":"preview"};}
+function releasePolicyAccepted(bundle,digest){
+  if(!approved(bundle,digest))return false;
+  if(bundle.content?.status==="approved")return bundle.approval.kind!=="owner-general-guidance";
+  return bundle.content?.status==="owner-reviewed general guidance"&&bundle.content.reviewMode==="owner-general-guidance"&&bundle.approval.kind==="owner-general-guidance";
+}
+function previewAssets({proposed=false,regional=false}={}){
+  if(regional){
+    const catalog=require("./seeds/regional-catalog.json");
+    check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");
+    return {policy:require("./policy-general-candidate.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:"proposed"};
+  }
+const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:proposed?require("./policy-proposed.json"):require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:proposed?"proposed":"preview"};}
 function assets(packaged,env) {
   if(!packaged && env.SENOVA_DIET_SYNTHETIC==="1") {
     const catalog=require("../../tests/fixtures/diet/catalog.json");
@@ -74,7 +94,8 @@ function assets(packaged,env) {
   const manifest=require("./release.json");
   if(!manifest.enabled)return null;
   const policy=require("./approved-policy.json"), catalog=require("./approved-catalog.json");
-  if(policy.content?.status!=="approved" || !approved(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
+  if(!releasePolicyAccepted(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
+  if(policy.approval.kind==="owner-general-guidance"&&(catalog.approval.kind!=="owner-general-guidance"||catalog.content.reviewStatus!=="owner-reviewed"))return null;
   return {policy:policy.content,policyApproval:policy.approval,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
 }
-module.exports={compileCatalog,approved,assets,previewAssets};
+module.exports={compileCatalog,approved,releasePolicyAccepted,assets,previewAssets};

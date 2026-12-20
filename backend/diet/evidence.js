@@ -14,6 +14,8 @@ const citations = {
   "E-030": "FAO/WHO/UNU (2004)",
   "E-058": "ICMR–NIN (2024)",
   "E-078": "Mountjoy et al. (2023)",
+  "E-048": "WHO (2023)",
+  "E-051": "Reynolds et al. (2019)",
   "E-062": "Mariotti & Gardner (2019)",
 };
 function screenKeys(policy) {
@@ -26,6 +28,9 @@ function whySnapshot(policy, intake, approval) {
       .filter(id=>Object.hasOwn(citations,id)).map(id=>({id,citation:citations[id]})) };
   };
   return {
+    generalCandidate: policy.reviewMode==="owner-general-guidance",
+    generalGuidance: policy.status==="owner-reviewed general guidance"&&policy.reviewMode==="owner-general-guidance"&&approval?.kind==="owner-general-guidance"&&Boolean(approval.approver&&approval.date&&approval.hash),
+    fibre: policy.fibreReviewThresholdG==null?null:{guideG:policy.fibreG,reviewG:policy.fibreReviewThresholdG,sources:[{id:"E-048",citation:citations["E-048"]},{id:"E-051",citation:citations["E-051"]}]},
     approved: Boolean(policy.evidence?.equation && policy.evidence?.activity && policy.evidence?.floor && policy.evidence?.protein && (!policy.proteinExperience||policy.evidence?.proteinExperience&&policy.evidence?.proteinCapGKg) && policy.evidence?.goals && policy.evidence?.deficitCap) && policy.status === "approved" && Boolean(approval?.approver && approval?.date && approval?.hash),
     calories: [entry("equation"), entry("activity"), entry("floor")],
     protein: policy.proteinExperience?[entry("proteinExperience"),entry("proteinCapGKg")]:[entry(intake.workouts.length ? "protein.training" : "protein.rest")],
@@ -48,8 +53,9 @@ function whyHtml(calculated,language="en") {
   const kcal = target ? Math.round(target.kcal)+" kcal "+text(language,"perDay") : text(language,"unavailable");
   const protein = target ? target.protein.map(v=>v.toFixed(1)).join("–")+" g "+text(language,"perDay")+(target.proteinInfo?" · "+text(language,"proteinTarget")+" "+target.proteinInfo.targetG.toFixed(1)+" g · "+text(language,"experience."+target.proteinInfo.tier)+" · "+target.proteinInfo.rate+" g/kg"+(target.proteinInfo.adjusted?" · "+text(language,"adjustedWeight"):""):"") : text(language,"unavailable");
   const deficit = why ? why.deficitPercent+"% "+text(language,"nominalDeficit")+"; "+why.deficitCapPercent+"% "+text(language,"policyCap") : text(language,"unavailable");
-  return '<section><h1>'+t("why")+'</h1><p>'+ (why?.approved ? (language==="en"?"research-informed, dietitian-approved":t("approved")) : t("whyDraft"))+"</p>"+
+  return '<section><h1>'+t("why")+'</h1><p>'+ (why?.generalGuidance ? t("ownerReviewedGuidance") : why?.generalCandidate ? t("regionalPreview") : why?.approved ? (language==="en"?"research-informed, dietitian-approved":t("approved")) : t("whyDraft"))+"</p>"+
     line(t("calories"),kcal,why?.calories)+line(t("protein"),protein,why?.protein)+line(t("deficit"),deficit,why?.deficit)+
-    "<p>"+t("whyNote")+"</p></section>";
+    (why?.fibre?"<h2>"+t("fibre")+"</h2><p>"+t("fibreGuide")+"</p><p>"+why.fibre.sources.map(s=>escapeHtml(s.id+" "+s.citation)).join("; ")+"</p>":"")+
+    "<p>"+t(why?.generalCandidate?"generalWhyNote":"whyNote")+"</p></section>";
 }
 module.exports = { screenKeys, whySnapshot, whyHtml };

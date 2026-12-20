@@ -14,8 +14,8 @@ app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
   const out=process.argv[2];
   if(!out || !out.endsWith(".pdf")) throw new Error("Choose a new PDF file path.");
-  const proposed=process.argv.includes("--proposed");
-  const a=previewAssets({proposed});
+  const regional=process.argv.includes("--regional"),proposed=regional||process.argv.includes("--proposed");
+  const a=previewAssets({proposed,regional});
   const {db,cleanup}=makeTempDb();
   try{
     runMigrations(db);
@@ -25,7 +25,8 @@ app.whenReady().then(async()=>{
     const context=proposed?{actor:{role:"owner",session:"pdf-demo"},demo:true}:undefined;
     const go=(op,x)=>dietService(db,a,op,{memberId:member.id,...x},"owner","2026-12-17",undefined,context);
     go("grant",{confirm:true,expectedConsentVersion:0,notice:"diet.v1"});
-    go("start",{start:"2026-12-17",weeks:4,intake});
+    const fast=regional?{form:{age:30,kg:70,cm:175,sex:"male",goal:"maintain",days:[1,3,5],minutes:45,intensity:"moderate",time:"07:00",trainingExperience:"beginner",screen:intake.screen},quiz:{diet:"vegetarian",meals:3,activity:"seated",foodSource:"home",cuisine:"mixed",budget:"flexible",avoid:[],supplements:[]}}:null;
+    go("start",{start:"2026-12-17",weeks:4,...(fast?{fast}:{intake})});
     go("generate",{revision:1,version:1,confirm:true});
     let data;
     const language=process.argv[3]??"en";

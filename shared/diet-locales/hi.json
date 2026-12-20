@@ -1094,5 +1094,313 @@
   "acceptedProteinRange": {
     "text": "सीमा",
     "review_status": "machine"
+  },
+  "plate": {
+    "text": "plate",
+    "review_status": "machine"
+  },
+  "regionalPreview": {
+    "text": "Research-informed general guidance · pending Owner review",
+    "review_status": "machine"
+  },
+  "ownerReviewedGuidance": {
+    "text": "Research-informed general guidance · Owner reviewed",
+    "review_status": "machine"
+  },
+  "releasePending": {
+    "text": "Indian catalog · pending release",
+    "review_status": "machine"
+  },
+  "sourceEstimate": {
+    "text": "Portions are approximate. Survey recipes are representative estimates; branded values apply to the named product and historical label. Check the actual package and preparation.",
+    "review_status": "machine"
+  },
+  "fibreReview": {
+    "text": "Higher estimated fibre today. Review portions and tolerance before using this plan.",
+    "review_status": "machine"
+  },
+  "fibreGuide": {
+    "text": "WHO recommends at least 25 g of naturally occurring fibre daily for adults. The plan reports estimated total fibre; days below 25 g or above 40 g are flagged for practical review. The upper marker is not a clinical maximum.",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-deep-paneer-spinach": {
+    "text": "Whole-wheat roti, Deep paneer and spinach",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-gopi-paneer-carrot": {
+    "text": "Whole-wheat roti, Gopi paneer and carrot",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-patel-dal-paneer": {
+    "text": "Whole-wheat roti, Patel’s dal tadka and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rajma-paneer": {
+    "text": "Whole-wheat roti, Waah rajma and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-chole-soy": {
+    "text": "Whole-wheat roti, Hanover chole and cooked soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rajma-soy": {
+    "text": "Whole-wheat roti, Kitchens of India rajma and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-channa-saag-soy": {
+    "text": "Whole-wheat roti, survey channa saag and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-dal-eggs": {
+    "text": "Whole-wheat roti, Patel’s dal tadka and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-paneer-egg": {
+    "text": "Whole-wheat roti, Deep paneer and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-palak-paneer": {
+    "text": "Rice, Kohinoor palak paneer and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-matar-paneer": {
+    "text": "Rice, Jyoti matar paneer and cooked soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-patel-dal-egg": {
+    "text": "Rice, Patel’s dal tadka and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-waah-rajma-soy": {
+    "text": "Rice, Waah rajma, soybeans and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-kitchens-rajma-paneer": {
+    "text": "Rice, Kitchens of India rajma and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-chole-egg": {
+    "text": "Rice, Hanover chole and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-chole-soy": {
+    "text": "Rice, Hanover chole, soybeans and sesame",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-sambar-paneer": {
+    "text": "Rice, Jyoti Madras sambar and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-sambar-egg": {
+    "text": "Rice, Jyoti Madras sambar and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-survey-sambar-soy": {
+    "text": "Rice, survey sambar and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-jyoti-sambar-soy": {
+    "text": "Survey plain dosa, Jyoti sambar and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-jyoti-sambar-egg": {
+    "text": "Survey plain dosa, Jyoti sambar and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-paneer-dahi": {
+    "text": "Survey plain dosa, Deep paneer and Deep low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-masala-dosa-soy-sambar": {
+    "text": "Deep masala dosa with chutney, Jyoti sambar and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-masala-dosa-paneer": {
+    "text": "Deep masala dosa with chutney, Deep paneer and cucumber",
+    "review_status": "machine"
+  },
+  "dish.regional-masala-dosa-egg-yogurt": {
+    "text": "Deep masala dosa with chutney, boiled eggs and plain yogurt",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-paneer-dahi": {
+    "text": "Survey upma, Deep paneer and Deep dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-soy-peanuts": {
+    "text": "Survey upma, cooked soybeans and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-eggs-dahi": {
+    "text": "Survey upma, boiled eggs and Deep low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-paratha-paneer-dahi": {
+    "text": "Survey paratha, Deep paneer and Deep low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-aloo-paratha-egg": {
+    "text": "Haldiram aloo paratha, boiled eggs and plain yogurt",
+    "review_status": "machine"
+  },
+  "dish.regional-aloo-paratha-soy": {
+    "text": "Haldiram aloo paratha, cooked soybeans and cucumber",
+    "review_status": "machine"
+  },
+  "dish.regional-naan-paneer-chole": {
+    "text": "Survey naan, Deep paneer and Hanover chole",
+    "review_status": "machine"
+  },
+  "dish.regional-naan-egg-dal": {
+    "text": "Survey naan, Patel’s dal tadka and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-biryani-deep-paneer": {
+    "text": "Survey vegetable biryani and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-biryani-egg-dahi": {
+    "text": "Survey vegetable biryani, boiled eggs and Deep low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-channa-saag-paneer": {
+    "text": "Rice, survey channa saag and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-roasted-peanut-dahi": {
+    "text": "Whole-wheat roti, Deep low-fat dahi and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-gopi-paneer-eggs": {
+    "text": "Whole-wheat roti, Gopi paneer and poached eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-chana-soy": {
+    "text": "Survey plain dosa, Hanover chole and cooked soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-survey-dal-gopi": {
+    "text": "Rice, survey thick lentil dal and Gopi paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rice-paneer-spinach": {
+    "text": "Whole-wheat roti, rice, Deep paneer and spinach",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rice-gopi-dahi": {
+    "text": "Whole-wheat roti, rice, Gopi paneer and Deep low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rice-dal-paneer": {
+    "text": "Whole-wheat roti, rice, Patel’s dal and Deep paneer",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-rajma-paneer-roti": {
+    "text": "Rice, Waah rajma, Deep paneer and roti",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-sambar-paneer-naan": {
+    "text": "Rice, Jyoti sambar, Deep paneer and commercial naan",
+    "review_status": "machine"
+  },
+  "dish.regional-paratha-paneer-banana-almond": {
+    "text": "Survey paratha, Deep paneer, banana, almonds and low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-paneer-banana": {
+    "text": "Survey upma, Deep paneer, banana, almonds and low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-masala-dosa-dahi-banana": {
+    "text": "Deep masala dosa with chutney, Deep paneer, low-fat dahi and banana",
+    "review_status": "machine"
+  },
+  "dish.regional-plain-dosa-paneer-peanuts": {
+    "text": "Survey plain dosa, Deep paneer, banana, peanuts and low-fat dahi",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-soy-rice-rajma": {
+    "text": "Whole-wheat roti, rice, Waah rajma, soybeans and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-soy-rice-chole": {
+    "text": "Whole-wheat roti, rice, Hanover chole, soybeans and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-rice-soy-sambar": {
+    "text": "Survey plain dosa, rice, Jyoti sambar and soybeans",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-soy-banana-peanuts": {
+    "text": "Survey upma, cooked soybeans, banana and peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-rice-eggs-dal": {
+    "text": "Whole-wheat roti, rice, Patel’s dal and boiled eggs",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-eggs-yogurt-banana": {
+    "text": "Survey plain dosa, boiled eggs, yogurt and banana",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-red-bean-peanut": {
+    "text": "Rice, cooked kidney beans and roasted peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-chickpea-peanut": {
+    "text": "Rice, cooked chickpeas and roasted peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-mung-almond": {
+    "text": "Rice, cooked mung beans and almonds",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-soy-peanut-spinach": {
+    "text": "Rice, cooked soybeans, roasted peanuts and spinach",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-tofu-sambar": {
+    "text": "Rice, fried tofu and Jyoti Madras sambar",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-tofu-rajma": {
+    "text": "Whole-wheat roti, fried tofu and Waah rajma",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-tofu-chole": {
+    "text": "Rice, fried tofu and Hanover chole",
+    "review_status": "machine"
+  },
+  "dish.regional-dosa-tofu-sambar": {
+    "text": "Survey plain dosa, fried tofu and Jyoti Madras sambar",
+    "review_status": "machine"
+  },
+  "dish.regional-upma-tofu-banana": {
+    "text": "Survey upma, fried tofu and banana",
+    "review_status": "machine"
+  },
+  "dish.regional-masala-dosa-tofu": {
+    "text": "Deep masala dosa with chutney and fried tofu",
+    "review_status": "machine"
+  },
+  "dish.regional-rice-tofu-spinach-peanuts": {
+    "text": "Rice, fried tofu, spinach and roasted peanuts",
+    "review_status": "machine"
+  },
+  "dish.regional-roti-tofu-rice-cucumber": {
+    "text": "Whole-wheat roti, rice, fried tofu and cucumber",
+    "review_status": "machine"
+  },
+  "fibreReviewShort": {
+    "text": "Review fibre",
+    "review_status": "machine"
+  },
+  "generalWhyNote": {
+    "text": "Targets are calculated estimates for general adult fitness. Practice-based settings and household portions may vary. Review suitability before sharing the plan.",
+    "review_status": "machine"
+  },
+  "fibreBelowGuide": {
+    "text": "Estimated fibre is below the adult guidance today. Review vegetables, fruit and tolerated fibre sources.",
+    "review_status": "machine"
   }
 }

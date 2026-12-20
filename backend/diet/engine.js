@@ -57,7 +57,7 @@ function targets(i,p) {
   const upper=(x,t)=>E.mul(x,E.add(E.q(1),E.q(t)));
   const energy=[E.max(E.q(p.floor[i.sex]),lower(kcal,p.energyTolerance),lower(maintenance,p.deficitCap)),E.min(upper(kcal,p.energyTolerance),upper(maintenance,p.surplusCap))];
   check(E.cmp(energy[0],energy[1])<=0,"OUTSIDE_POLICY");
-  check(["vegan","vegetarian","eggetarian","non_vegetarian"].includes(i.diet) && [i.allergies,i.exclude].every(a=>Array.isArray(a)&&a.length<=64&&a.every(k=>typeof k==="string"&&k.length<=64)));
+  check(["vegan","vegetarian","eggetarian","non_vegetarian"].includes(i.diet) && [i.allergies,i.exclude].every((a,j)=>Array.isArray(a)&&a.length<=(j?1024:64)&&a.every(k=>typeof k==="string"&&k.length<=64)));
   if(i.weeklyCap!=null) check(Number.isSafeInteger(i.weeklyCap)&&i.weeklyCap>0);
   const protein=[E.mul(E.max(lower(E.q(rate),p.proteinTolerance),E.q(band[0])),kg),E.mul(E.min(upper(E.q(rate),p.proteinTolerance),E.q(maxRate)),kg)];
   const proteinInfo=experienceTier?{tier:experienceTier,rate,weightKg:E.number(kg),targetG:E.number(E.mul(E.q(rate),kg)),adjusted:E.cmp(kg,E.q(i.kg))<0}:null;
@@ -66,6 +66,7 @@ function targets(i,p) {
 const dietLevels=["vegan","vegetarian","eggetarian","non_vegetarian"];
 function generationReason(f){
   if(f.recipe&&(!Number.isFinite(f.yieldG)||f.yieldG<=0))return "Missing measured cooked yield";
+  if(f.referenceOnly)return "Reference only — source preparation or label needs verification";
   if(f.ingredientOnly)return "Ingredient only — measure a prepared recipe";
   if(f.manualOnly)return "Manual entry — catalog review required";
   return null;
@@ -76,7 +77,7 @@ function slotKind(time){
 }
 function slotAllows(f,i,p,j){return !f.slots||f.slots.includes(slotKind((i.mealTimes??p.mealTimes)[j]));}
 function compatible(f,i) {
-  return !(f.recipe&&(!Number.isFinite(f.yieldG)||f.yieldG<=0))&&!f.ingredientOnly&&dietLevels.includes(f.diet) && dietLevels.indexOf(f.diet)<=dietLevels.indexOf(i.diet)
+  return !(f.recipe&&(!Number.isFinite(f.yieldG)||f.yieldG<=0))&&!f.ingredientOnly&&!f.referenceOnly&&dietLevels.includes(f.diet) && dietLevels.indexOf(f.diet)<=dietLevels.indexOf(i.diet)
     && ![f.id,...f.ingredients].some(k=>i.exclude.includes(k)) && i.allergies.every(k=>f.allergens[k]==="absent")
     && (i.maxCookMinutes==null || Number.isFinite(f.cookMinutes)&&f.cookMinutes<=i.maxCookMinutes);
 }
@@ -183,6 +184,9 @@ function rotate(i,p,foods,start,limit=80000,reviewOptions={}) {
     const guideDistance=guide?Math.max(0,guide[0]-grams,grams-guide[1]):0;
     return 4*Math.abs(grams-preferred/count)+100*gap+0.25*guideDistance;
   }
+  // Rank fibre gently around the existing daily guidance; this is not an
+  // upper intake or a reason to invalidate an otherwise eligible plan.
+  const fibreScore=c=>p.fibreRanking===true?3*Math.abs(c.numbers[4]-p.fibreG/count):0;
   // With a larger curated catalog, construct each day after excluding the
   // previous two days' slot choices. A fixed pool of best days can otherwise
   // prune all alternatives for an early slot.
@@ -196,7 +200,7 @@ function rotate(i,p,foods,start,limit=80000,reviewOptions={}) {
         for(let j=0;j<count;j++){
           const blocked=new Set(allowRepeats?[]:strict?days.slice(-2).flatMap(day=>day.map(e=>e.id)):days.slice(-2).map(day=>day[j].id));
           const ranked=candidates.filter(c=>!blocked.has(c.entry.id)&&slotAllows(byId.get(c.entry.id),i,p,j))
-            .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein),key:hash([seed,d,j,c.entry]),variation:i.preferences?.variant?parseInt(hash([seed,d,j,c.entry]).slice(0,4),16)/65535*30:0,preference:(i.preferences&&i.preferences.cuisine!=="mixed"&&byId.get(c.entry.id).cuisine!==i.preferences.cuisine?1:0)+(i.preferences&&!byId.get(c.entry.id).foodSources?.includes(i.preferences.foodSource)?1:0),budgetRank:pricePreference?E.number(c.cost)/100*(i.preferences.budget==="economical"?1:.25):0})).sort((a,b)=>a.preference-b.preference||compare(a,b));
+            .map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein)+fibreScore(c),key:hash([seed,d,j,c.entry]),variation:i.preferences?.variant?parseInt(hash([seed,d,j,c.entry]).slice(0,4),16)/65535*30:0,preference:(i.preferences&&i.preferences.cuisine!=="mixed"&&byId.get(c.entry.id).cuisine!==i.preferences.cuisine?1:0)+(i.preferences&&!byId.get(c.entry.id).foodSources?.includes(i.preferences.foodSource)?1:0),budgetRank:pricePreference?E.number(c.cost)/100*(i.preferences.budget==="economical"?1:.25):0})).sort((a,b)=>a.preference-b.preference||compare(a,b));
           const distinct=[...new Map(ranked.slice().reverse().map(c=>[c.entry.id,c])).values()].sort(compare);
           const choices=[...distinct,...ranked.filter(c=>!distinct.includes(c))].slice(0,24);
           const next=[];
@@ -223,7 +227,7 @@ function rotate(i,p,foods,start,limit=80000,reviewOptions={}) {
   function options(training,date){
     if(optionsByType.has(training))return optionsByType.get(training);
     const preferred=dayTarget(i,p,date);
-    const rankedAll=candidates.map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein),key:hash([seed,training,c.entry])})).sort(compare);
+    const rankedAll=candidates.map(c=>({...c,score:Math.abs(c.numbers[0]-preferred.preferredEnergy/count)+rankProtein(c.numbers[1],preferred.preferredProtein)+fibreScore(c),key:hash([seed,training,c.entry])})).sort(compare);
     if(rankedAll.length>48)truncated=true;
 
     let beam=[{entries:[],sums:Array.from({length:5},()=>E.q(0)),cost:E.q(0),score:0,key:""}];

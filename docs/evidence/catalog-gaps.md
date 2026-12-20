@@ -43,3 +43,25 @@ The 60 standard dishes successfully produced deterministic 28-day rotations for 
 The proposed raw recipe input definitions are in `backend/diet/seeds/proposed-raw-recipes.json`. They are deliberately excluded from the generation bundle. The 35 g input and 5 g oil are proposed recipe quantities, not household observations. Exact SR Legacy IDs are FDC 174284 (pink/red lentils, raw), 172436 (whole mature pigeon peas, raw) and 171410 (peanut oil). The raw-input protein estimates are 8.365 g and 7.595 g respectively, before any cooking/retention assessment. Oil has zero protein in its exact source record. The intended 150 ml household serving has unknown cooked gram yield and retention. No boiled-lentil protein value is used as a proxy for a household dal serving.
 
 Egg pieces are supported only for exact FDC portions. FDC 173424 and 172186 each provide 50 g per large cooked whole egg in the SR Legacy source. Milk conversions use the exact source record's cup gram weight and 236.5882365 ml per US cup. The source-release archive checksum remains the recorded SR Legacy checksum. Roti, paneer, local soya chunks and other unavailable foods still need exact product identity, source and preparation data before automatic selection.
+
+
+## December 20 regional candidate
+
+The earlier catalog remains available for historical review. The new bundle adds 32 exact USDA source rows (13 FNDDS survey, 18 branded and one SR Legacy fried tofu) and 67 SENOVA standard plates. Total candidate: 359 rows, including 127 recipe/plate combinations. Source portions from additional SR Legacy ingredients are recorded in the same bundle. Reference food weights are source-specific; plate component weights are product recipe definitions.
+
+| Dish or ingredient | Exact source and reference portion | Scope |
+| --- | --- | --- |
+| Roti | FDC 2707713, medium 7-inch, 40 g | USDA model based on commercially prepared frozen whole-wheat roti |
+| Dal | FDC 2707427, cup 240 g | Thick lentil and ghee survey model; commercial Patel's dal tadka is separately labeled FDC 2031587 |
+| Sambar | FDC 2707430, cup 248 g; Jyoti FDC 2030171 | Survey generic lentil variant and separate exact labeled toor-dal sambar |
+| Plain dosa | FDC 2708347, medium 80 g | Generic survey lentil/rice crepe; branded masala dosa separately FDC 2396366 |
+| Upma | FDC 2709128, cup cooked 170 g | Survey semolina-style source uses Cream of Wheat |
+| Paneer | Deep FDC 2053888, Gopi FDC 2429587 | Exact labeled products; generic paneer nutrition and homemade yield remain unknown |
+| Rajma and chole | FDC 2429412, 1909503 and 2433588 | Exact named branded products |
+| Paratha, naan, biryani | FDC 2707715, 2707613, 2708985 | Specific survey preparation models; Haldiram aloo paratha is separately labeled FDC 484211 |
+| Palak paneer and matar paneer | FDC 2068596, 2030168 | Exact named branded products; paneer component grams unknown |
+| Dahi | FDC 2063952, 2063954 | Exact named product labels |
+
+Verify as-sold label and the preparation before using brand-specific estimates. The USDA [FNDDS documentation](https://www.ars.usda.gov/ARSUserFiles/80400530/pdf/fndds/2021_2023_FNDDS_Doc.pdf) explains survey representative recipes and portion weights; these do not establish actual local cooking yield.
+
+Nine records are reference-only or dry ingredient-only: survey idli (split peas), survey paneer (milk/vinegar model), survey palak paneer (cottage cheese), survey filled dosa (pakora), conflicting Waah dal tadka label, and dry thick poha, idli mix, dosa mix and upma mix. Fresh local idli, cooked poha, local atta variants, soya chunks, home-prepared paneer, Karnataka-style ragi mudde and other regional preparations still require a matching source or local measured recipe. Source-specific prepared options above do not silently substitute for those preparations. Unknown yields are excluded from generation.
