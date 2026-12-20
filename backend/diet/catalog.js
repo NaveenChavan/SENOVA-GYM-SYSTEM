@@ -86,16 +86,19 @@ function previewAssets({proposed=false,regional=false}={}){
     return {policy:require("./policy-general-candidate.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:"proposed"};
   }
 const catalog=require("./seeds/standard-catalog.json");check(hash(catalog.rows)===catalog.manifest.contentHash,"CATALOG_UNAVAILABLE");return {policy:proposed?require("./policy-proposed.json"):require("./policy.json"),foods:compileCatalog(catalog),catalogVersion:catalog.version,mode:proposed?"proposed":"preview"};}
+function reviewedAssets(manifest,policy,catalog){
+  if(manifest?.enabled!==true)return null;
+  if(!releasePolicyAccepted(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
+  if(policy.approval.kind==="owner-general-guidance"&&(catalog.approval.kind!=="owner-general-guidance"||catalog.content.reviewStatus!=="owner-reviewed"))return null;
+  return {policy:policy.content,policyApproval:policy.approval,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
+}
 function assets(packaged,env) {
   if(!packaged && env.SENOVA_DIET_SYNTHETIC==="1") {
     const catalog=require("../../tests/fixtures/diet/catalog.json");
     return {policy:require("./policy.json"),foods:compileCatalog(catalog,true),catalogVersion:catalog.version,mode:"test"};
   }
   const manifest=require("./release.json");
-  if(!manifest.enabled)return null;
-  const policy=require("./approved-policy.json"), catalog=require("./approved-catalog.json");
-  if(!releasePolicyAccepted(policy,manifest.policyDigest)||!approved(catalog,manifest.catalogDigest))return null;
-  if(policy.approval.kind==="owner-general-guidance"&&(catalog.approval.kind!=="owner-general-guidance"||catalog.content.reviewStatus!=="owner-reviewed"))return null;
-  return {policy:policy.content,policyApproval:policy.approval,foods:compileCatalog(catalog.content),catalogVersion:catalog.content.version};
+  if(manifest.enabled!==true)return null;
+  return reviewedAssets(manifest,require("./approved-policy.json"),require("./approved-catalog.json"));
 }
-module.exports={compileCatalog,approved,releasePolicyAccepted,assets,previewAssets};
+module.exports={compileCatalog,approved,releasePolicyAccepted,assets,previewAssets,reviewedAssets};

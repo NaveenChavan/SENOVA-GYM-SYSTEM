@@ -47,3 +47,9 @@ Six regional regression tests include source identity/portion, deterministic reb
 - Lint completed with three existing unrelated React warnings; guards reported 116 IPC handlers (81 guarded and 35 unguarded). Production frontend build completed.
 - The guard scan matched an explanatory comment in ConfirmDialog and the existing privacy erasure payment-name update; neither file was edited.
 - Final regression suite: 436 tests passed, 0 failed.
+
+## Subsequent activation
+
+On December 20, 2026, the Owner expressly authorized activation after receiving this report. The new activation branch contains the hash-pinned approved bundles and an enabled manifest. Original candidate policy files remain unchanged. See the [activation record](diet-plans-spec.md#activation-record--2026-12-20).
+
+Activated release validation (disposable member database): 438 tests passed, zero failed; lint, IPC guards and frontend build passed. Electron UI exercised the released catalog, actual generation worker, plan approval and export request. Electron also generated a seven-page approved test-member PDF through the production asset loader. [Screenshot](diet-ui/live-activation/en-approved-plan.png) and [test PDF](diet-ui/live-activation/approved-test-member.pdf). Existing lint warnings and Windows installation on a physical PC remain separate from these checks.

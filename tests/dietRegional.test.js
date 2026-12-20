@@ -64,7 +64,7 @@ test("regional general guidance requires exact owner review and never represents
   assert.equal(why.generalGuidance,true);
   assert.match(whyHtml({why}),/Owner reviewed/);
   assert.doesNotMatch(whyHtml({why}),/dietitian-approved/);
-  assert.equal(require("../backend/diet/release.json").enabled,false);
+  assert.equal(require("../backend/diet/catalog").previewAssets({regional:true}).mode,"proposed");
 });
 
 test("regional auto-plan uses sourced plates and retains exact limits, variety and reproducibility",()=>{
@@ -91,18 +91,17 @@ test("regional auto-plan uses sourced plates and retains exact limits, variety a
   console.log("Regional beginner profile fibre: "+Math.min(...fibre).toFixed(1)+"–"+Math.max(...fibre).toFixed(1)+" g/day");
 });
 
-test("owner-reviewed fixture can generate, review, approve and export sourced regional meals",t=>{
+test("activated production assets can generate, review, approve and export sourced regional meals",t=>{
   const {makeTempDb,insertMember}=require("./helpers");
   const {runMigrations}=require("../backend/migrations");
   const {dietService,dietHtml}=require("../backend/diet/service");
   const {screenKeys}=require("../backend/diet/evidence");
-  const {prepareRelease,reviewRelease}=require("../scripts/prepare-diet-general-release");
+  const {assets:loadAssets}=require("../backend/diet/catalog");
   const {randomUUID}=require("node:crypto");
   const {db,cleanup}=makeTempDb();t.after(cleanup);runMigrations(db);
   const member=insertMember(db);
-  const {policyBundle,catalogBundle}=prepareRelease({...reviewRelease(),owner:"Owner test fixture",date:"2026-12-20",confirm:true});
-  const policy=policyBundle.content;
-  const assets={policy,policyApproval:policyBundle.approval,foods:compileCatalog(catalogBundle.content),catalogVersion:catalogBundle.content.version};
+  const assets=loadAssets(true,{});
+  const policy=assets.policy;
   const actor={role:"owner",session:"regional-fixture"};
   const go=(op,x={},role="owner")=>dietService(db,assets,op,{memberId:member.id,...x},role,"2026-12-20",undefined,{actor});
   const form={age:30,kg:70,cm:175,sex:"male",goal:"maintain",days:[1,3,5],minutes:45,intensity:"moderate",time:"07:00",trainingExperience:"beginner",screen:Object.fromEntries(screenKeys(policy).map(k=>[k,"no"]))};

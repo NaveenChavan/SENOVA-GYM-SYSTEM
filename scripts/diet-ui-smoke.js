@@ -1,7 +1,7 @@
 // Isolated UI test with real USDA standard recipes and disposable member records.
 const {app,BrowserWindow,ipcMain}=require("electron");
 const fs=require("node:fs"),os=require("node:os"),path=require("node:path"),assert=require("node:assert/strict");
-const {previewAssets}=require("../backend/diet/catalog");
+const {previewAssets,assets}=require("../backend/diet/catalog");
 const {dietService}=require("../backend/diet/service");
 const F=require("../backend/diet/fastIntake");
 const {makeTempDb,insertMember}=require("../tests/helpers");
@@ -10,13 +10,15 @@ const {localDateStr}=require("../shared/dates");
 const {languages}=require("../backend/diet/translations");
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),"diet-fast-smoke-"));
 app.setPath("userData",profile);app.disableHardwareAcceleration();
-const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan"),regional=process.argv.includes("--regional"),proposed=regional||process.argv.includes("--proposed");
+const out=process.argv[2],demo=process.argv.includes("--demo"),interactive=process.argv.includes("--interactive"),showPlan=process.argv.includes("--show-plan"),regional=process.argv.includes("--regional"),proposed=regional||process.argv.includes("--proposed"),live=process.argv.includes("--live");
 const ops={"get-workspace":"workspace","set-consent":"grant","withdraw-consent":"withdraw","save-checkpoint":"checkpoint","get-revision":"read","start-draft":"start","close-draft":"close","save-draft":"save","generate-rotation":"generate","mark-review":"review","preview-swaps":"swaps","apply-swap":"swap","finalize":"finalize","save-progress":"save-progress","export-pdf":"export"};
 let server,fixture,win;
 async function run(){
   assert.ok(out);assert.ok(!interactive||demo,"Interactive preview requires --demo");assert.ok(!showPlan||interactive,"Example plan requires interactive demo");assert.ok(!proposed||demo,"Proposed policy is demo-only");fs.mkdirSync(out,{recursive:true});fixture=makeTempDb();fixture.db.pragma("foreign_keys=ON");runMigrations(fixture.db);
   for(const c of ["A","B","C"])insertMember(fixture.db,{name:"Review member "+c});
-  const a=previewAssets({proposed,regional}),actor={role:"owner",session:"smoke"};
+  assert.ok(!live||!demo&&!proposed,"Live smoke uses released assets and disposable members");
+  const a=live?assets(true,{}):previewAssets({proposed,regional}),actor={role:"owner",session:"smoke"};
+  assert.ok(a,"Diet assets must load");
   const context={actor,demo};
   if(proposed)fixture.db.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES ('dietProteinStock',?)").run(JSON.stringify(["plant_protein","whey_protein","casein"]));
   if(showPlan){
@@ -29,13 +31,18 @@ async function run(){
     const started=sample("start",{start:today,weeks:4,fast:{form:sampleForm,quiz:sampleQuiz}});
     sample("generate",{revision:started.revision,version:1,confirm:true});
   }
-  let failNextGeneration=!interactive&&!proposed;
-  ipcMain.handle("diet-ui-smoke",(_event,ch,payload)=>{
+  let failNextGeneration=!interactive&&!proposed&&!live;
+  ipcMain.handle("diet-ui-smoke",async (_event,ch,payload)=>{
     try{
       if(ch==="diet-generate-rotation"&&failNextGeneration){failNextGeneration=false;return {success:false,error:"NO_FIT"};}
       if(ch==="diet-batch")return {success:true,data:F.batchRows(fixture.db,actor,localDateStr())};
       if(ch==="diet-bulk-approve"){const data=fixture.db.transaction(()=>payload.items.map(item=>dietService(fixture.db,a,"finalize",{...item,confirm:true},"owner",localDateStr(),undefined,context)))();return {success:true,data};}
-      return {success:true,data:dietService(fixture.db,a,ops[ch.slice(5)],payload,"owner",localDateStr(),undefined,context)};
+      let computedSchedule;
+      if(live&&ch==="diet-generate-rotation"){
+        const draft=dietService(fixture.db,a,"read",{memberId:payload.memberId,revision:payload.revision},"owner",localDateStr(),undefined,context);
+        computedSchedule=await require("../backend/diet/rotationWorker").runRotation({intake:draft.intake,policy:a.policy,foods:require("../backend/diet/prices").regionalFoods(a.foods,draft.intake.region,draft.start,a.policy.priceDays),start:draft.start});
+      }
+      return {success:true,data:dietService(fixture.db,a,ops[ch.slice(5)],payload,"owner",localDateStr(),computedSchedule,context)};
     }catch(e){return {success:false,error:e.message};}
   });
   const {createServer}=await import("vite");
@@ -60,7 +67,7 @@ async function run(){
     assert.ok(await js("document.querySelector('.workspace-sidebar button[aria-current=page]')?.textContent.includes('Generate Diet Plan')"));
     await snapshot("demo-sidebar");
   }
-  if(proposed){
+  if(proposed||live){
     const t=k=>languages.en[k]?.text??k;
     async function intake(member,experience,diet){
       await field("Language","en");
@@ -88,13 +95,23 @@ async function run(){
       await field("Language",lang);await wait(languages[lang].proteinTarget.text);
       await snapshot(lang+"-beginner-review",".generated-plan");
     }
-    if(regional){
+    if(regional||live){
       const state=JSON.parse(fixture.db.prepare("SELECT calculated_json FROM diet_plan_revisions WHERE member_id=1 AND state='draft'").pluck().get());
       assert.ok(Object.keys(state.recipeComponents).some(id=>id.startsWith("regional-")));
       assert.equal(state.why.generalCandidate,true);
       assert.equal(state.why.approved,false);
       assert.ok(Object.values(state.recipeComponents).flatMap(recipe=>recipe.parts).some(part=>part.sourcePortion&&part.sourceNote));
-      console.log("Regional catalog UI smoke: "+count+" screenshots; sourced portions, plan and language switching verified.");
+      if(live){
+        assert.equal(state.why.generalGuidance,true);
+        await field("Language","en");
+        await wait(t("ownerReviewedGuidance"));
+        await click(t("approve"));
+        await wait(t("export"));
+        assert.equal(fixture.db.prepare("SELECT state FROM diet_plan_revisions WHERE member_id=1").pluck().get(),"finalized");
+        await click(t("export"));
+        await snapshot("en-approved-plan",".generated-plan");
+        console.log("Released catalog UI smoke: "+count+" screenshots; production generation worker, approval and export request verified.");
+      }else console.log("Regional catalog UI smoke: "+count+" screenshots; sourced portions, plan and language switching verified.");
       return;
     }
     await intake(2,"experienced","vegan");

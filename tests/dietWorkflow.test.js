@@ -22,7 +22,10 @@ function fixture(t){
   return {db,id,go};
 }
 test("approval and catalog provenance gates reject synthetic production data",()=>{
-  assert.equal(assets(true,{SENOVA_DIET_SYNTHETIC:"1"}),null);
+  const production=assets(true,{SENOVA_DIET_SYNTHETIC:"1"});
+  assert.ok(production);
+  assert.notEqual(production.mode,"test");
+  assert.ok(production.foods.every(food=>food.license!=="synthetic"));
   assert.throws(()=>compileCatalog(require("./fixtures/diet/catalog.json")));
   assert.equal(approved({content:{},approval:{approver:"fixture",date:today,hash:"invalid"}},"invalid"),false);
 });

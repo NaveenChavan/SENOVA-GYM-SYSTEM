@@ -104,7 +104,7 @@ test("proposed pipeline is demo-only, gap suggestions are category selections an
   require("../backend/diet/fastIntake").reviewPlan(db,row,actor,new Date().toISOString());
   assert.throws(()=>go("finalize",{revision:1,version:3,confirm:true,requestId:randomUUID()},{actor},reviewedAssets),/PROTEIN_GAP/);
   assert.throws(()=>dietHtml({member:"Test",row,schedule:after.schedule,calculated:after.calculated}),/PROTEIN_GAP/);
-  assert.ok(!require("../backend/diet/catalog").assets(true,{}));
+  assert.notEqual(require("../backend/diet/catalog").assets(true,{}).policy.version,a.policy.version);
 });
 
 test("female fat-loss and beginner/experienced targets pass the same safety and portion gates",()=>{
@@ -126,7 +126,7 @@ test("proposal retains every active clinical value and fails closed for an inval
   for(const key of Object.keys(p).filter(k=>k!=="evidence"))assert.ok(p.evidence[key]?.basis,key);
   const invalid={...p,proteinExperience:{...p.proteinExperience,experienced:[1.6,1.7,2]}};
   assert.throws(()=>targets({...base,trainingExperience:"experienced"},invalid),/INVALID_INPUT/);
-  assert.equal(require("../backend/diet/release.json").enabled,false);
+  assert.notEqual(require("../backend/diet/catalog").assets(true,{}).policy.version,p.version);
 });
 
 test("milk volume, yogurt grams, and gym-stock categories use explicit validated units",()=>{
