@@ -121,7 +121,7 @@ export default function FastDietPlans({owner,initialMemberId,enabled=true,staffE
   return <section className="dp-shell fast-diet" lang={lang}>
     <header className="dp-title"><div><h1>{t("title")}</h1><p>{t("subtitle")}</p></div><Field label="Language"><select aria-label="Language" value={lang} onChange={e=>{setLang(e.target.value);setOverride(false);}}><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option></select></Field></header>
     {demo&&<div className="fast-demo" role="status">{lang==="en"?"DEMO DATA":t("demo")+" · DEMO DATA"}</div>}
-    {enabled&&ws?.policyStatus!=="approved"&&<div className="dp-notice">{t(ws?.policyStatus==="owner-reviewed general guidance"?"ownerReviewedGuidance":ws?.policyStatus==="pending owner review"?"regionalPreview":"preview")}</div>}
+    {enabled&&(demo||ws)&&ws?.policyStatus!=="approved"&&<div className="dp-notice">{t(ws?.policyStatus==="owner-reviewed general guidance"?"ownerReviewedGuidance":ws?.policyStatus==="pending owner review"?"regionalPreview":"preview")}</div>}
     {readOnly&&<p className="dp-notice">{t("readonly")}</p>}
     {errorText&&!(view==="intake"&&ws?.active)&&<div ref={errorNotice} tabIndex={-1} className="dp-notice fast-error" role="alert">{errorText}</div>}
     {!role?<div className="dp-panel">Unlock the workspace.</div>:!enabled?<div className="dp-panel"><h2>{t("releasePending")}</h2><p>{t("household")}</p></div>:<>

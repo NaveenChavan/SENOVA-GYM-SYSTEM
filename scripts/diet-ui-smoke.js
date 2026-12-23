@@ -69,6 +69,10 @@ async function run(){
   }
   if(proposed||live){
     const t=k=>languages.en[k]?.text??k;
+    if(live){
+      await wait(t("selectMember"));
+      assert.equal(await js("document.body.innerText.includes("+JSON.stringify(t("preview"))+")"),false,"Active release must not display a preview notice before member selection");
+    }
     async function intake(member,experience,diet){
       await field("Language","en");
       await field(t("member"),member);await wait(t("consent"));await click(t("consent"));await wait(t("memberDetails"));
